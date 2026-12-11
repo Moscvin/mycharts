@@ -1113,6 +1113,12 @@ async function alCheck(){const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&
     if(testC(a,prev,v,v0)){fire(a,v);a.lastBar=bar;ch=1}}
   if(ch){saveAl();alDraw()}}
 setInterval(alCheck,2000);
+// ---- auto-recuperare: dacă scara de preț dispare (lățime 0) sau graficul rămâne fără date, readucem vizualizarea
+const SAFE_TF=['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
+(function sanitizeState(){let ch=0;if(!SAFE_TF.includes(state.tf)){state.tf='1h';ch=1}if(![0,1,2].includes(state.pm)){state.pm=0;ch=1}if(typeof state.auto!=='boolean'){state.auto=true;ch=1}if(typeof state.sym!=='string'||!state.sym){state.sym='BTCUSDT';ch=1}if(ch)store.set('mc_state',state)})();
+let HEAL=0;setInterval(()=>{try{if(!data.length||!main||RP.on)return;const w=chart.priceScale('right').width();if(w>=5)return;
+  HEAL++;console.warn('auto-recuperare grafic',HEAL);state.pm=0;state.auto=true;store.set('mc_state',state);
+  chart.priceScale('right').applyOptions({mode:0,autoScale:true});applyAxis();chart.timeScale().resetTimeScale();chart.timeScale().scrollToRealTime();buildMain();renderAll()}catch(e){console.error('heal',e)}},2500);
 // ---------- fereastră de date
 window.dwin=i=>{if(rpan!=='dw')return;const d=data[i];if(!d)return;const t=tzD(d.time),r=(k,v,c)=>`<div class="dwr"><span>${k}</span><span style="color:${c||'#d1d4dc'}">${v}</span></div>`;
   let h=`<div class="dwh">${state.sym} · ${state.tf}</div>`+r('Dată',`${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}`)+r('Oră',`${p2(t.getHours())}:${p2(t.getMinutes())}`)+r('Deschidere',fmt(d.open))+r('Maxim',fmt(d.high))+r('Minim',fmt(d.low))+r('Închidere',fmt(d.close),d.close>=d.open?CS.up:CS.dn)+r('Schimbare',data[i-1]?((d.close/data[i-1].close-1)*100).toFixed(2)+'%':'—')+r('Volum',fmtV(d.volume));
