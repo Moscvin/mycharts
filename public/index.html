@@ -61,6 +61,9 @@
   #rpbar{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:9;background:#1e222d;border:1px solid #2a2e39;border-radius:6px;padding:4px 6px;display:none;gap:4px;align-items:center;box-shadow:0 4px 14px #0008}#rpbar button{font-size:15px;padding:3px 8px}#rpmsg{color:var(--mut);font-size:12px;margin:0 6px;white-space:nowrap}#rpbar button{display:flex;align-items:center}#rpbar select{background:#2a2e39;border:0;color:#d1d4dc}#hReplay.on{color:#2962ff}
   #mnu{position:fixed;z-index:60;background:#1e222d;border:1px solid #2a2e39;border-radius:6px;min-width:240px;padding:4px 0;box-shadow:0 6px 20px #000a;display:none;max-height:70vh;overflow:auto}#mnu div{padding:8px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}#mnu div:hover{background:#2a2e39}#mnu .h{color:var(--mut);font-size:11px;text-transform:uppercase;cursor:default}#mnu .h:hover{background:none}#mnu b{font-weight:400;color:var(--mut)}#mnu b:hover{color:#f23645}#mnu .cur{color:#2962ff}#mnu hr{border:0;border-top:1px solid #2a2e39;margin:4px 0}
   .dtabs{display:flex;gap:18px;padding:0 10px 8px;border-bottom:1px solid #2a2e39;margin-bottom:6px}.dtabs span{cursor:pointer;color:var(--mut);padding:6px 0}.dtabs span.on{color:#d1d4dc;border-bottom:2px solid #2962ff}.dtab{min-height:220px}#dsmodal button.on{background:#2962ff;color:#fff}
+  #scats{display:flex;gap:6px;padding:8px 16px;flex-wrap:wrap}#scats span{padding:5px 11px;border-radius:14px;background:#2a2e39;cursor:pointer;font-size:12px;color:#b2b5be}#scats span.on{background:#d1d4dc;color:#131722}
+  .srow{display:flex!important;align-items:center;gap:10px}.srow .sn{display:flex;flex-direction:column;flex:1;min-width:0}.srow .sn .q{font-size:12px}.srow .sp{font-size:12px;color:#d1d4dc;text-align:right;min-width:120px}.srow .sp i{font-style:normal}.srow .tag{font-size:11px;background:#2a2e39;border-radius:3px;padding:2px 6px;color:var(--mut)}.srow .ex{font-size:11px;color:var(--mut);min-width:70px;text-align:right}
+  .srow.kb{background:#2a2e39}.srow mark{background:none;color:#2962ff}.shd{padding:8px 16px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between}.shd b{font-weight:400;cursor:pointer;color:#2962ff}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -156,7 +159,7 @@
 </div>
 <div id="ctx"></div><div id="mnu"></div><div id="emo" class="fly" style="display:none;width:260px;flex-wrap:wrap;padding:8px;gap:2px"></div>
 <div id="dsmodal" class="mwrap"><div class="box" style="width:380px"><div class="hd">Setări desen <button onclick="this.closest('.mwrap').style.display='none'">✕</button></div><div class="bd"></div></div></div>
-<div id="smodal" class="mwrap"><div class="box"><div class="hd">Căutare simbol <button id="sclose">✕</button></div><input id="ssearch" placeholder="ex: BTC, SOL, PEPE…" autocomplete="off"><div class="bd" id="slist"></div></div></div><div id="modal"><div class="box"><div class="hd">Indicatori <button id="mclose">✕</button></div>
+<div id="smodal" class="mwrap"><div class="box"><div class="hd">Căutare simbol <button id="sclose">✕</button></div><input id="ssearch" placeholder="Caută simbol: BTC, SOL, PEPE…" autocomplete="off"><div id="scats"></div><div class="bd" id="slist"></div></div></div><div id="modal"><div class="box"><div class="hd">Indicatori <button id="mclose">✕</button></div>
   <input id="isearch" placeholder="Caută">
   <div class="bd" style="display:flex;gap:10px;padding:0 10px 16px 20px;height:60vh"><div id="icats"></div><div id="ilist" style="flex:1;overflow:auto"></div></div></div></div>
 <script>
@@ -1003,11 +1006,28 @@ applyUI();
 let ALLSYM=[];fetch('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING').map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset})))}).catch(()=>{});
 fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL').map(x=>({s:x.symbol+'.P',b:x.baseAsset,q:x.quoteAsset,f:1})))}).catch(()=>{});
 function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#smodal .hd').firstChild.textContent=mode==='cmp'?'Compară simbol ':mode==='add'?'Adaugă în '+(WLS[curSec]||WLS[0]).n+' ':'Căutare simbol ';$('#ssearch').value='';sfill();$('#ssearch').focus()}
-function sfill(){const q=$('#ssearch').value.toUpperCase().replace(/[^A-Z0-9.]/g,'');const pri=x=>(x.q==='USDT'?0:x.q==='USDC'?1:2)+(x.f?.5:0)+(x.b===q?-5:x.b.startsWith(q)?-2:0);
-  const L=ALLSYM.filter(x=>!q||x.s.includes(q)||x.b.includes(q)).sort((a,b)=>pri(a)-pri(b)).slice(0,60);
-  $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${(WLS[curSec]||WLS[0]).s.includes(x.s)?'✓ în '+(WLS[curSec]||WLS[0]).n:(x.f?'perpetual':'spot')+' · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
-  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='cmp'){$('#smodal').style.display='none';if(sy!==state.sym&&!CMP.includes(sy)){CMP.push(sy);store.set('mc_cmp',CMP);renderCmp()}return}if($('#smodal').dataset.mode==='add'){const sec=WLS[curSec]||WLS[0];if(!sec.s.includes(sy)){sec.s.push(sy);sec.o=true;syncWL();wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
-$('#ssearch').oninput=sfill;$('#ssearch').onkeydown=e=>{if(e.key==='Enter'){const f=document.querySelector('.srow');f&&f.click()}};
+let SCAT='all',SIDX=0,REC=store.get('mc_recent',[]),VOLS={};
+const loadVols=()=>{if(loadVols.d)return;loadVols.d=1;fetch('https://api.binance.com/api/v3/ticker/24hr?type=MINI').then(r=>r.json()).then(j=>j.forEach(t=>VOLS[t.symbol]={v:+t.quoteVolume,p:+t.lastPrice,c:+t.openPrice?(t.lastPrice/t.openPrice-1)*100:0})).then(sfill).catch(()=>{});
+  fetch('https://fapi.binance.com/fapi/v1/ticker/24hr').then(r=>r.json()).then(j=>j.forEach(t=>VOLS[t.symbol+'.P']={v:+t.quoteVolume,p:+t.lastPrice,c:+t.priceChangePercent})).then(sfill).catch(()=>{})};
+const SCATS=[['all','Toate'],['spot','Spot'],['perp','Perpetual'],['USDT','USDT'],['USDC','USDC'],['FDUSD','FDUSD'],['BTC','BTC'],['ETH','ETH'],['EUR','EUR'],['fav','În watchlist']];
+function sfill(){loadVols();const raw=$('#ssearch').value.toUpperCase().trim(),q=raw.replace(/[^A-Z0-9.]/g,'');const inWL=new Set(WLS.flatMap(x=>x.s));
+  $('#scats').innerHTML=SCATS.map(([k,l])=>`<span data-cat="${k}" class="${SCAT===k?'on':''}">${l}</span>`).join('');
+  document.querySelectorAll('#scats span').forEach(x=>x.onclick=()=>{SCAT=x.dataset.cat;SIDX=0;sfill();$('#ssearch').focus()});
+  const catOk=x=>SCAT==='all'||(SCAT==='spot'?!x.f:SCAT==='perp'?x.f:SCAT==='fav'?inWL.has(x.s):x.q===SCAT);
+  const sc=x=>{let r=0;if(q){if(x.s===q||x.s===q+'USDT')r-=1e3;else if(x.b===q)r-=500;else if(x.b.startsWith(q))r-=200;else if(x.s.startsWith(q))r-=100}if(!['USDT','USDC','FDUSD'].includes(x.q))r+=150;if(x.f)r+=5;return r-Math.log10((VOLS[x.s]?.v||0)+1)*10};
+  let L;const recent=!q&&SCAT==='all'&&REC.length;
+  if(recent)L=REC.map(s2=>ALLSYM.find(x=>x.s===s2)).filter(Boolean);else L=ALLSYM.filter(x=>catOk(x)&&(!q||x.s.includes(q)||x.b.includes(q))).sort((a,b)=>sc(a)-sc(b)).slice(0,80);
+  SIDX=Math.min(SIDX,Math.max(0,L.length-1));
+  const hl=t=>q&&t.includes(q)?t.replace(q,`<mark>${q}</mark>`):t;
+  $('#slist').innerHTML=(recent?'<div class="shd">Căutări recente <b id="sclr">Șterge</b></div>':'')+(L.map((x,i)=>{const v=VOLS[x.s];return `<div class="srow ${i===SIDX?'kb':''}" data-s="${x.s}">${coinImg(x.b,24)}<div class="sn"><b>${hl(x.s)}</b><span class="q">${x.b} / ${x.q}</span></div>
+    <span class="sp">${v?fmt(v.p):''}${v?` <i class="${v.c>=0?'up':'dn'}">${v.c>=0?'+':''}${v.c.toFixed(2)}%</i>`:''}</span><span class="tag">${x.f?'perpetual':'spot'}</span><span class="ex">BINANCE${inWL.has(x.s)?' <span style="color:#2962ff">★</span>':''}</span></div>`}).join('')||'<div style="padding:16px;color:var(--mut)">Niciun simbol găsit. Sunt disponibile doar perechile Binance (spot și perpetual).</div>');
+  $('#sclr')&&($('#sclr').onclick=()=>{REC=[];store.set('mc_recent',REC);sfill()});
+  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;REC=[sy,...REC.filter(x=>x!==sy)].slice(0,12);store.set('mc_recent',REC);
+    if($('#smodal').dataset.mode==='cmp'){$('#smodal').style.display='none';if(sy!==state.sym&&!CMP.includes(sy)){CMP.push(sy);store.set('mc_cmp',CMP);renderCmp()}return}if($('#smodal').dataset.mode==='add'){const sec=WLS[curSec]||WLS[0];if(!sec.s.includes(sy)){sec.s.push(sy);sec.o=true;syncWL();wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
+$('#ssearch').oninput=()=>{SIDX=0;sfill()};$('#ssearch').onkeydown=e=>{const R=document.querySelectorAll('.srow');if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();SIDX=Math.max(0,Math.min(R.length-1,SIDX+(e.key==='ArrowDown'?1:-1)));R.forEach((r,i)=>r.classList.toggle('kb',i===SIDX));R[SIDX]?.scrollIntoView({block:'nearest'})}
+  if(e.key==='Enter'){(R[SIDX]||R[0])?.click()}};
+// tastează oriunde pe grafic -> deschide căutarea (ca în TV)
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('.mwrap[style*="flex"],#modal[style*="flex"]'))return;if(/^[a-zA-Z0-9]$/.test(e.key)){e.preventDefault();openSearch('go');$('#ssearch').value=e.key.toUpperCase();sfill()}});
 $('#sclose').onclick=()=>$('#smodal').style.display='none';$('#smodal').onclick=e=>{if(e.target.id==='smodal')$('#smodal').style.display='none'};
 $('#sym').onfocus=e=>{e.target.blur();openSearch('go')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#smodal').style.display='none'});
