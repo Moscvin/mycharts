@@ -838,10 +838,17 @@ $('#mclose').onclick=()=>$('#modal').style.display='none';
 $('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').style.display='none'};
 const filt=()=>buildSide();const _f0=()=>{const q=$('#isearch').value.toLowerCase();document.querySelectorAll('#modal .ind').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')};
 $('#isearch').oninput=filt;
+setTimeout(()=>{$('#gotoBtn').onclick=()=>{const v=prompt('Mergi la dată (AAAA-LL-ZZ sau AAAA-LL-ZZ HH:MM):',new Date().toISOString().slice(0,10));if(!v)return;const t=Date.parse(v.trim().replace(' ','T')+(CS.tz==='utc'&&!/Z$/.test(v)?(v.length>10?':00Z':'T00:00:00Z'):''));if(isNaN(t))return alert('Dată invalidă');goDate(t/1000)};
+ $('#clock').style.cursor='pointer';$('#clock').title='Schimbă fusul orar (UTC / local)';$('#clock').onclick=()=>{CS.tz=CS.tz==='utc'?'local':'utc';localStorage.mc_cs=JSON.stringify(CS);location.reload()}},0);
+// mergi la dată
+window.goDate=async ts=>{if(!data.length)return;if(ts<data[0].time){$('#status').textContent='Se încarcă istoric…';let end=data[0].time*1000-1,more=[];
+  for(let k=0;k<20&&end/1000>ts-barSec()*100;k++){const j=await (await fetch(`${KLURL(state.sym)}&interval=${state.tf}&limit=1000&endTime=${end}`)).json();if(!j.length)break;more=j.concat(more);end=j[0][0]-1}
+  data=more.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]})).concat(data);buildMain();renderAll();$('#status').textContent=''}
+  const i=data.findIndex(d=>d.time>=ts);const c=i<0?data.length-1:i;const go=()=>chart.timeScale().setVisibleLogicalRange({from:c-60,to:c+60});go();setTimeout(go,300)};
 // intervale jos + ceas
-const RG=[['1D',86400],['5D',432000],['1M',2592000],['3M',7776000],['6M',15552000],['YTD',0],['1Y',31536000],['5Y',157680000],['All',-1]];
-$('#ranges').innerHTML=RG.map(r=>`<button data-r="${r[1]}">${r[0]}</button>`).join('');
-document.querySelectorAll('#ranges button').forEach(b=>b.onclick=()=>{if(!data.length)return;const r=+b.dataset.r,to=data.at(-1).time;
+const RG=[['1D',86400,'1m'],['5D',432000,'5m'],['1M',2592000,'30m'],['3M',7776000,'1h'],['6M',15552000,'2h'],['YTD',0,'1d'],['1Y',31536000,'1d'],['5Y',157680000,'1w'],['All',-1,'1M']];
+$('#ranges').innerHTML=RG.map(r=>`<button data-r="${r[1]}" data-tf="${r[2]}" title="${r[0]} (interval ${r[2]})">${r[0]}</button>`).join('')+'<span class="sep"></span><button id="gotoBtn" title="Mergi la dată">📅</button><input type="datetime-local" id="gotoIn" style="position:absolute;opacity:0;pointer-events:none;width:0">';
+document.querySelectorAll('#ranges button[data-r]').forEach(b=>b.onclick=async()=>{if(b.dataset.tf!==state.tf){state.tf=b.dataset.tf;store.set('mc_state',state);markTf();await load()}if(!data.length)return;document.querySelectorAll('#ranges button').forEach(x=>x.classList.toggle('on',x===b));const r=+b.dataset.r,to=data.at(-1).time;
   if(r<0)return chart.timeScale().fitContent();const from=r===0?Date.UTC(new Date().getUTCFullYear(),0,1)/1000:to-r;
   chart.timeScale().setVisibleRange({from:Math.max(from,data[0].time),to})});
 setInterval(()=>{const d=tzD(Date.now()/1000);$('#clock').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${CS.tz==='utc'?'UTC':'(UTC'+(d.getTimezoneOffset()>0?'-':'+')+Math.abs(d.getTimezoneOffset()/60)+')'}`},1000);
