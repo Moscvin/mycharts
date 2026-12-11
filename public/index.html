@@ -56,6 +56,8 @@
   #rbar button{width:34px;height:34px;font-size:17px;border-radius:4px}#rbar button.on{background:#2a2e39;color:#2962ff}
   .alr,.otr,.dwr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2e39}.alr.hit{opacity:.5}.alr b,.otr b{cursor:pointer;font-weight:400;margin-left:8px;color:var(--mut)}.alr b:hover,.otr b:hover{color:#fff}
   .otr{cursor:pointer}.otr.sel{background:#2962ff22}.otr.off{opacity:.45}.alnote{color:var(--mut);font-size:12px;padding:10px 12px}.dwr span:first-child{color:var(--mut)}.dwh{padding:8px 12px 2px;color:#d1d4dc;font-weight:600}
+  header{flex-wrap:nowrap!important;overflow:hidden}header button{white-space:nowrap}#tfs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex-shrink:1;scrollbar-width:none}#tfs button{flex-shrink:0}#indBtn i{margin-right:3px}
+  @media(max-width:1100px){#indBtn,#hAlert{font-size:0}#indBtn i,#hAlert::first-letter{font-size:14px}}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -111,8 +113,15 @@
   <div class="sep"></div>
   <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="line">Linie</option><option value="area">Arie</option><option value="bar">Bare</option></select>
   <div class="sep"></div>
+ <button id="cmpBtn" title="Compară simbol">⊕</button>
+  <div class="sep"></div>
   <button id="indBtn"><i style="font-style:italic;font-family:serif">ƒx</i> Indicatori</button>
   <div class="sep"></div>
+  <button id="hAlert" title="Alertă nouă">⏰ Alertă</button>
+  <div class="sep"></div>
+  <button id="hUndo" title="Anulează (Ctrl+Z)">↶</button><button id="hRedo" title="Refă (Ctrl+Y)">↷</button>
+  <span style="flex:1"></span>
+  <button id="hShot" title="Captură grafic (descarcă PNG)">📷</button><button id="hFull" title="Ecran complet">⛶</button><button id="hSet" title="Setări grafic">⚙</button>
   
   <span id="status"></span>
 </header>
@@ -372,14 +381,20 @@ function renderOverlays(){
       lineStyle:o.dots?LC.LineStyle.Dotted:0,lineType:o.dots?2:0});s.setData(l.d);return s});
     ovVals[it.id]=lines.map((l,j)=>({d:l.d,c:icol(it,j)}));
   }
-  ovLegend(data.length-1);
+  ovLegend(data.length-1);renderCmp();
   main.setMarkers([]);
   const m=has('lsp')?longShortSignals().slice(-8).reverse():[];
   $('#sigs').innerHTML=m.length?m.map(x=>`<div class="sig"><b class="${x.text==='LONG'?'up':'dn'}">${x.text}</b> <span style="color:var(--mut)">· ${new Date(x.time*1000).toLocaleString('ro-RO')}</span></div>`).join(''):'<div style="color:var(--mut)">Niciun semnal</div>';
 }
 const btns=id=>`<span class="ib"><b data-a="up" data-id="${id}" title="Mută sus">↑</b><b data-a="down" data-id="${id}" title="Mută jos">↓</b><b data-a="hide" data-id="${id}" title="Ascunde/arată">👁</b><b data-a="set" data-id="${id}" title="Setări">⚙</b><b data-a="rm" data-id="${id}" title="Elimină">✕</b></span>`;
 const iname=it=>`${SHORT[it.k]||IND[it.k].name}${it.p.length?' <span class="pp">'+it.p.join(' ')+'</span>':''}`;
-function ovLegend(i){const el=$('#ovleg');if(!el)return;el.innerHTML=ind.list.filter(it=>!IND[it.k].pane).map(it=>`<div class="ovr ${it.hide?'off':''}"><span class="n">${iname(it)}</span>${(ovVals[it.id]||[]).map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.c}">${v.vol?fmtV(x):fmt(x)}</span>`}).join(' ')}${btns(it.id).replace(/<b data-a="(up|down)"[^>]*>.<\/b>/g,'')}</div>`).join('')}
+let CMP=store.get('mc_cmp',[]),cmpS=[],cmpD={};const CMPC=['#ff9800','#e91e63','#00bcd4','#8bc34a','#9c27b0'];
+async function renderCmp(){cmpS.forEach(x=>{try{chart.removeSeries(x)}catch(e){}});cmpS=[];if(!data.length)return;
+  chart.priceScale('right').applyOptions({mode:CMP.length?2:(state.pm||0)});
+  for(const [j,sy] of CMP.entries()){const key=sy+state.tf+data[0].time;if(!cmpD[key]){try{const j2=await (await fetch(`${KLURL(sy)}&interval=${state.tf}&limit=1000&startTime=${data[Math.max(0,data.length-1000)].time*1000}`)).json();cmpD[key]=j2.map(k=>({time:k[0]/1000,value:+k[4]}))}catch(e){continue}}
+    const s2=chart.addLineSeries({color:CMPC[j%5],lineWidth:2,priceScaleId:'right',priceLineVisible:false,lastValueVisible:true,title:sy});s2.setData(cmpD[key]);cmpS.push(s2)}
+  ovLegend(data.length-1)}
+function ovLegend(i){const el=$('#ovleg');if(!el)return;el.innerHTML=CMP.map((sy,j)=>`<div class="ovr"><span style="color:${CMPC[j%5]}">● ${sy}</span><span class="ib"><b data-cmprm="${j}" title="Elimină">✕</b></span></div>`).join('')+ind.list.filter(it=>!IND[it.k].pane).map(it=>`<div class="ovr ${it.hide?'off':''}"><span class="n">${iname(it)}</span>${(ovVals[it.id]||[]).map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.c}">${v.vol?fmtV(x):fmt(x)}</span>`}).join(' ')}${btns(it.id).replace(/<b data-a="(up|down)"[^>]*>.<\/b>/g,'')}</div>`).join('')}
 function renderPanes(){
   for(const k in panes){panes[k].chart.remove();panes[k].el.remove();delete panes[k]}
   for(const it of ind.list){const o=IND[it.k];if(!o.pane||!data.length)continue;const k=it.k;
@@ -403,7 +418,7 @@ function renderPanes(){
   }
   syncPanes();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('.ib b');if(!b)return;const id=+b.dataset.id,i=ind.list.findIndex(x=>x.id===id),it=ind.list[i];if(!it)return;
+document.addEventListener('click',e=>{const b=e.target.closest('.ib b');if(!b)return;if(b.dataset.cmprm!=null){CMP.splice(+b.dataset.cmprm,1);store.set('mc_cmp',CMP);return renderCmp()}const id=+b.dataset.id,i=ind.list.findIndex(x=>x.id===id),it=ind.list[i];if(!it)return;
   const a=b.dataset.a;if(a==='rm')ind.list.splice(i,1);if(a==='hide')it.hide=!it.hide;if(a==='set')return openIset(it);
   if(a==='up'||a==='down'){const pn=ind.list.map((x,j)=>[x,j]).filter(x=>IND[x[0].k].pane);const pi=pn.findIndex(x=>x[0]===it),q=pn[pi+(a==='up'?-1:1)];if(q){ind.list[i]=q[0];ind.list[q[1]]=it}}
   saveI();renderAll()});
@@ -863,6 +878,10 @@ document.querySelectorAll('#ranges button[data-r]').forEach(b=>b.onclick=async()
   chart.timeScale().setVisibleRange({from:Math.max(from,data[0].time),to})});
 setInterval(()=>{const d=tzD(Date.now()/1000);$('#clock').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${CS.tz==='utc'?'UTC':'(UTC'+(d.getTimezoneOffset()>0?'-':'+')+Math.abs(d.getTimezoneOffset()/60)+')'}`},1000);
 wl();setInterval(wl,5000);
+$('#cmpBtn').onclick=()=>openSearch('cmp');$('#hAlert').onclick=()=>addAlert();$('#hUndo').onclick=()=>undoRedo(true);$('#hRedo').onclick=()=>undoRedo(false);$('#hSet').onclick=()=>$('#csBtn').click();
+$('#hFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$('#hShot').onclick=()=>{const c=chart.takeScreenshot(),o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);x.drawImage(cv,0,0,c.width,c.height);
+  const a=document.createElement('a');a.download=`${state.sym}_${state.tf}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;a.href=o.toDataURL();a.click()};
 $('#price').addEventListener('contextmenu',e=>{if(e.target===cv&&cv.style.pointerEvents!=='none'&&hit(...pos(e)))return;e.preventDefault();const r=$('#price').getBoundingClientRect(),pr=main.coordinateToPrice(e.clientY-r.top);if(pr==null)return;
   const m=$('#ctx');m.innerHTML=`<div data-x="al">⏰ Adaugă alertă la ${fmt(pr)}</div><div data-x="hl">― Linie orizontală la ${fmt(pr)}</div>`;m.style.cssText+=`;display:block;left:${e.clientX}px;top:${e.clientY}px`;
   m.querySelector('[data-x=al]').onclick=()=>{m.style.display='none';addAlert(pr)};m.querySelector('[data-x=hl]').onclick=()=>{m.style.display='none';list().push({t:'hline',pts:[{time:data.at(-1).time,price:pr}],color:'#2962ff'});saveD()}});
@@ -908,11 +927,11 @@ applyUI();
 // căutare simboluri
 let ALLSYM=[];fetch('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING').map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset})))}).catch(()=>{});
 fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL').map(x=>({s:x.symbol+'.P',b:x.baseAsset,q:x.quoteAsset,f:1})))}).catch(()=>{});
-function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#smodal .hd').firstChild.textContent=mode==='add'?'Adaugă în '+(WLS[curSec]||WLS[0]).n+' ':'Căutare simbol ';$('#ssearch').value='';sfill();$('#ssearch').focus()}
+function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#smodal .hd').firstChild.textContent=mode==='cmp'?'Compară simbol ':mode==='add'?'Adaugă în '+(WLS[curSec]||WLS[0]).n+' ':'Căutare simbol ';$('#ssearch').value='';sfill();$('#ssearch').focus()}
 function sfill(){const q=$('#ssearch').value.toUpperCase().replace(/[^A-Z0-9.]/g,'');const pri=x=>(x.q==='USDT'?0:x.q==='USDC'?1:2)+(x.f?.5:0)+(x.b===q?-5:x.b.startsWith(q)?-2:0);
   const L=ALLSYM.filter(x=>!q||x.s.includes(q)||x.b.includes(q)).sort((a,b)=>pri(a)-pri(b)).slice(0,60);
   $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${(WLS[curSec]||WLS[0]).s.includes(x.s)?'✓ în '+(WLS[curSec]||WLS[0]).n:(x.f?'perpetual':'spot')+' · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
-  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='add'){const sec=WLS[curSec]||WLS[0];if(!sec.s.includes(sy)){sec.s.push(sy);sec.o=true;syncWL();wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
+  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='cmp'){$('#smodal').style.display='none';if(sy!==state.sym&&!CMP.includes(sy)){CMP.push(sy);store.set('mc_cmp',CMP);renderCmp()}return}if($('#smodal').dataset.mode==='add'){const sec=WLS[curSec]||WLS[0];if(!sec.s.includes(sy)){sec.s.push(sy);sec.o=true;syncWL();wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
 $('#ssearch').oninput=sfill;$('#ssearch').onkeydown=e=>{if(e.key==='Enter'){const f=document.querySelector('.srow');f&&f.click()}};
 $('#sclose').onclick=()=>$('#smodal').style.display='none';$('#smodal').onclick=e=>{if(e.target.id==='smodal')$('#smodal').style.display='none'};
 $('#sym').onfocus=e=>{e.target.blur();openSearch('go')};
