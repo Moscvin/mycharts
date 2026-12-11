@@ -41,6 +41,8 @@
   .pane{height:150px;border-top:1px solid var(--line);position:relative}
   .lbl{position:absolute;left:10px;top:6px;z-index:5;color:var(--txt);font-size:13px;pointer-events:none;display:flex;gap:6px;align-items:center}
   .lbl .n{color:var(--txt)}.lbl .pp{color:var(--mut)}
+  .lsptbl{position:absolute;right:90px;top:6px;z-index:5;pointer-events:none}.lsptbl table{border-collapse:collapse;font-size:11px;background:#363a4599;border:1px solid #787b86}
+  .lsptbl th{background:#787b86;color:#fff;padding:2px 6px;font-weight:400}.lsptbl td{color:#fff;padding:2px 8px;text-align:center;border:1px solid #787b8655}.lsptbl td:first-child{background:#787b8633}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -120,6 +122,9 @@
   <div class="bd"><h5>Pe grafic</h5><div id="ovl"></div><h5>Panouri separate</h5><div id="osc"></div></div></div></div>
 <script>
 const LC = LightweightCharts;
+const isF=x=>x.endsWith('.P'),rawS=x=>x.replace(/\.P$/,'');
+const KLURL=x=>isF(x)?`https://fapi.binance.com/fapi/v1/klines?symbol=${rawS(x)}`:`https://api.binance.com/api/v3/klines?symbol=${x}`;
+const baseOf=x=>rawS(x).replace(/(USDT|USDC|FDUSD|BUSD|BTC|ETH|BNB|EUR|TRY|BRL|JPY|USD1|USD)$/,''),quoteOf=x=>rawS(x).slice(baseOf(x).length);
 const $ = s => document.querySelector(s);
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
@@ -175,7 +180,7 @@ const OSCS = {
     return [{d:ser(pd),c:'#22c55e'},{d:ser(nd),c:'#ef4444'},{d:ser(dx.map((_,i)=>i<n?null:adx[i-n])),c:'#f59e0b'}]}},
   willr:{name:'Williams %R',p:[14],lv:[-20,-80],calc:p=>{const h=highest(data.map(d=>d.high),p[0]),l=lowest(data.map(d=>d.low),p[0]);return [{d:ser(data.map((d,i)=>h[i]==null||h[i]===l[i]?null:-100*(h[i]-d.close)/(h[i]-l[i]))),c:'#38bdf8'}]}},
   lsp:{name:'LongShort PRO',p:[],lv:[80,85,20,15,50],lvc:[['#FF5252',2],['#FF525280',2],['#4CAF50',2],['#4CAF5080',2],['#787B86cc',1]],range:[0,100],calc:()=>{const L=LSP.res;if(!L)return [];
-    return [{d:ser(L.K),c:'#2962FF'},{d:ser(L.D),c:'#FF5252'},{type:'dots',d:L.dots}]}},
+    return [{d:ser(L.K),c:'#2962FF',w:1},{d:ser(L.D),c:'#FF5252',w:1},{type:'dots',d:L.dots}]}},
 };
 
 // ---------- LongShort PRO (port din LongShortPRO_Clona.pine) ----------
@@ -205,7 +210,7 @@ async function fetchTf(tf){
   const key=state.sym+'|'+tf;const c=LSP.cache[key];if(c&&Date.now()-c.at<30000)return c.d;
   let bin=BIN[tf],grp=1;
   if(!bin){const m=tf.match(/^(\d+)([DWM])$/);if(m){bin={D:'1d',W:'1w',M:'1M'}[m[2]];grp=+m[1]}}
-  const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${state.sym}&interval=${bin}&limit=1000`);let d=(await r.json()).map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}));
+  const r=await fetch(`${KLURL(state.sym)}&interval=${bin}&limit=1000`);let d=(await r.json()).map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}));
   if(grp>1){const g=[];const unit=tfSec(tf.slice(-1)==='M'?'1M':'1'+tf.slice(-1));d.forEach(x=>{const id=tf.slice(-1)==='M'?(()=>{const t=new Date(x.time*1000);return Math.floor((t.getUTCFullYear()*12+t.getUTCMonth())/grp)})():Math.floor(x.time/(unit*grp));
     const l=g.at(-1);if(l&&l.id===id){l.high=Math.max(l.high,x.high);l.low=Math.min(l.low,x.low);l.close=x.close;l.end=x.end}else g.push({...x,id})});d=g}
   LSP.cache[key]={at:Date.now(),d};return d;
@@ -245,6 +250,7 @@ function lspPanel(){
   ${man?`<div class="ind"><input type="checkbox" id="lsp_cur" ${c.useCur?'checked':''}><label for="lsp_cur">TF curent</label></div>`+c.tfs.map((t,i)=>`<div class="ind"><label>TF ${i+2}</label><select data-i="${i}" class="lsp_tf"><option value="">—</option>${opts.map(o=>`<option value="${o}" ${o===t?'selected':''}>${tfLbl(o)}</option>`).join('')}</select></div>`).join(''):''}
   <div class="ind"><input type="checkbox" id="lsp_only" ${c.onlySel?'checked':''}><label for="lsp_only">Puncte doar pe TF-urile alese</label></div>
   <div class="ind"><input type="checkbox" id="lsp_closed" ${c.closed!==false?'checked':''}><label for="lsp_closed">Doar bare închise (ca strategia din TV)</label></div>
+  <div class="ind"><input type="checkbox" id="lsp_tbl" ${c.table!==false?'checked':''}><label for="lsp_tbl">Tabel pe grafic</label></div>
   <div class="ind"><input type="checkbox" id="lsp_minor" ${c.minor?'checked':''}><label for="lsp_minor">Puncte mici K×D</label></div>
   <table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:12px"><tr style="background:#787B86"><th>Таймфрейм</th><th>Сигнал</th></tr>
   ${(LSP.res?.rows||[]).map(([n,v])=>{const [t,bg]=st(v);return `<tr><td style="background:#787B8633;padding:3px">${n}</td><td style="background:${bg};padding:3px;text-align:center">${t}</td></tr>`}).join('')}</table>`;
@@ -252,6 +258,7 @@ function lspPanel(){
   $('#lsp_pre').onchange=e=>{c.preset=e.target.value;save()};
   $('#lsp_only').onchange=e=>{c.onlySel=e.target.checked;save()};
   $('#lsp_closed').onchange=e=>{c.closed=e.target.checked;save()};
+  $('#lsp_tbl').onchange=e=>{c.table=e.target.checked;save()};
   $('#lsp_minor').onchange=e=>{c.minor=e.target.checked;save()};
   if(man){$('#lsp_cur').onchange=e=>{c.useCur=e.target.checked;save()};document.querySelectorAll('.lsp_tf').forEach(x=>x.onchange=()=>{c.tfs[x.dataset.i]=x.value;save()})}
 }
@@ -287,19 +294,21 @@ function renderOverlays(){
     ovSeries[k]=lines.map((l,j)=>{const s=chart.addLineSeries({color:o.colors?.[j]||o.color,lineWidth:j?1:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,
       lineStyle:o.dots?LC.LineStyle.Dotted:0, lineType:o.dots?2:0});s.setData(l);return s});
   }
-  main.setMarkers(ind.on.lsp&&data.length?longShortSignals():[]);
+  if(ind.on.vol&&data.length){const v=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false});chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
+    v.setData(data.map(d=>({time:d.time,value:d.volume,color:d.close>=d.open?'#08998166':'#f2364566'})));ovSeries.vol=[v]}
+  main.setMarkers([]);
   const m=ind.on.lsp?longShortSignals().slice(-8).reverse():[];
   $('#sigs').innerHTML=m.length?m.map(x=>`<div class="sig"><b class="${x.text==='LONG'?'up':'dn'}">${x.text}</b> <span style="color:var(--mut)">· ${new Date(x.time*1000).toLocaleString('ro-RO')}</span></div>`).join(''):'<div style="color:var(--mut)">Niciun semnal</div>';
 }
 function renderPanes(){
   for(const k in panes){panes[k].chart.remove();panes[k].el.remove();delete panes[k]}
-  for(const [k,o] of Object.entries(OSCS)){ if(!ind.on[k]||!data.length)continue;
+  for(const [k,o] of Object.entries(OSCS)){ if(!ind.on[k]||!data.length||k==='vol')continue;
     const el=document.createElement('div');el.className='pane';$('#charts').appendChild(el);
     const lbl=document.createElement('div');lbl.className='lbl';el.appendChild(lbl);
     const c=LC.createChart(el,{...theme,autoSize:true,timeScale:{...theme.timeScale,visible:false}});
     const vals=[];let first,dotsL=null;
     o.calc(P(k,o.p)).forEach((l,j)=>{if(l.type==='dots'){dotsL=l.d;return}
-      const s=l.type==='hist'?c.addHistogramSeries({priceLineVisible:false,lastValueVisible:false,priceFormat:k==='vol'?{type:'volume'}:undefined}):c.addLineSeries({color:l.c,lineWidth:j?1:2,priceLineVisible:false,crosshairMarkerVisible:false});
+      const s=l.type==='hist'?c.addHistogramSeries({priceLineVisible:false,lastValueVisible:false,priceFormat:k==='vol'?{type:'volume'}:undefined}):c.addLineSeries({color:l.c,lineWidth:l.w||(j?1:2),priceLineVisible:false,crosshairMarkerVisible:false});
       s.setData(l.d);if(!j)first=s;vals.push({d:l.d,c:l.c||'#b2b5be',vol:k==='vol'});
       if(!j&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       if(!j&&o.lv)o.lv.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
@@ -307,6 +316,8 @@ function renderPanes(){
     const pp=P(k,o.p).join(' ');
     const upd=i=>{lbl.innerHTML=`<span class="n">${o.name}</span><span class="pp">${pp}</span>`+vals.map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.d[i].color?v.d[i].color.slice(0,7):v.c}">${v.vol?fmtV(x):fmt(x,2)}</span>`}).join('')};
     upd(data.length-1);
+    if(k==='lsp'&&LSP.res&&LSP.cfg.table!==false){const tb=document.createElement('div');tb.className='lsptbl';const st=v=>v==null?['ЖДЕМ','#787B8666']:v>=80?['ШОРТ','#FF5252cc']:v<=20?['ЛОНГ','#4CAF50cc']:['ЖДЕМ','#787B8666'];
+      tb.innerHTML='<table><tr><th>Таймфрейм</th><th>Сигнал</th></tr>'+LSP.res.rows.map(([n,v])=>{const [t,bg]=st(v);return `<tr><td>${n}</td><td style="background:${bg}">${t}</td></tr>`}).join('')+'</table>';el.appendChild(tb)}
     panes[k]={chart:c,el,upd};
   }
   syncPanes();
@@ -531,9 +542,15 @@ function drawOne(d,selected){const g=geo(d);if(!g)return;const col=d.color||'#29
    default:g.seg.forEach(line);
   }
   if(selected){g.P.forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fillStyle='#0f0f0f';cx.fill();cx.strokeStyle='#2962ff';cx.lineWidth=2;cx.setLineDash([]);cx.stroke()})}}
+function drawLspLabels(){const lr=chart.timeScale().getVisibleLogicalRange();if(!lr)return;cx.font='bold 10px '+FONT;
+  for(const sg of LSP.res.sigs){const i=Math.round(t2i(sg.time));if(i<lr.from-1||i>lr.to+1)continue;const c=data[i];if(!c)continue;const x=chart.timeScale().logicalToCoordinate(i);if(x==null)continue;
+    const L=sg.text==='LONG',y=L?Y(c.low)+4:Y(c.high)-4,w=cx.measureText(sg.text).width+10,h=15,dir=L?1:-1,top=L?y+6:y-6-h;
+    cx.fillStyle=L?'rgba(76,175,80,.8)':'rgba(255,82,82,.8)';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+5,y+6*dir);cx.lineTo(x-5,y+6*dir);cx.fill();
+    cx.beginPath();cx.roundRect?cx.roundRect(x-w/2,top,w,h,2):cx.rect(x-w/2,top,w,h);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(sg.text,x,top+h/2+.5);cx.textAlign='left'}}
 function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRatio,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
   const sw=chart.priceScale('right').width();cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
+  if(ind.on.lsp&&LSP.res&&data.length&&main)drawLspLabels();
   if(!hideDraw&&data.length&&main){list().forEach(d=>drawOne(d,d===sel));if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
 requestAnimationFrame(render);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
@@ -587,8 +604,8 @@ chart.subscribeClick(e=>{tmpRuler=null;if(tool==='none'&&sel){sel=null;showProps
 
 // ---------- legend ----------
 function legend(i){const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
-  const base=state.sym.replace(/(USDT|USDC|BUSD|FDUSD|BTC|ETH|BNB|EUR|TRY)$/,''),q=state.sym.slice(base.length);
-  $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} <small>· ${state.tf} · BINANCE</small></div>
+  const base=baseOf(state.sym),q=quoteOf(state.sym);
+  $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · BINANCE</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch))} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
 chart.subscribeCrosshairMove(e=>{const i=e.logical!=null?Math.max(0,Math.min(data.length-1,Math.round(e.logical))):data.length-1;legend(i);for(const k in panes)panes[k].upd(i)});
 
@@ -599,7 +616,7 @@ async function load(){
   try{
     let all=[],end;
     for(let k=0;k<3;k++){ // ~3000 lumânări
-      const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${state.sym}&interval=${state.tf}&limit=1000${end?`&endTime=${end}`:''}`);
+      const r=await fetch(`${KLURL(state.sym)}&interval=${state.tf}&limit=1000${end?`&endTime=${end}`:''}`);
       if(!r.ok)throw new Error('Simbol invalid');const j=await r.json();if(!j.length)break;
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
@@ -611,13 +628,13 @@ async function load(){
 }
 let tick=0;
 function live(){
-  ws=new WebSocket(`wss://stream.binance.com:9443/ws/${state.sym.toLowerCase()}@kline_${state.tf}`);
+  ws=new WebSocket(`${isF(state.sym)?'wss://fstream.binance.com/ws/':'wss://stream.binance.com:9443/ws/'}${rawS(state.sym).toLowerCase()}@kline_${state.tf}`);
   ws.onmessage=m=>{const k=JSON.parse(m.data).k,c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
     if(data.at(-1)?.time===c.time)data[data.length-1]=c;else data.push(c);
     const hd=state.ctype==='heikin'?heikin(data.slice(-200)).at(-1):c;
     main.update(['line','area'].includes(state.ctype)?{time:c.time,value:c.close}:hd);
     document.title=`${state.sym} ${c.close} · MyCharts`;legend(data.length-1);
-    if(k.x||Date.now()-tick>5000){tick=Date.now();renderOverlays();for(const k2 in panes){} }
+    if(k.x||Date.now()-tick>5000){tick=Date.now();renderOverlays()}
     if(k.x)refreshLSP();
   };
   ws.onclose=()=>setTimeout(live,3000);
@@ -637,14 +654,18 @@ const WL=store.get('mc_wl',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','D
 function coinErr(im,l,ch){if(!im.dataset.f){im.dataset.f=1;im.src='https://assets.coincap.io/assets/icons/'+l+'@2x.png'}else{const sp=document.createElement('span');sp.className='ci';sp.style.cssText='display:inline-grid;place-items:center;font-size:10px;font-weight:700;width:'+im.style.width+';height:'+im.style.height;sp.textContent=ch;im.replaceWith(sp)}}
 function coinImg(b,sz=18){const l=b.toLowerCase();return `<img class="ci" style="width:${sz}px;height:${sz}px" src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/${l}.png" onerror="coinErr(this,'${l}','${b[0]}')">`}
 const ICC=['#f7931a','#627eea','#f3ba2f','#9945ff','#23292f','#c2a633','#0033ad','#e84142','#2a5ada','#8247e5'];
-async function wl(){try{const j=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(WL)))).json();
-  $('#wl').innerHTML=j.map((t,i)=>{const c=+t.priceChange>=0?'up':'dn',b=t.symbol.replace(/USDT$/,'');
+async function tickers(list){const sp=list.filter(x=>!isF(x)),fu=list.filter(isF);let out=[];
+  if(sp.length)out=out.concat(await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sp)))).json());
+  if(fu.length){const all=await (await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr')).json();const set=new Set(fu.map(rawS));out=out.concat(all.filter(t=>set.has(t.symbol)).map(t=>({...t,symbol:t.symbol+'.P'})))}
+  return list.map(x=>out.find(t=>t.symbol===x)).filter(Boolean)}
+async function wl(){try{const j=await tickers(WL);
+  $('#wl').innerHTML=j.map((t,i)=>{const c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol);
     return `<div class="wl ${t.symbol===state.sym?'act':''}" data-s="${t.symbol}"><span class="s">${coinImg(b)}${t.symbol}</span><span>${fmt(t.lastPrice)}</span><span class="${c}">${fmt(t.priceChange)}</span><span class="${c}"><span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span>${(+t.priceChangePercent).toFixed(2)}%</span></div>`}).join('');
   document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){WL.splice(WL.indexOf(ev.target.dataset.rm),1);store.set('mc_wl',WL);return wl()}state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
-  const t=j.find(x=>x.symbol===state.sym)||(await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol='+state.sym)).json());
+  const t=j.find(x=>x.symbol===state.sym)||(await tickers([state.sym]))[0];
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
-  $('#detail').innerHTML=`<div style="font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center">${coinImg(t.symbol.replace(/(USDT|USDC|BTC|ETH|BNB)$/,''),24)}${t.symbol}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${t.symbol} · BINANCE · Spot · Crypto</div>
-   <div class="big">${fmt(t.lastPrice)} <small style="font-size:13px;color:var(--mut)">${t.symbol.replace(/^.*?(USDT|USDC|BTC|ETH|BNB)$/,'$1')}</small> <span class="${c}" style="font-size:16px">${fmt(t.priceChange)} ${(+t.priceChangePercent).toFixed(2)}%</span></div>
+  $('#detail').innerHTML=`<div style="font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center">${coinImg(baseOf(t.symbol),24)}${t.symbol}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${baseOf(t.symbol)} / ${quoteOf(t.symbol)} · BINANCE · ${isF(t.symbol)?'Perpetual':'Spot'} · Crypto</div>
+   <div class="big">${fmt(t.lastPrice)} <small style="font-size:13px;color:var(--mut)">${quoteOf(t.symbol)}</small> <span class="${c}" style="font-size:16px">${fmt(t.priceChange)} ${(+t.priceChangePercent).toFixed(2)}%</span></div>
    <div style="color:var(--up);font-size:13px">● Piață deschisă</div>
    <div class="row"><span>Volum 24h</span><span style="color:var(--txt)">${fmtV(+t.quoteVolume)}</span></div>
    <div class="row"><span>${fmt(t.lowPrice)}</span><span>Interval zilnic</span><span>${fmt(t.highPrice)}</span></div><div class="bar"><i style="left:${pos}%"></i></div>`;
@@ -675,11 +696,12 @@ document.querySelectorAll('.ct').forEach(t=>t.onclick=()=>{const c=t.parentEleme
 document.querySelectorAll('.hide').forEach(b=>b.onclick=()=>{UI.hid[b.dataset.h]=true;store.set('mc_ui',UI);applyUI()});
 applyUI();
 // căutare simboluri
-let ALLSYM=[];fetch('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').then(r=>r.json()).then(j=>{ALLSYM=j.symbols.filter(x=>x.status==='TRADING').map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset}))}).catch(()=>{});
+let ALLSYM=[];fetch('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING').map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset})))}).catch(()=>{});
+fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL').map(x=>({s:x.symbol+'.P',b:x.baseAsset,q:x.quoteAsset,f:1})))}).catch(()=>{});
 function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#ssearch').value='';sfill();$('#ssearch').focus()}
-function sfill(){const q=$('#ssearch').value.toUpperCase().replace(/[^A-Z0-9]/g,'');const pri=x=>(x.q==='USDT'?0:x.q==='USDC'?1:2)+(x.b===q?-5:x.b.startsWith(q)?-2:0);
-  const L=ALLSYM.filter(x=>!q||x.s.includes(q)).sort((a,b)=>pri(a)-pri(b)).slice(0,60);
-  $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${WL.includes(x.s)?'✓ în listă':'crypto · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
+function sfill(){const q=$('#ssearch').value.toUpperCase().replace(/[^A-Z0-9.]/g,'');const pri=x=>(x.q==='USDT'?0:x.q==='USDC'?1:2)+(x.f?.5:0)+(x.b===q?-5:x.b.startsWith(q)?-2:0);
+  const L=ALLSYM.filter(x=>!q||x.s.includes(q)||x.b.includes(q)).sort((a,b)=>pri(a)-pri(b)).slice(0,60);
+  $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${WL.includes(x.s)?'✓ în listă':(x.f?'perpetual':'spot')+' · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
   document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='add'){if(!WL.includes(sy)){WL.push(sy);store.set('mc_wl',WL);wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
 $('#ssearch').oninput=sfill;$('#ssearch').onkeydown=e=>{if(e.key==='Enter'){const f=document.querySelector('.srow');f&&f.click()}};
 $('#sclose').onclick=()=>$('#smodal').style.display='none';$('#smodal').onclick=e=>{if(e.target.id==='smodal')$('#smodal').style.display='none'};
