@@ -424,6 +424,7 @@ function renderPanes(){
       s.setData(l.d);if(!first)first=s;vals.push({d:l.d,c:icol(it,j)});
       if(j===0&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       if(j===0&&o.lv)o.lv.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
+    if(k==='rsi'&&vals[0]){const hb=c.addHistogramSeries({priceLineVisible:false,lastValueVisible:false});hb.setData(vals[0].d.map(x=>{const v=x.value;return {time:x.time,value:v==null?0:(v>70||v<30)?100:0,color:v==null?'#00000000':v>70?'#f2364520':v<30?'#08998120':'#00000000'}}))}
     if(dotsL&&first&&!it.hide){const top=c.addLineSeries({lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,color:'transparent'});if(o.range)top.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});top.setData(vals[0].d);top.setMarkers(dotsL)}
     const upd=i=>{lbl.innerHTML=`<span class="n">${iname(it)}</span>`+vals.map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.d[i].color?v.d[i].color.slice(0,7):v.c}">${fmt(x,2)}</span>`}).join('')+btns(it.id)};
     upd(data.length-1);
@@ -870,6 +871,11 @@ let LSTS=store.get('mc_lists',null);if(!LSTS)LSTS={cur:'Principală',all:{'Princ
 let WCFG=Object.assign({sort:null,cols:{last:1,chg:1,pct:1,vol:0},flags:{}},store.get('mc_wcfg',{}));const saveW=()=>store.set('mc_wcfg',WCFG);
 let curSec=0;const WL=[];const syncWL=()=>{WL.length=0;WLS.forEach(x=>x.s.forEach(y=>{if(!WL.includes(y))WL.push(y)}));LSTS.all[LSTS.cur]=WLS;store.set('mc_wls',WLS);store.set('mc_lists',LSTS)};syncWL();
 const FLAGS=['#f23645','#2962ff','#089981','#ff9800','#9c27b0','#00bcd4','#e91e63'];const PREV={};
+// lista ta de pe TradingView (adăugată o singură dată în browserul tău)
+if(!store.get('mc_tv_imp2',0)){store.set('mc_tv_imp2',1);
+  [['TRADINGVIEW · CRIPTO',['CLUSDT.P','SOLUSDT','ETHUSDT','BTCUSDT','LINKUSDT','BNBUSDT','XRPUSDT','HYPEUSDT','AAVEUSDT.P','LDOUSDT','UNIUSDT','PONSUSDT.P','INJUSDT','NEARUSDT']],
+   ['TRADINGVIEW · ACȚIUNI / MĂRFURI',['NVDAUSDT.P','INTCUSDT.P','AMDUSDT.P','SNDKUSDT.P','XAUUSDT.P','XAGUSDT.P']]].forEach(([n,sy])=>{if(!WLS.some(x=>x.n===n))WLS.push({n,o:true,s:sy})});
+  LSTS.all[LSTS.cur]=WLS;syncWL();wl()}
 function coinErr(im,l,ch){if(!im.dataset.f){im.dataset.f=1;im.src='https://assets.coincap.io/assets/icons/'+l+'@2x.png'}else{const sp=document.createElement('span');sp.className='ci';sp.style.cssText='display:inline-grid;place-items:center;font-size:10px;font-weight:700;width:'+im.style.width+';height:'+im.style.height;sp.textContent=ch;im.replaceWith(sp)}}
 function coinImg(b,sz=18){const l=b.toLowerCase();return `<img class="ci" style="width:${sz}px;height:${sz}px" src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/${l}.png" onerror="coinErr(this,'${l}','${b[0]}')">`}
 const ICC=['#f7931a','#627eea','#f3ba2f','#9945ff','#23292f','#c2a633','#0033ad','#e84142','#2a5ada','#8247e5'];
