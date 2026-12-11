@@ -55,6 +55,9 @@
   .wlh,.wl{display:grid;grid-template-columns:1.3fr 1fr .8fr .8fr;gap:6px;padding:0 14px;align-items:center}
   .wlh{color:var(--mut);font-size:12px;height:26px}
   .wl{height:32px;cursor:pointer;font-variant-numeric:tabular-nums}.wl>span:not(:first-child),.wlh>span:not(:first-child){text-align:right}
+  .wsec{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 4px;font-size:11px;color:var(--mut);letter-spacing:.5px;cursor:pointer;user-select:none}.wsec.cur .wt{color:var(--txt)}
+  .wsec .wa{display:none;gap:8px}.wsec:hover .wa{display:flex}.wsec .wa b{font-weight:400;padding:0 3px}.wsec .wa b:hover{color:var(--txt)}
+  .wnew{padding:8px 14px;color:var(--mut);font-size:12px;cursor:pointer}.wnew:hover{color:var(--txt)}
   .wl:hover{background:#1e222d}.wl.act{background:#142e61}
   .wl .s{display:flex;align-items:center;gap:8px;font-weight:500}.wl .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
   .up{color:var(--up)}.dn{color:var(--dn)}
@@ -475,7 +478,13 @@ function regr(d){let i0=Math.round(t2i(d.pts[0].time)),i1=Math.round(t2i(d.pts[1
   let sx=0,sy=0,sxy=0,sxx=0;for(let i=i0;i<=i1;i++){const y=data[i].close;sx+=i;sy+=y;sxy+=i*y;sxx+=i*i}const m=(n*sxy-sx*sy)/(n*sxx-sx*sx),q=(sy-m*sx)/n;let sd=0;for(let i=i0;i<=i1;i++)sd+=(data[i].close-(m*i+q))**2;sd=Math.sqrt(sd/n)*2;
   const L=i=>chart.timeScale().logicalToCoordinate(i);const x0=L(i0),x1=L(i1);if(x0==null||x1==null)return null;const yy=(i,o)=>Y(m*i+q+o);return {m:[x0,yy(i0,0),x1,yy(i1,0)],u:[x0,yy(i0,sd),x1,yy(i1,sd)],l:[x0,yy(i0,-sd),x1,yy(i1,-sd)]}}
 const PATL={xabcd:['X','A','B','C','D'],abcd:['A','B','C','D'],hs:['','LS','','H','','RS',''],tripat:['A','B','C','D'],ell:['0','1','2','3','4','5'],drives:['','1','','2','','3','']};
+const BOXT=new Set(['rect','ellipse','gannbox','vprof','measure','prange','drange','fib']);
+// mânere: [indice punct pt timp (x), indice punct pt preț (y)]; null = mijloc
+const VH=[[0,0],[1,1],[0,1],[1,0],[null,0],[null,1],[0,null],[1,null]];
+function vhandles(d){if(!BOXT.has(d.t)||d.pts.length<2)return null;const xs=d.pts.map(p=>X(p.time)),ys=d.pts.map(p=>Y(p.price));
+  return VH.map(([ti,pi])=>[ti==null?(xs[0]+xs[1])/2:xs[ti],pi==null?(ys[0]+ys[1])/2:ys[pi]])}
 function hit(x,y){const L=list();for(let k=L.length-1;k>=0;k--){const g=geo(L[k]);if(!g)continue;
+  const vh=vhandles(L[k]);if(vh){const v=vh.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8);if(v>=0)return {d:L[k],h:'v'+v}}
   const h=g.P.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8);if(h>=0)return {d:L[k],h};
   if(g.seg.some(s=>dseg(x,y,...s)<6))return {d:L[k],h:-1};
   if(g.box.some(b=>b.poly?inPoly(x,y,b.poly):(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)))return {d:L[k],h:-1}}return null}
@@ -541,7 +550,7 @@ function drawOne(d,selected){const g=geo(d);if(!g)return;const col=d.color||'#29
      label(`${d.t==='long'?'Long':'Short'} · R:R ${rr.toFixed(2)}`,x0+w/2,ye,'#363a45','#fff','center');break}
    default:g.seg.forEach(line);
   }
-  if(selected){g.P.forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fillStyle='#0f0f0f';cx.fill();cx.strokeStyle='#2962ff';cx.lineWidth=2;cx.setLineDash([]);cx.stroke()})}}
+  if(selected){(vhandles(d)||g.P).forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fillStyle='#0f0f0f';cx.fill();cx.strokeStyle='#2962ff';cx.lineWidth=2;cx.setLineDash([]);cx.stroke()})}}
 function drawLspLabels(){const lr=chart.timeScale().getVisibleLogicalRange();if(!lr)return;cx.font='bold 10px '+FONT;
   for(const sg of LSP.res.sigs){const i=Math.round(t2i(sg.time));if(i<lr.from-1||i>lr.to+1)continue;const c=data[i];if(!c)continue;const x=chart.timeScale().logicalToCoordinate(i);if(x==null)continue;
     const L=sg.text==='LONG',y=L?Y(c.low)+4:Y(c.high)-4,w=cx.measureText(sg.text).width+10,h=15,dir=L?1:-1,top=L?y+6:y-6-h;
@@ -560,8 +569,9 @@ function setTool(t){if(t==='magnet'){magnet=(magnet+1)%3;store.set('mc_mag',magn
 function markTools(){const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=['','S','P'][magnet];document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
 buildTools();
 // hover: activează canvas-ul doar peste un desen
-$('#price').addEventListener('mousedown',e=>{if(e.shiftKey&&tool==='none'){setTool('ruler');const ev=new MouseEvent('mousedown',e);cv.dispatchEvent(ev)}},true);
-$('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag||locked||hideDraw){if(tool==='none'&&!drag)cv.style.pointerEvents='none';return}const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(h.h>=0?'pointer':'move'):''});
+$('#price').addEventListener('mousedown',e=>{if(e.target===cv||e.button!==0)return;if(tool==='none'&&!e.shiftKey&&!locked&&!hideDraw&&hit(...pos(e))){e.stopPropagation();e.preventDefault();cv.style.pointerEvents='auto';cv.dispatchEvent(new MouseEvent('mousedown',e));return}
+  if(e.shiftKey&&tool==='none'){setTool('ruler');const ev=new MouseEvent('mousedown',e);cv.dispatchEvent(ev)}},true);
+$('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag||locked||hideDraw){if(tool==='none'&&!drag)cv.style.pointerEvents='none';return}const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(typeof h.h==='string'?({v4:'ns-resize',v5:'ns-resize',v6:'ew-resize',v7:'ew-resize'}[h.h]||'nwse-resize'):h.h>=0?'pointer':'move'):''});
 cv.addEventListener('mousedown',e=>{const [x,y]=pos(e);e.preventDefault();
   if(tool==='none'){const h=hit(x,y);sel=h?h.d:null;showProps();if(h)drag={d:h.d,h:h.h,start:toPt(x,y,false),orig:JSON.parse(JSON.stringify(h.d.pts)),sx:x,sy:y};return}
   const p=toPt(x,y);if(!p)return;
@@ -580,7 +590,8 @@ function finish(){const d=creating;creating=null;if((d.t==='long'||d.t==='short'
   list().push(d);saveD();if(stay){const t=tool;creating=null;sel=null;showProps();return}sel=d;setTool('none');sel=d;showProps()}
 window.addEventListener('mousemove',e=>{const [x,y]=pos(e);
   if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'||creating.t==='hl'){if(e.buttons)creating.pts.push(p)}else creating.pts[creating.pts.length-1]=p;return}
-  if(drag){const d=drag.d;if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
+  if(drag){const d=drag.d;if(typeof drag.h==='string'){const [ti,pi]=VH[+drag.h.slice(1)],p=toPt(x,y);if(p){if(ti!=null)d.pts[ti].time=p.time;if(pi!=null)d.pts[pi].price=p.price}}
+    else if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
     else{const di=(chart.timeScale().coordinateToLogical(x)-chart.timeScale().coordinateToLogical(drag.sx)),dp=main.coordinateToPrice(y)-main.coordinateToPrice(drag.sy);
       d.pts=drag.orig.map(o=>({time:i2t(t2i(o.time)+Math.round(di)),price:o.price+dp}))}}});
 window.addEventListener('mouseup',()=>{if(creating?.t==='brush'||creating?.t==='hl'){if(creating.pts.length>1){list().push(creating);saveD()}creating=null;setTool('none')}if(drag){drag=null;saveD()}});
@@ -650,7 +661,8 @@ $('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',sta
 $('#logBtn').onclick=()=>{state.log=!state.log;store.set('mc_state',state);$('#logBtn').classList.toggle('on',state.log);chart.priceScale('right').applyOptions({mode:state.log?1:0})};
 chart.priceScale('right').applyOptions({mode:state.log?1:0});
 fetch('https://api.binance.com/api/v3/ticker/price').then(r=>r.json()).then(j=>$('#syms').innerHTML=j.filter(x=>x.symbol.endsWith('USDT')).map(x=>`<option value="${x.symbol}">`).join('')).catch(()=>{});
-const WL=store.get('mc_wl',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT']);
+let WLS=store.get('mc_wls',null);if(!WLS)WLS=[{n:'CRYPTO',o:true,s:store.get('mc_wl',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT'])}];
+let curSec=0;const WL=[];const syncWL=()=>{WL.length=0;WLS.forEach(x=>x.s.forEach(y=>{if(!WL.includes(y))WL.push(y)}));store.set('mc_wls',WLS)};syncWL();
 function coinErr(im,l,ch){if(!im.dataset.f){im.dataset.f=1;im.src='https://assets.coincap.io/assets/icons/'+l+'@2x.png'}else{const sp=document.createElement('span');sp.className='ci';sp.style.cssText='display:inline-grid;place-items:center;font-size:10px;font-weight:700;width:'+im.style.width+';height:'+im.style.height;sp.textContent=ch;im.replaceWith(sp)}}
 function coinImg(b,sz=18){const l=b.toLowerCase();return `<img class="ci" style="width:${sz}px;height:${sz}px" src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/${l}.png" onerror="coinErr(this,'${l}','${b[0]}')">`}
 const ICC=['#f7931a','#627eea','#f3ba2f','#9945ff','#23292f','#c2a633','#0033ad','#e84142','#2a5ada','#8247e5'];
@@ -658,10 +670,18 @@ async function tickers(list){const sp=list.filter(x=>!isF(x)),fu=list.filter(isF
   if(sp.length)out=out.concat(await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sp)))).json());
   if(fu.length){const all=await (await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr')).json();const set=new Set(fu.map(rawS));out=out.concat(all.filter(t=>set.has(t.symbol)).map(t=>({...t,symbol:t.symbol+'.P'})))}
   return list.map(x=>out.find(t=>t.symbol===x)).filter(Boolean)}
-async function wl(){try{const j=await tickers(WL);
-  $('#wl').innerHTML=j.map((t,i)=>{const c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol);
-    return `<div class="wl ${t.symbol===state.sym?'act':''}" data-s="${t.symbol}"><span class="s">${coinImg(b)}${t.symbol}</span><span>${fmt(t.lastPrice)}</span><span class="${c}">${fmt(t.priceChange)}</span><span class="${c}"><span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span>${(+t.priceChangePercent).toFixed(2)}%</span></div>`}).join('');
-  document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){WL.splice(WL.indexOf(ev.target.dataset.rm),1);store.set('mc_wl',WL);return wl()}state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
+async function wl(){try{const j=await tickers(WL);const row=t=>{const c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol);
+    return `<div class="wl ${t.symbol===state.sym?'act':''}" draggable="true" data-s="${t.symbol}"><span class="s">${coinImg(b)}${t.symbol}</span><span>${fmt(t.lastPrice)}</span><span class="${c}">${fmt(t.priceChange)}</span><span class="${c}"><span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span>${(+t.priceChangePercent).toFixed(2)}%</span></div>`};
+  $('#wl').innerHTML=WLS.map((sec,si)=>`<div class="wsec ${si===curSec?'cur':''}" data-si="${si}"><span class="wt">${sec.o?'▾':'▸'} ${sec.n}</span><span class="wa"><b data-ren="${si}" title="Redenumește">✎</b><b data-del="${si}" title="Șterge secțiunea">✕</b></span></div>`+
+    (sec.o?sec.s.map(sy=>{const t=j.find(x=>x.symbol===sy);return t?row(t).replace('data-s=',`data-si="${si}" data-s=`):''}).join(''):'')).join('')+'<div class="wnew" id="wnew">＋ Secțiune nouă</div>';
+  document.querySelectorAll('.wsec').forEach(h=>h.onclick=ev=>{const si=+h.dataset.si;if(ev.target.dataset.ren!=null){const n=prompt('Nume secțiune:',WLS[si].n);if(n){WLS[si].n=n.toUpperCase();syncWL();wl()}return}
+    if(ev.target.dataset.del!=null){if(confirm('Ștergi secțiunea '+WLS[si].n+' și simbolurile din ea?')){WLS.splice(si,1);if(!WLS.length)WLS.push({n:'CRYPTO',o:true,s:[]});curSec=0;syncWL();wl()}return}
+    curSec=si;WLS[si].o=!WLS[si].o;syncWL();wl()});
+  document.querySelectorAll('.wsec').forEach(h=>{h.ondragover=e=>e.preventDefault();h.ondrop=e=>{e.preventDefault();const [fs,sy]=e.dataTransfer.getData('text').split('|'),ts=+h.dataset.si;WLS[+fs].s=WLS[+fs].s.filter(x=>x!==sy);if(!WLS[ts].s.includes(sy))WLS[ts].s.push(sy);syncWL();wl()}});
+  document.querySelectorAll('.wl').forEach(e=>{e.ondragstart=ev=>ev.dataTransfer.setData('text',e.dataset.si+'|'+e.dataset.s);e.ondragover=ev=>ev.preventDefault();
+    e.ondrop=ev=>{ev.preventDefault();const [fs,sy]=ev.dataTransfer.getData('text').split('|'),ts=+e.dataset.si;if(sy===e.dataset.s)return;WLS[+fs].s=WLS[+fs].s.filter(x=>x!==sy);const arr=WLS[ts].s.filter(x=>x!==sy);arr.splice(arr.indexOf(e.dataset.s),0,sy);WLS[ts].s=arr;syncWL();wl()}});
+  $('#wnew').onclick=()=>{const n=prompt('Nume secțiune nouă:','ALTCOIN');if(n){WLS.push({n:n.toUpperCase(),o:true,s:[]});curSec=WLS.length-1;syncWL();wl()}};
+  document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){const si=+e.dataset.si;WLS[si].s=WLS[si].s.filter(x=>x!==ev.target.dataset.rm);syncWL();return wl()}state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
   const t=j.find(x=>x.symbol===state.sym)||(await tickers([state.sym]))[0];
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
   $('#detail').innerHTML=`<div style="font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center">${coinImg(baseOf(t.symbol),24)}${t.symbol}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${baseOf(t.symbol)} / ${quoteOf(t.symbol)} · BINANCE · ${isF(t.symbol)?'Perpetual':'Spot'} · Crypto</div>
@@ -698,11 +718,11 @@ applyUI();
 // căutare simboluri
 let ALLSYM=[];fetch('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING').map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset})))}).catch(()=>{});
 fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>r.json()).then(j=>{ALLSYM=ALLSYM.concat(j.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL').map(x=>({s:x.symbol+'.P',b:x.baseAsset,q:x.quoteAsset,f:1})))}).catch(()=>{});
-function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#ssearch').value='';sfill();$('#ssearch').focus()}
+function openSearch(mode){$('#smodal').style.display='flex';$('#smodal').dataset.mode=mode;$('#smodal .hd').firstChild.textContent=mode==='add'?'Adaugă în '+(WLS[curSec]||WLS[0]).n+' ':'Căutare simbol ';$('#ssearch').value='';sfill();$('#ssearch').focus()}
 function sfill(){const q=$('#ssearch').value.toUpperCase().replace(/[^A-Z0-9.]/g,'');const pri=x=>(x.q==='USDT'?0:x.q==='USDC'?1:2)+(x.f?.5:0)+(x.b===q?-5:x.b.startsWith(q)?-2:0);
   const L=ALLSYM.filter(x=>!q||x.s.includes(q)||x.b.includes(q)).sort((a,b)=>pri(a)-pri(b)).slice(0,60);
-  $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${WL.includes(x.s)?'✓ în listă':(x.f?'perpetual':'spot')+' · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
-  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='add'){if(!WL.includes(sy)){WL.push(sy);store.set('mc_wl',WL);wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
+  $('#slist').innerHTML=L.map(x=>`<div class="srow" data-s="${x.s}">${coinImg(x.b,22)}<b>${x.s}</b><span class="q">${x.b} / ${x.q}</span><span class="r">${(WLS[curSec]||WLS[0]).s.includes(x.s)?'✓ în '+(WLS[curSec]||WLS[0]).n:(x.f?'perpetual':'spot')+' · BINANCE'}</span></div>`).join('')||'<div style="padding:10px;color:var(--mut)">Niciun rezultat</div>';
+  document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;if($('#smodal').dataset.mode==='add'){const sec=WLS[curSec]||WLS[0];if(!sec.s.includes(sy)){sec.s.push(sy);sec.o=true;syncWL();wl()}sfill()}else{state.sym=sy;$('#sym').value=sy;store.set('mc_state',state);$('#smodal').style.display='none';load();wl()}})}
 $('#ssearch').oninput=sfill;$('#ssearch').onkeydown=e=>{if(e.key==='Enter'){const f=document.querySelector('.srow');f&&f.click()}};
 $('#sclose').onclick=()=>$('#smodal').style.display='none';$('#smodal').onclick=e=>{if(e.target.id==='smodal')$('#smodal').style.display='none'};
 $('#sym').onfocus=e=>{e.target.blur();openSearch('go')};
