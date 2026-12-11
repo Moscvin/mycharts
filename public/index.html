@@ -27,8 +27,8 @@
   .fly{position:fixed;left:56px;background:#1e222d;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;min-width:230px;display:none;z-index:30}
   .fly div{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;white-space:nowrap}.fly div:hover{background:#2a2e39}.fly div.on{color:#2962ff}
   .fly svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
-  #ctx{position:fixed;background:#1e222d;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;display:none;z-index:60;min-width:170px}
-  #ctx div{padding:7px 16px;cursor:pointer}#ctx div:hover{background:#2a2e39}
+  #ctx{position:fixed;background:#1e222d;border:1px solid #2a2e39;min-width:260px;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;display:none;z-index:60;min-width:170px}
+  #ctx div{padding:7px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:28px;white-space:nowrap}#ctx div:hover{background:#2a2e39}#ctx kbd{color:var(--mut);font:12px inherit}#ctx .red{color:#f23645}#ctx hr{border:0;border-top:1px solid #2a2e39;margin:4px 0}
   #tools .mg{position:absolute;right:3px;top:3px;font-size:9px;color:#2962ff;font-weight:700}
   #tools .tsep{height:1px;background:var(--line);margin:4px 2px}
   #draw{position:absolute;inset:0;z-index:4;pointer-events:none}
@@ -735,11 +735,12 @@ window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.t
   if(e.key==='Escape'){if(creating?.t==='path'&&creating.pts.length>2){creating.pts.pop();finish()}else{creating=null;setTool('none')}}
   if((e.key==='Delete'||e.key==='Backspace')&&sel&&!sel.lk){drawings[state.sym]=list().filter(d=>d!==sel);sel=null;saveD();showProps()}});
 cv.addEventListener('dblclick',e=>{if(!creating&&tool==='none'){const h0=hit(...pos(e));if(h0&&!['text'].includes(h0.d.t)){sel=h0.d;showProps();return openDset(h0.d)}}if(creating?.t==='path'){creating.pts.splice(-2);if(creating.pts.length>1)finish();else{creating=null;setTool('none')}return}const h=hit(...pos(e));if(h&&h.d.t==='text'){const t=prompt('Text:',h.d.text);if(t!=null){h.d.text=t;saveD()}}});
-cv.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(...pos(e));if(!h)return;sel=h.d;showProps();const m=$('#ctx');
-  m.innerHTML='<div data-a="set">⚙ Setări…</div><div data-a="lock">🔒 '+(sel.lk?'Deblochează':'Blochează')+'</div><div data-a="copy">⎘ Copiază (Ctrl+C)</div><div data-a="clone">⧉ Clonează</div><div data-a="front">⇡ Adu în față</div><div data-a="del" style="color:#f23645">🗑 Șterge</div><div data-a="all" style="color:#f23645">Șterge toate desenele</div>';
-  m.style.left=e.clientX+'px';m.style.top=e.clientY+'px';m.style.display='block';
-  m.querySelectorAll('div').forEach(d=>d.onclick=()=>{const a=d.dataset.a;m.style.display='none';if(a==='clone')$('#dclone').click();if(a==='set')openDset(sel);if(a==='lock'){sel.lk=!sel.lk;saveD();showProps()}if(a==='copy')clip=JSON.parse(JSON.stringify(sel));if(a==='del')$('#ddel').click();
-    if(a==='front'){drawings[state.sym]=list().filter(x=>x!==sel).concat(sel);saveD()}if(a==='all')setTool('trash')})});
+const ctxMenu=(e,items)=>{const m=$('#ctx');m.innerHTML=items.map(x=>x==='-'?'<hr>':`<div data-i="${items.indexOf(x)}" ${x.red?'class="red"':''}><span>${x.l}</span><kbd>${x.k||''}</kbd></div>`).join('');m.style.display='block';
+  m.style.left=Math.min(e.clientX,innerWidth-m.offsetWidth-6)+'px';m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-6)+'px';m.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{m.style.display='none';items[+d.dataset.i].f()})};
+cv.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(...pos(e));if(!h)return;e.stopPropagation();sel=h.d;showProps();
+  ctxMenu(e,[{l:'Setări…',f:()=>openDset(sel)},'-',{l:'Clonează',k:'Ctrl+Drag',f:()=>$('#dclone').click()},{l:'Copiază',k:'Ctrl+C',f:()=>clip=JSON.parse(JSON.stringify(sel))},'-',
+   {l:'Adu în față',f:()=>{drawings[state.sym]=list().filter(x=>x!==sel).concat(sel);saveD()}},{l:'Trimite în spate',f:()=>{drawings[state.sym]=[sel].concat(list().filter(x=>x!==sel));saveD()}},'-',
+   {l:sel.lk?'Deblochează':'Blochează',f:()=>{sel.lk=!sel.lk;saveD();showProps()}},{l:'Ascunde',f:()=>{sel.hid=true;sel=null;saveD();showProps()}},{l:'Elimină',k:'Del',red:1,f:()=>$('#ddel').click()},'-',{l:'Elimină toate desenele',red:1,f:()=>setTool('trash')}])});
 cv.addEventListener('wheel',e=>{cv.style.pointerEvents='none'},{passive:true});
 function showProps(){$('#dprops').style.display=sel?'flex':'none';if(sel){$('#dcolor').value=(sel.color||'#2962ff').slice(0,7);$('#dwidth').value=sel.w||2;$('#dstyle').value=sel.ls||0;$('#dlock').style.opacity=sel.lk?1:.4}}
 $('#dstyle').onchange=e=>{if(sel){sel.ls=+e.target.value;saveD()}};
@@ -927,9 +928,20 @@ $('#cmpBtn').onclick=()=>openSearch('cmp');$('#hAlert').onclick=()=>addAlert();$
 $('#hFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('#hShot').onclick=()=>{const c=chart.takeScreenshot(),o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);x.drawImage(cv,0,0,c.width,c.height);
   const a=document.createElement('a');a.download=`${state.sym}_${state.tf}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;a.href=o.toDataURL();a.click()};
-$('#price').addEventListener('contextmenu',e=>{if(e.target===cv&&cv.style.pointerEvents!=='none'&&hit(...pos(e)))return;e.preventDefault();const r=$('#price').getBoundingClientRect(),pr=main.coordinateToPrice(e.clientY-r.top);if(pr==null)return;
-  const m=$('#ctx');m.innerHTML=`<div data-x="al">⏰ Adaugă alertă la ${fmt(pr)}</div><div data-x="hl">― Linie orizontală la ${fmt(pr)}</div>`;m.style.cssText+=`;display:block;left:${e.clientX}px;top:${e.clientY}px`;
-  m.querySelector('[data-x=al]').onclick=()=>{m.style.display='none';addAlert(pr)};m.querySelector('[data-x=hl]').onclick=()=>{m.style.display='none';list().push({t:'hline',pts:[{time:data.at(-1).time,price:pr}],color:'#2962ff'});saveD()}});
+const resetView=()=>{state.auto=true;applyAxis();chart.timeScale().resetTimeScale();chart.timeScale().scrollToRealTime();chart.priceScale('right').applyOptions({autoScale:true})};
+const hlineAt=pr=>{list().push({t:'hline',pts:[{time:data.at(-1).time,price:pr}],color:'#2962ff'});saveD()};
+let ctxPr=null;
+$('#price').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;e.preventDefault();if(e.target!==cv&&data.length&&hit(...pos(e))){cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:e.clientX,clientY:e.clientY,bubbles:true,cancelable:true}));return}const r=$('#price').getBoundingClientRect(),pr=main.coordinateToPrice(e.clientY-r.top);ctxPr=pr;const P=pr==null?'':fmt(pr);
+  ctxMenu(e,[{l:'Resetează vizualizarea graficului',k:'Alt+R',f:resetView},'-',{l:`Copiază prețul ${P}`,f:()=>navigator.clipboard?.writeText(String(+pr.toPrecision(8)))},{l:`Adaugă alertă la ${P}`,k:'Alt+A',f:()=>addAlert(pr)},{l:`Linie orizontală la ${P}`,k:'Alt+H',f:()=>hlineAt(pr)},'-',
+   {l:'Compară simbol…',f:()=>openSearch('cmp')},{l:'Adaugă indicator…',k:'/',f:()=>$('#indBtn').click()},{l:'Șabloane indicatori…',f:()=>$('#tplBtn').click()},'-',
+   {l:(hideDraw?'Arată':'Ascunde')+' toate desenele',f:()=>setTool('eye')},{l:`Elimină desenele (${list().length})`,red:1,f:()=>setTool('trash')},{l:`Elimină indicatorii (${ind.list.length})`,red:1,f:()=>{if(confirm('Elimini toți indicatorii?')){ind.list=[];saveI();renderAll()}}},'-',
+   {l:'Captură grafic',f:()=>$('#hShot').click()},{l:'Setări grafic…',f:()=>$('#csBtn').click()}])});
+addEventListener('keydown',e=>{if(!e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase(),last=ctxPr??data.at(-1)?.close;
+  if(k==='r'){e.preventDefault();resetView()}if(k==='a'){e.preventDefault();addAlert(last)}if(k==='h'){e.preventDefault();hlineAt(last)}});
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#indBtn').click()}});
+document.addEventListener('contextmenu',e=>{const pn=e.target.closest('.pane');if(!pn)return;e.preventDefault();const id=+Object.keys(panes).find(k=>panes[k].el===pn);const it=ind.list.find(x=>x.id===id);if(!it)return;
+  const act=a=>{const b=document.createElement('b');b.className='';b.dataset.a=a;b.dataset.id=id;const w=document.createElement('span');w.className='ib';w.appendChild(b);document.body.appendChild(w);b.click();w.remove()};
+  ctxMenu(e,[{l:'Setări…',f:()=>openIset(it)},'-',{l:'Mută în sus',f:()=>act('up')},{l:'Mută în jos',f:()=>act('down')},'-',{l:it.hide?'Arată':'Ascunde',f:()=>act('hide')},{l:'Elimină',k:'Del',red:1,f:()=>act('rm')},'-',{l:'Resetează vizualizarea',k:'Alt+R',f:resetView}])});
 // ---------- panou dreapta: comutare
 let rpan=store.get('mc_rp','wl');const showRP=p=>{rpan=p;store.set('mc_rp',p);document.querySelectorAll('.rp').forEach(e=>e.style.display=e.id==='p_'+p?'':'none');document.querySelectorAll('#rbar button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('#side').style.display='';if(p==='ot')otree();if(p==='al')alDraw();if(p==='dw')dwin(data.length-1)};
 document.querySelectorAll('#rbar button').forEach(b=>b.onclick=()=>{if(b.dataset.p===rpan&&$('#side').style.display!=='none'){$('#side').style.display='none';b.classList.remove('on')}else showRP(b.dataset.p);setTimeout(()=>chart.applyOptions({}),50)});setTimeout(()=>showRP(rpan),0);
