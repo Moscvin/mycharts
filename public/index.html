@@ -52,6 +52,10 @@
   #dsmodal h5{color:var(--mut);font-size:12px;margin:12px 10px 4px;text-transform:uppercase}#dsmodal input[type=number]{background:#2a2e39;padding:5px;width:90px;border:0}
   #rtBtn{position:absolute;right:92px;bottom:40px;z-index:7;background:#2a2e39;border-radius:50%;width:28px;height:28px;padding:0;display:none;font-size:16px}
   #axb{display:flex;gap:2px;margin-left:8px}#axb button{font-size:12px;padding:3px 7px}
+  #rbar{width:44px;background:var(--panel);border-left:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;flex-shrink:0}
+  #rbar button{width:34px;height:34px;font-size:17px;border-radius:4px}#rbar button.on{background:#2a2e39;color:#2962ff}
+  .alr,.otr,.dwr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2e39}.alr.hit{opacity:.5}.alr b,.otr b{cursor:pointer;font-weight:400;margin-left:8px;color:var(--mut)}.alr b:hover,.otr b:hover{color:#fff}
+  .otr{cursor:pointer}.otr.sel{background:#2962ff22}.otr.off{opacity:.45}.alnote{color:var(--mut);font-size:12px;padding:10px 12px}.dwr span:first-child{color:var(--mut)}.dwh{padding:8px 12px 2px;color:#d1d4dc;font-weight:600}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -95,7 +99,7 @@
   #isearch{margin:0 20px 10px;background:#2a2e39;padding:8px 12px}
   #lspbox select{background:#1e222d;border:1px solid var(--line);width:100%}
   #status{margin-left:auto;color:var(--mut);font-size:12px}
-  @media(max-width:900px){#side{display:none}}
+  @media(max-width:900px){#side,#rbar{display:none}}
 </style>
 </head>
 <body>
@@ -119,6 +123,7 @@
     <div id="bottom"><span id="ranges"></span><span id="clock"></span><span id="axb"><button data-m="pct" title="Scară procentuală">%</button><button data-m="log" title="Scară logaritmică">log</button><button data-m="auto" title="Scalare automată">auto</button><button id="csBtn" title="Setări grafic">⚙</button></span></div>
   </div>
   <div id="side">
+<div id="p_wl" class="rp">
     <div class="sh" data-c="wl"><span class="ct">▾ Watchlist</span><span><button id="wlimp" title="Importă listă din TradingView (.txt)">⤓</button><button id="wladd" title="Adaugă simbol">＋</button></span><input type="file" id="wlfile" accept=".txt,.csv,text/plain" style="display:none"></div>
     <div class="cbody" data-c="wl"><div class="wlh"><span>Simbol</span><span>Ultim</span><span>Schimb.</span><span>Schimb.%</span></div>
     <div id="wl"></div>
@@ -127,6 +132,11 @@
     <div class="sec"><h4 class="sh2" data-c="sigs"><span class="ct">▾ Ultimele semnale</span><button class="hide" data-h="sigs" title="Ascunde">✕</button></h4><div class="cbody" data-c="sigs"><div id="sigs"></div></div></div>
     <div id="hidden" style="padding:10px 14px"></div>
   </div>
+  <div id="p_al" class="rp" style="display:none"><div class="sh"><span class="ct">Alerte de preț</span><button id="alAdd" title="Alertă nouă">＋</button></div><div id="alList"></div><div class="alnote">Alertele merg cât timp pagina e deschisă (sunet + notificare).</div></div>
+  <div id="p_dw" class="rp" style="display:none"><div class="sh"><span class="ct">Fereastră de date</span></div><div id="dwin"></div></div>
+  <div id="p_ot" class="rp" style="display:none"><div class="sh"><span class="ct">Arbore obiecte</span><button id="otDel" title="Șterge toate">🗑</button></div><div id="otree"></div></div>
+  </div>
+  <div id="rbar"><button data-p="wl" class="on" title="Watchlist și detalii">☰</button><button data-p="al" title="Alerte">⏰</button><button data-p="dw" title="Fereastră de date">▦</button><button data-p="ot" title="Arbore obiecte">⧉</button></div>
 </div>
 <div id="ctx"></div><div id="emo" class="fly" style="display:none;width:260px;flex-wrap:wrap;padding:8px;gap:2px"></div>
 <div id="dsmodal" class="mwrap"><div class="box" style="width:380px"><div class="hd">Setări desen <button onclick="this.closest('.mwrap').style.display='none'">✕</button></div><div class="bd"></div></div></div>
@@ -389,7 +399,7 @@ function renderPanes(){
     upd(data.length-1);
     if(k==='lsp'&&LSP.res&&LSP.cfg.table!==false&&!it.hide){const tb=document.createElement('div');tb.className='lsptbl';const st=v=>v==null?['ЖДЕМ','#787B8666']:v>=80?['ШОРТ','#FF5252cc']:v<=20?['ЛОНГ','#4CAF50cc']:['ЖДЕМ','#787B8666'];
       tb.innerHTML='<table><tr><th>Таймфрейм</th><th>Сигнал</th></tr>'+LSP.res.rows.map(([n,v])=>{const [t,bg]=st(v);return `<tr><td>${n}</td><td style="background:${bg}">${t}</td></tr>`}).join('')+'</table>';el.appendChild(tb)}
-    panes[it.id]={chart:c,el,upd};
+    panes[it.id]={chart:c,el,upd,vals};
   }
   syncPanes();
 }
@@ -499,7 +509,7 @@ let tmpRuler=null,stay=false,locked=false,drawings=store.get('mc_draw2',{}),tool
 const cv=$('#draw'),cx=cv.getContext('2d');
 const list=()=>drawings[state.sym]=drawings[state.sym]||[];
 const UNDO=[],REDO=[];let lastSnap=JSON.stringify(drawings);
-const saveD=()=>{const sn=JSON.stringify(drawings);if(sn!==lastSnap){UNDO.push(lastSnap);if(UNDO.length>100)UNDO.shift();REDO.length=0;lastSnap=sn}store.set('mc_draw2',drawings)};
+const saveD=()=>{setTimeout(()=>window.otree&&otree(),0);const sn=JSON.stringify(drawings);if(sn!==lastSnap){UNDO.push(lastSnap);if(UNDO.length>100)UNDO.shift();REDO.length=0;lastSnap=sn}store.set('mc_draw2',drawings)};
 function undoRedo(u){const from=u?UNDO:REDO,to=u?REDO:UNDO;if(!from.length)return;to.push(lastSnap);lastSnap=from.pop();const o=JSON.parse(lastSnap);for(const k in drawings)delete drawings[k];Object.assign(drawings,o);store.set('mc_draw2',drawings);sel=null;showProps()}
 let clip=null;
 function redrawDrawings(){}
@@ -654,7 +664,7 @@ function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRat
   if(has('lsp')&&LSP.res&&data.length&&main)drawLspLabels();
   if(hoverPt&&magnet&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
     cx.setLineDash([2,3]);cx.strokeStyle='#2962ff99';cx.beginPath();cx.moveTo(0,hy);cx.lineTo(hx,hy);cx.stroke();cx.setLineDash([])}}
-  if(!hideDraw&&data.length&&main){list().forEach(d=>drawOne(d,d===sel));if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
+  if(!hideDraw&&data.length&&main){list().forEach(d=>{if(!d.hid)drawOne(d,d===sel)});if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
 requestAnimationFrame(render);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
 function setTool(t){if(t==='magnet'){magnet=(magnet+1)%3;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
@@ -730,7 +740,7 @@ $('#dclone').onclick=()=>{if(sel){const c=JSON.parse(JSON.stringify(sel));c.pts.
 chart.subscribeClick(e=>{tmpRuler=null;if(tool==='none'&&sel){sel=null;showProps()}});
 
 // ---------- legend ----------
-function legend(i){const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
+function legend(i){window.dwin&&dwin(i);const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
   const base=baseOf(state.sym),q=quoteOf(state.sym);
   $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · BINANCE</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch))} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
@@ -853,6 +863,39 @@ document.querySelectorAll('#ranges button[data-r]').forEach(b=>b.onclick=async()
   chart.timeScale().setVisibleRange({from:Math.max(from,data[0].time),to})});
 setInterval(()=>{const d=tzD(Date.now()/1000);$('#clock').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${CS.tz==='utc'?'UTC':'(UTC'+(d.getTimezoneOffset()>0?'-':'+')+Math.abs(d.getTimezoneOffset()/60)+')'}`},1000);
 wl();setInterval(wl,5000);
+$('#price').addEventListener('contextmenu',e=>{if(e.target===cv&&cv.style.pointerEvents!=='none'&&hit(...pos(e)))return;e.preventDefault();const r=$('#price').getBoundingClientRect(),pr=main.coordinateToPrice(e.clientY-r.top);if(pr==null)return;
+  const m=$('#ctx');m.innerHTML=`<div data-x="al">⏰ Adaugă alertă la ${fmt(pr)}</div><div data-x="hl">― Linie orizontală la ${fmt(pr)}</div>`;m.style.cssText+=`;display:block;left:${e.clientX}px;top:${e.clientY}px`;
+  m.querySelector('[data-x=al]').onclick=()=>{m.style.display='none';addAlert(pr)};m.querySelector('[data-x=hl]').onclick=()=>{m.style.display='none';list().push({t:'hline',pts:[{time:data.at(-1).time,price:pr}],color:'#2962ff'});saveD()}});
+// ---------- panou dreapta: comutare
+let rpan=store.get('mc_rp','wl');const showRP=p=>{rpan=p;store.set('mc_rp',p);document.querySelectorAll('.rp').forEach(e=>e.style.display=e.id==='p_'+p?'':'none');document.querySelectorAll('#rbar button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('#side').style.display='';if(p==='ot')otree();if(p==='al')alDraw();if(p==='dw')dwin(data.length-1)};
+document.querySelectorAll('#rbar button').forEach(b=>b.onclick=()=>{if(b.dataset.p===rpan&&$('#side').style.display!=='none'){$('#side').style.display='none';b.classList.remove('on')}else showRP(b.dataset.p);setTimeout(()=>chart.applyOptions({}),50)});setTimeout(()=>showRP(rpan),0);
+// ---------- alerte
+let ALS=store.get('mc_alerts',[]);const saveAl=()=>store.set('mc_alerts',ALS);
+function alDraw(){$('#alList').innerHTML=ALS.length?ALS.map((a,i)=>`<div class="alr ${a.done?'hit':''}"><span>${coinImg(baseOf(a.s))}${a.s} <span class="${a.dir>0?'up':'dn'}">${a.dir>0?'≥':'≤'} ${fmt(a.p)}</span>${a.done?' ✓':''}</span><span>${a.done?`<b data-re="${i}" title="Reactivează">↻</b>`:''}<b data-ad="${i}" title="Șterge">✕</b></span></div>`).join(''):'<div class="alnote">Nicio alertă. Apasă ＋ sau click-dreapta pe grafic.</div>';
+  document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ALS.splice(+b.dataset.ad,1);saveAl();alDraw()});document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{ALS[+b.dataset.re].done=false;saveAl();alDraw()})}
+window.addAlert=(price)=>{const cur=data.at(-1)?.close;const v=prompt(`Alertă pentru ${state.sym} la prețul (acum ${fmt(cur)}):`,price!=null?fmt(price).replace(/,/g,''):fmt(cur).replace(/,/g,''));if(!v)return;const p=+v;if(!p)return;
+  ALS.push({s:state.sym,p,dir:p>=cur?1:-1});saveAl();alDraw();if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')};
+$('#alAdd').onclick=()=>addAlert();
+const beep=()=>{try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(a.currentTime+.6)}catch(e){}};
+async function alCheck(){const act=ALS.filter(a=>!a.done);if(!act.length)return;try{const t=await tickers([...new Set(act.map(a=>a.s))]);const P={};t.forEach(x=>P[x.symbol]=+x.lastPrice);if(data.length)P[state.sym]=data.at(-1).close;
+  let hit=0;act.forEach(a=>{const x=P[a.s];if(x==null)return;if(a.dir>0?x>=a.p:x<=a.p){a.done=true;hit++;const m=`${a.s} a atins ${fmt(a.p)} (acum ${fmt(x)})`;beep();if(window.Notification&&Notification.permission==='granted')new Notification('Alertă MyCharts',{body:m});else $('#status').textContent='⏰ '+m}});
+  if(hit){saveAl();alDraw()}}catch(e){}}
+setInterval(alCheck,3000);
+// ---------- fereastră de date
+window.dwin=i=>{if(rpan!=='dw')return;const d=data[i];if(!d)return;const t=tzD(d.time),r=(k,v,c)=>`<div class="dwr"><span>${k}</span><span style="color:${c||'#d1d4dc'}">${v}</span></div>`;
+  let h=`<div class="dwh">${state.sym} · ${state.tf}</div>`+r('Dată',`${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}`)+r('Oră',`${p2(t.getHours())}:${p2(t.getMinutes())}`)+r('Deschidere',fmt(d.open))+r('Maxim',fmt(d.high))+r('Minim',fmt(d.low))+r('Închidere',fmt(d.close),d.close>=d.open?CS.up:CS.dn)+r('Schimbare',data[i-1]?((d.close/data[i-1].close-1)*100).toFixed(2)+'%':'—')+r('Volum',fmtV(d.volume));
+  for(const it of ind.list){const o=IND[it.k];let vs=[];if(!o.pane)vs=(ovVals[it.id]||[]).map(v=>[v.d[i]?.value,v.c]);else vs=(panes[it.id]?.vals||[]).map(v=>{let x=v.d[i];if(!x||x.time!==d.time)x=v.d.find(q=>q.time===d.time);return [x?.value,v.c]});
+    if(!vs.length)continue;h+=`<div class="dwh">${iname(it)}</div>`+vs.map((v,j)=>r(o.pn&&vs.length===1?'Valoare':'Linia '+(j+1),v[0]==null?'—':fmt(v[0],2),v[1])).join('')}
+  $('#dwin').innerHTML=h};
+// ---------- arbore obiecte
+const DN={trend:'Linie de trend',ray:'Rază',hline:'Linie orizontală',vline:'Linie verticală',rect:'Dreptunghi',fib:'Fibonacci',text:'Text',emoji:'Emoji',long:'Poziție long',short:'Poziție short'};
+window.otree=()=>{if(rpan!=='ot')return;const L=list();$('#otree').innerHTML=(L.length?L.map((d,i)=>`<div class="otr ${d===sel?'sel':''} ${d.hid?'off':''}" data-oi="${i}"><span><span style="color:${d.color||'#2962ff'}">●</span> ${DN[d.t]||d.t}${d.text?' — '+String(d.text).slice(0,18):''}</span><span><b data-oh="${i}" title="Ascunde/arată">👁</b><b data-ol="${i}" title="Blochează">${d.lk?'🔒':'🔓'}</b><b data-ox="${i}" title="Șterge">✕</b></span></div>`).join(''):'<div class="alnote">Niciun desen pe '+state.sym+'.</div>')+
+   `<div class="dwh">Indicatori</div>`+ind.list.map(it=>`<div class="otr ${it.hide?'off':''}"><span>${iname(it)}</span><span class="ib" style="display:inline-flex">${btns(it.id).replace(/<span class="ib">|<\/span>$/g,'')}</span></div>`).join('');
+  document.querySelectorAll('[data-oi]').forEach(e=>e.onclick=ev=>{if(ev.target.tagName==='B')return;sel=L[+e.dataset.oi];showProps();otree()});
+  document.querySelectorAll('[data-oh]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.oh];d.hid=!d.hid;saveD();otree()});
+  document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.ol];d.lk=!d.lk;saveD();otree()});
+  document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{const d=L.splice(+b.dataset.ox,1)[0];if(d===sel){sel=null;showProps()}saveD();otree()})};
+$('#otDel').onclick=()=>setTool('trash');
 // secțiuni pliabile / ascunse
 const UI=store.get('mc_ui',{col:{},hid:{}});const NAMES={lsp:'LongShort PRO',sigs:'Ultimele semnale'};
 function applyUI(){document.querySelectorAll('.cbody').forEach(b=>{const c=b.dataset.c;b.style.display=UI.col[c]?'none':'';const h=document.querySelector(`[data-c="${c}"] .ct`);if(h)h.textContent=(UI.col[c]?'▸ ':'▾ ')+h.textContent.slice(2)});
