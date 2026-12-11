@@ -413,7 +413,7 @@ function buildTools(){$('#tools').innerHTML=GROUPS.map((g,i)=>`<button class="tb
 function openFly(i,b){const f=$('#fly');f.innerHTML=GROUPS[i].map(t=>`<div data-t="${t[0]}" class="${t[0]===tool?'on':''}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[1]}</div>`).join('');
  f.style.top=Math.min(b.getBoundingClientRect().top,innerHeight-GROUPS[i].length*36-20)+'px';f.style.display='block';f.querySelectorAll('div').forEach(d=>d.onclick=e=>{e.stopPropagation();GCUR[i]=d.dataset.t;store.set('mc_gcur2',GCUR);f.style.display='none';buildTools();setTool(d.dataset.t)})}
 document.addEventListener('click',e=>{if(!e.target.closest('#fly')&&!e.target.dataset.fly)$('#fly')&&($('#fly').style.display='none');if(!e.target.closest('#ctx'))$('#ctx').style.display='none'});
-let lastMouse=[0,0];window.addEventListener('mousedown',e=>lastMouse=[e.clientX,e.clientY],true);document.addEventListener('click',e=>{if(!e.target.closest('#emo')&&$('#emo')&&Date.now()-(window.emoAt||0)>400)$('#emo').style.display='none'});
+let lastMouse=[0,0],hoverPt=null;window.addEventListener('mousedown',e=>lastMouse=[e.clientX,e.clientY],true);document.addEventListener('click',e=>{if(!e.target.closest('#emo')&&$('#emo')&&Date.now()-(window.emoAt||0)>400)$('#emo').style.display='none'});
 let tmpRuler=null,stay=false,locked=false,drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=+store.get('mc_mag',0)||0,hideDraw=false;
 const cv=$('#draw'),cx=cv.getContext('2d');
 const list=()=>drawings[state.sym]=drawings[state.sym]||[];
@@ -560,6 +560,8 @@ function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRat
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
   const sw=chart.priceScale('right').width();cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
   if(ind.on.lsp&&LSP.res&&data.length&&main)drawLspLabels();
+  if(hoverPt&&magnet&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
+    cx.setLineDash([2,3]);cx.strokeStyle='#2962ff99';cx.beginPath();cx.moveTo(0,hy);cx.lineTo(hx,hy);cx.stroke();cx.setLineDash([])}}
   if(!hideDraw&&data.length&&main){list().forEach(d=>drawOne(d,d===sel));if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
 requestAnimationFrame(render);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
@@ -588,7 +590,7 @@ function finish(){const d=creating;creating=null;if((d.t==='long'||d.t==='short'
     E.querySelectorAll('span').forEach(sp=>sp.onclick=ev=>{ev.stopPropagation();d.text=sp.textContent;E.style.display='none';list().push(d);saveD();sel=d;showProps()});setTool('none');return}
   if(d.t==='note'||d.t==='flag'){const t=prompt('Text:',d.t==='flag'?'':'Notă');if(t==null)return setTool('none');d.text=t}
   list().push(d);saveD();if(stay){const t=tool;creating=null;sel=null;showProps();return}sel=d;setTool('none');sel=d;showProps()}
-window.addEventListener('mousemove',e=>{const [x,y]=pos(e);
+window.addEventListener('mousemove',e=>{const [x,y]=pos(e);hoverPt=(tool!=='none'&&magnet&&x>=0&&y>=0&&x<cv.clientWidth&&y<cv.clientHeight)?toPt(x,y):null;
   if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'||creating.t==='hl'){if(e.buttons)creating.pts.push(p)}else creating.pts[creating.pts.length-1]=p;return}
   if(drag){const d=drag.d;if(typeof drag.h==='string'){const [ti,pi]=VH[+drag.h.slice(1)],p=toPt(x,y);if(p){if(ti!=null)d.pts[ti].time=p.time;if(pi!=null)d.pts[pi].price=p.price}}
     else if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
