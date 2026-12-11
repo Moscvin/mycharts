@@ -22,6 +22,13 @@
   #tools button{height:38px;font-size:18px;color:#b2b5be;padding:0}
   #tools button.on{color:var(--acc);background:#2962ff22}
   #tools svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  #tools{overflow:visible;position:relative;z-index:20}
+  #tools .tb{position:relative}#tools .tb .ar{position:absolute;right:1px;bottom:1px;font-size:8px;color:#787b86;padding:3px;line-height:1;opacity:0}#tools .tb:hover .ar{opacity:1}
+  .fly{position:absolute;left:52px;background:#1e222d;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;min-width:230px;display:none;z-index:30}
+  .fly div{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;white-space:nowrap}.fly div:hover{background:#2a2e39}.fly div.on{color:#2962ff}
+  .fly svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
+  #ctx{position:fixed;background:#1e222d;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;display:none;z-index:60;min-width:170px}
+  #ctx div{padding:7px 16px;cursor:pointer}#ctx div:hover{background:#2a2e39}
   #tools .tsep{height:1px;background:var(--line);margin:4px 2px}
   #draw{position:absolute;inset:0;z-index:4;pointer-events:none}
   #dprops{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:4px;display:none;gap:4px;align-items:center;box-shadow:0 4px 16px #000a}
@@ -97,7 +104,7 @@
     <div class="sec"><h4>Ultimele semnale</h4><div id="sigs"></div></div>
   </div>
 </div>
-<div id="modal"><div class="box"><div class="hd">Indicatori <button id="mclose">✕</button></div>
+<div id="ctx"></div><div id="modal"><div class="box"><div class="hd">Indicatori <button id="mclose">✕</button></div>
   <input id="isearch" placeholder="Caută">
   <div class="bd"><h5>Pe grafic</h5><div id="ovl"></div><h5>Panouri separate</h5><div id="osc"></div></div></div></div>
 <script>
@@ -327,12 +334,38 @@ const ICON={
  magnet:'<path d="M5 3v8a6 6 0 0012 0V3h-4v8a2 2 0 01-4 0V3z"/>',
  eye:'<path d="M1 11s4-7 10-7 10 7 10 7-4 7-10 7S1 11 1 11z"/><circle cx="11" cy="11" r="3"/>',
  trash:'<path d="M4 6h14M8 6V3h6v3M6 6l1 14h8l1-14"/>'};
+Object.assign(ICON,{
+ info:'<path d="M4 18L18 4"/><rect x="11" y="13" width="9" height="6"/>',
+ angle:'<path d="M3 18h16M3 18L17 6"/><path d="M10 18a7 7 0 00-1.5-4.5"/>',
+ fibext:'<path d="M2 18L8 6l6 8M14 4h7M14 9h7M14 14h7"/>',
+ pitchfork:'<path d="M2 11h9M11 11L20 4M11 11l9 7M11 11h10"/>',
+ triangle:'<path d="M3 18L11 4l8 14z"/>',
+ path:'<path d="M2 18l5-9 5 5 7-11"/><circle cx="7" cy="9" r="1.4"/><circle cx="12" cy="14" r="1.4"/>',
+ hl:'<path d="M4 18L16 6l3 3L7 21H4z"/>',
+ pricelabel:'<path d="M3 7h11l5 4-5 4H3z"/>',
+ prange:'<path d="M3 4h16M3 18h16M11 4v14M8 7l3-3 3 3M8 15l3 3 3-3"/>',
+ drange:'<path d="M4 3v16M18 3v16M4 11h14M7 8l-3 3 3 3M15 8l3 3-3 3"/>',
+ lock:'<rect x="5" y="10" width="12" height="9" rx="1"/><path d="M8 10V7a3 3 0 016 0v3"/>'});
+const GROUPS=[[['none','Cursor']],
+ [['trend','Linie de trend'],['ray','Rază'],['info','Linie info'],['ext','Linie extinsă'],['angle','Unghi de trend'],['hline','Linie orizontală'],['hray','Rază orizontală'],['vline','Linie verticală'],['cross','Linie cruce'],['channel','Canal paralel']],
+ [['fib','Fib retracement'],['fibext','Fib extensie (trend)'],['pitchfork','Pitchfork']],
+ [['brush','Pensulă'],['hl','Marker (evidențiere)'],['rect','Dreptunghi'],['ellipse','Elipsă'],['triangle','Triunghi'],['path','Traseu (Enter/dublu-click termină)'],['arrow','Săgeată']],
+ [['text','Text'],['pricelabel','Etichetă preț']],
+ [['long','Poziție Long'],['short','Poziție Short'],['prange','Interval de preț'],['drange','Interval de timp'],['measure','Interval preț și timp']]];
+const GCUR=store.get('mc_gcur',GROUPS.map(g=>g[0][0]));
 const TOOLS=[['none','Cursor'],'|',['trend','Linie de trend'],['ray','Rază'],['ext','Linie extinsă'],['hline','Linie orizontală'],['hray','Rază orizontală'],['vline','Linie verticală'],['cross','Cruce'],['channel','Canal paralel'],'|',
  ['fib','Fibonacci retracement'],'|',['rect','Dreptunghi'],['ellipse','Elipsă'],['arrow','Săgeată'],['brush','Pensulă'],['text','Text'],'|',['long','Poziție Long'],['short','Poziție Short'],['measure','Măsurare preț/timp'],'|',['magnet','Magnet (OHLC)'],['eye','Ascunde desenele'],['trash','Șterge toate desenele']];
-const NPTS={trend:2,ray:2,ext:2,hline:1,hray:1,vline:1,cross:1,channel:3,fib:2,rect:2,ellipse:2,arrow:2,text:1,long:2,short:2,measure:2};
+const NPTS={info:2,angle:2,fibext:3,pitchfork:3,triangle:3,path:99,hl:0,pricelabel:1,prange:2,drange:2,trend:2,ray:2,ext:2,hline:1,hray:1,vline:1,cross:1,channel:3,fib:2,rect:2,ellipse:2,arrow:2,text:1,long:2,short:2,measure:2};
 const FIBL=[[0,'#787b86'],[0.236,'#f23645'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#089981'],[0.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
-$('#tools').innerHTML=TOOLS.map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg></button>`).join('');
-let drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=store.get('mc_mag',false),hideDraw=false;
+const tname=t=>GROUPS.flat().find(x=>x[0]===t)?.[1]||t;
+function buildTools(){$('#tools').innerHTML=GROUPS.map((g,i)=>`<button class="tb" data-g="${i}" data-tool="${GCUR[i]}" title="${tname(GCUR[i])}"><svg viewBox="0 0 22 22">${ICON[GCUR[i]]}</svg>${g.length>1?'<span class="ar" data-fly="'+i+'">▶</span>':''}</button>`).join('')+'<div class="tsep"></div>'+
+ [['magnet','Magnet (lipește de OHLC)'],['lock','Blochează toate desenele'],['eye','Ascunde/arată desenele'],['trash','Șterge desenele']].map(t=>`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg></button>`).join('')+'<div class="fly" id="fly"></div>';
+ document.querySelectorAll('#tools button').forEach(b=>b.onclick=e=>{if(e.target.dataset.fly!=null){e.stopPropagation();return openFly(+e.target.dataset.fly,b)}setTool(b.dataset.tool)});
+ document.querySelectorAll('#tools .tb').forEach(b=>{let tm;b.onmousedown=()=>{tm=setTimeout(()=>openFly(+b.dataset.g,b),400)};b.onmouseup=b.onmouseleave=()=>clearTimeout(tm)});markTools()}
+function openFly(i,b){const f=$('#fly');f.innerHTML=GROUPS[i].map(t=>`<div data-t="${t[0]}" class="${t[0]===tool?'on':''}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[1]}</div>`).join('');
+ f.style.top=b.offsetTop+'px';f.style.display='block';f.querySelectorAll('div').forEach(d=>d.onclick=e=>{e.stopPropagation();GCUR[i]=d.dataset.t;store.set('mc_gcur',GCUR);f.style.display='none';buildTools();setTool(d.dataset.t)})}
+document.addEventListener('click',e=>{if(!e.target.closest('#fly')&&!e.target.dataset.fly)$('#fly')&&($('#fly').style.display='none');if(!e.target.closest('#ctx'))$('#ctx').style.display='none'});
+let locked=false,drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=store.get('mc_mag',false),hideDraw=false;
 const cv=$('#draw'),cx=cv.getContext('2d');
 const list=()=>drawings[state.sym]=drawings[state.sym]||[];
 const saveD=()=>store.set('mc_draw2',drawings);
@@ -360,7 +393,13 @@ function geo(d){const P=d.pts.map(p=>[X(p.time),Y(p.price)]);if(P.some(p=>p[0]==
    case 'vline':g.seg.push([a[0],0,a[0],5000]);break;
    case 'cross':g.seg.push([0,a[1],W,a[1]],[a[0],0,a[0],5000]);break;
    case 'channel':{g.seg.push([...a,...b]);if(c){const off=c[1]-(a[1]+(b[1]-a[1])*((c[0]-a[0])/((b[0]-a[0])||1)));g.seg.push([a[0],a[1]+off,b[0],b[1]+off]);g.box.push({poly:[a,b,[b[0],b[1]+off],[a[0],a[1]+off]]})}break}
-   case 'brush':for(let i=1;i<P.length;i++)g.seg.push([...P[i-1],...P[i]]);break;
+   case 'info':case 'angle':g.seg.push([...a,...b]);break;
+   case 'triangle':case 'path':for(let i=1;i<P.length;i++)g.seg.push([...P[i-1],...P[i]]);if(d.t==='triangle'&&c){g.seg.push([...c,...a]);g.box.push({poly:P})}break;
+   case 'pitchfork':if(c){const m=[(b[0]+c[0])/2,(b[1]+c[1])/2];const e=extend(...a,...m,false);const dx=e[2]-a[0],dy=e[3]-a[1];g.seg.push(e,[b[0],b[1],b[0]+dx,b[1]+dy],[c[0],c[1],c[0]+dx,c[1]+dy],[...b,...c])}else g.seg.push([...a,...b]);break;
+   case 'fibext':g.seg.push([...a,...b]);if(c){g.seg.push([...b,...c]);[0,.618,1,1.618,2.618].forEach(r=>{const y=Y(d.pts[2].price+(d.pts[1].price-d.pts[0].price)*r);g.seg.push([c[0],y,W,y])})}break;
+   case 'pricelabel':g.box.push({x:a[0],y:a[1]-11,w:90,h:22});break;
+   case 'prange':case 'drange':g.box.push({x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])});break;
+   case 'hl':case 'brush':for(let i=1;i<P.length;i++)g.seg.push([...P[i-1],...P[i]]);break;
    case 'text':g.box.push({x:a[0]-4,y:a[1]-18,w:Math.max(30,(d.text||'').length*8.5),h:24});break;
    case 'rect':case 'ellipse':case 'fib':case 'measure':g.box.push({x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])});
      if(d.t==='fib')FIBL.forEach(([r])=>{const y=Y(d.pts[0].price+(d.pts[1].price-d.pts[0].price)*r);g.seg.push([Math.min(a[0],b[0]),y,W,y])});break;
@@ -384,6 +423,17 @@ function drawOne(d,selected){const g=geo(d);if(!g)return;const col=d.color||'#29
    case 'ellipse':cx.beginPath();cx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2,0,0,7);cx.fillStyle=col+'26';cx.fill();cx.stroke();break;
    case 'channel':if(g.box[0]){cx.fillStyle=col+'1f';cx.beginPath();g.box[0].poly.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));cx.fill()}g.seg.forEach(line);break;
    case 'arrow':{line(g.seg[0]);const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);cx.beginPath();cx.moveTo(...b);cx.lineTo(b[0]-12*Math.cos(ang-.45),b[1]-12*Math.sin(ang-.45));cx.lineTo(b[0]-12*Math.cos(ang+.45),b[1]-12*Math.sin(ang+.45));cx.closePath();cx.fillStyle=col;cx.fill();break}
+   case 'info':case 'angle':{line(g.seg[0]);const p0=d.pts[0].price,p1=d.pts[1].price,bars=Math.round(t2i(d.pts[1].time)-t2i(d.pts[0].time)),deg=(Math.atan2(a[1]-b[1],b[0]-a[0])*180/Math.PI).toFixed(1);
+     if(d.t==='angle'){cx.setLineDash([3,3]);line([a[0],a[1],a[0]+80,a[1]]);cx.setLineDash([]);label(deg+'°',a[0]+40,a[1]+14,'#363a45')}
+     else label(`${fmt(p1-p0)} (${pct(p0,p1)}) · ${bars} bare · ${deg}°`,b[0]+8,b[1],'#363a45');break}
+   case 'triangle':if(g.box[0]){cx.fillStyle=col+'26';cx.beginPath();g.P.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));cx.fill()}g.seg.forEach(line);break;
+   case 'fibext':{g.seg.slice(0,2).forEach(s=>{cx.setLineDash([4,4]);cx.strokeStyle='#787b86';line(s)});cx.setLineDash([]);if(d.pts[2])[0,.618,1,1.618,2.618].forEach((r,k)=>{const pr=d.pts[2].price+(d.pts[1].price-d.pts[0].price)*r,y=Y(pr),cc=FIBL[k+2][1];cx.strokeStyle=cc;cx.lineWidth=1;line([g.P[2][0],y,W,y]);cx.fillStyle=cc;cx.font='12px '+FONT;cx.textBaseline='bottom';cx.fillText(`${r} (${fmt(pr)})`,g.P[2][0]+4,y-2)});break}
+   case 'pitchfork':g.seg.forEach((s,k)=>{cx.strokeStyle=k===0?'#f23645':k===3?'#787b86':col;line(s)});break;
+   case 'hl':cx.strokeStyle=col+'55';cx.lineWidth=14;cx.lineCap='round';g.seg.forEach(line);cx.lineCap='butt';break;
+   case 'pricelabel':{const t=fmt(d.pts[0].price);cx.font='12px '+FONT;const w=cx.measureText(t).width+18;cx.fillStyle=col;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(a[0]+8,a[1]-11);cx.lineTo(a[0]+8+w,a[1]-11);cx.lineTo(a[0]+8+w,a[1]+11);cx.lineTo(a[0]+8,a[1]+11);cx.fill();cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(t,a[0]+14,a[1]);break}
+   case 'prange':case 'drange':{const p0=d.pts[0].price,p1=d.pts[1].price,x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);cx.fillStyle='#2962ff26';cx.fillRect(x0,y0,w,h);cx.lineWidth=1;
+     if(d.t==='prange'){line([x0,a[1],x0+w,a[1]]);line([x0,b[1],x0+w,b[1]]);line([(a[0]+b[0])/2,a[1],(a[0]+b[0])/2,b[1]]);label(`${fmt(p1-p0)} (${pct(p0,p1)})`,(a[0]+b[0])/2,y0-12,'#2962ff','#fff','center')}
+     else{line([a[0],y0,a[0],y0+h]);line([b[0],y0,b[0],y0+h]);line([a[0],(a[1]+b[1])/2,b[0],(a[1]+b[1])/2]);const bars=Math.round(t2i(d.pts[1].time)-t2i(d.pts[0].time)),sec=Math.abs(d.pts[1].time-d.pts[0].time);label(`${bars} bare · ${sec>=86400?(sec/86400).toFixed(1)+'z':(sec/3600).toFixed(1)+'h'}`,(a[0]+b[0])/2,y0+h+14,'#2962ff','#fff','center')}break}
    case 'text':cx.font='16px '+FONT;cx.fillStyle=col;cx.textBaseline='alphabetic';cx.fillText(d.text||'Text',a[0],a[1]);break;
    case 'hline':case 'hray':g.seg.forEach(line);label(fmt(d.pts[0].price),W-cx.measureText(fmt(d.pts[0].price)).width-14,a[1],col);break;
    case 'measure':{const p0=d.pts[0].price,p1=d.pts[1].price,up=p1>=p0,c2=up?'#2962ff':'#f23645';cx.fillStyle=c2+'33';cx.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));
@@ -403,17 +453,17 @@ function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRat
   if(!hideDraw&&data.length&&main){list().forEach(d=>drawOne(d,d===sel));if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
 requestAnimationFrame(render);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-function setTool(t){if(t==='magnet'){magnet=!magnet;store.set('mc_mag',magnet);return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}
+function setTool(t){if(t==='magnet'){magnet=!magnet;store.set('mc_mag',magnet);return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
   if(t==='trash'){if(list().length&&confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[state.sym]=[];saveD();sel=null;showProps()}return}
   tool=t;creating=null;sel=null;showProps();markTools();cv.style.pointerEvents=t==='none'?'none':'auto';cv.style.cursor=t==='none'?'':'crosshair'}
-function markTools(){document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='eye'&&hideDraw)))}
-document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));markTools();
+function markTools(){document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
+buildTools();
 // hover: activează canvas-ul doar peste un desen
-$('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag)return;const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(h.h>=0?'pointer':'move'):''});
+$('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag||locked||hideDraw){if(tool==='none'&&!drag)cv.style.pointerEvents='none';return}const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(h.h>=0?'pointer':'move'):''});
 cv.addEventListener('mousedown',e=>{const [x,y]=pos(e);e.preventDefault();
   if(tool==='none'){const h=hit(x,y);sel=h?h.d:null;showProps();if(h)drag={d:h.d,h:h.h,start:toPt(x,y,false),orig:JSON.parse(JSON.stringify(h.d.pts)),sx:x,sy:y};return}
   const p=toPt(x,y);if(!p)return;
-  if(tool==='brush'){creating={t:'brush',pts:[p],color:'#ff9800',w:2};return}
+  if(tool==='brush'||tool==='hl'){creating={t:tool,pts:[p],color:tool==='hl'?'#ffeb3b':'#ff9800',w:2};return}
   if(tool==='text'){const t=prompt('Text:');if(t){list().push({t:'text',pts:[p],text:t,color:'#d1d4dc'});saveD()}return setTool('none')}
   if(!creating){creating={t:tool,pts:[p],color:tool==='fib'?'#787b86':'#2962ff',w:2};if(NPTS[tool]===1)return finish();creating.pts.push({...p});return}
   creating.pts[creating.pts.length-1]=p;
@@ -421,22 +471,28 @@ cv.addEventListener('mousedown',e=>{const [x,y]=pos(e);e.preventDefault();
 function finish(){const d=creating;creating=null;if((d.t==='long'||d.t==='short')&&d.pts.length===2){const e=d.pts[0].price,t=d.pts[1].price;d.pts.push({time:d.pts[1].time,price:e-(t-e)})}
   list().push(d);saveD();sel=d;setTool('none');sel=d;showProps()}
 window.addEventListener('mousemove',e=>{const [x,y]=pos(e);
-  if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'){if(e.buttons)creating.pts.push(p)}else creating.pts[creating.pts.length-1]=p;return}
+  if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'||creating.t==='hl'){if(e.buttons)creating.pts.push(p)}else creating.pts[creating.pts.length-1]=p;return}
   if(drag){const d=drag.d;if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
     else{const di=(chart.timeScale().coordinateToLogical(x)-chart.timeScale().coordinateToLogical(drag.sx)),dp=main.coordinateToPrice(y)-main.coordinateToPrice(drag.sy);
       d.pts=drag.orig.map(o=>({time:i2t(t2i(o.time)+Math.round(di)),price:o.price+dp}))}}});
-window.addEventListener('mouseup',()=>{if(creating?.t==='brush'){if(creating.pts.length>1){list().push(creating);saveD()}creating=null;setTool('none')}if(drag){drag=null;saveD()}});
-window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
-  if(e.key==='Escape'){creating=null;setTool('none')}
+window.addEventListener('mouseup',()=>{if(creating?.t==='brush'||creating?.t==='hl'){if(creating.pts.length>1){list().push(creating);saveD()}creating=null;setTool('none')}if(drag){drag=null;saveD()}});
+window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='color')return;
+  if(e.key==='Enter'&&creating?.t==='path'){creating.pts.pop();if(creating.pts.length>1)finish();else{creating=null;setTool('none')}}
+  if(e.key==='Escape'){if(creating?.t==='path'&&creating.pts.length>2){creating.pts.pop();finish()}else{creating=null;setTool('none')}}
   if((e.key==='Delete'||e.key==='Backspace')&&sel){drawings[state.sym]=list().filter(d=>d!==sel);sel=null;saveD();showProps()}});
-cv.addEventListener('dblclick',e=>{const h=hit(...pos(e));if(h&&h.d.t==='text'){const t=prompt('Text:',h.d.text);if(t!=null){h.d.text=t;saveD()}}});
+cv.addEventListener('dblclick',e=>{if(creating?.t==='path'){creating.pts.splice(-2);if(creating.pts.length>1)finish();else{creating=null;setTool('none')}return}const h=hit(...pos(e));if(h&&h.d.t==='text'){const t=prompt('Text:',h.d.text);if(t!=null){h.d.text=t;saveD()}}});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(...pos(e));if(!h)return;sel=h.d;showProps();const m=$('#ctx');
+  m.innerHTML='<div data-a="clone">⧉ Clonează</div><div data-a="front">⇡ Adu în față</div><div data-a="del" style="color:#f23645">🗑 Șterge</div><div data-a="all" style="color:#f23645">Șterge toate desenele</div>';
+  m.style.left=e.clientX+'px';m.style.top=e.clientY+'px';m.style.display='block';
+  m.querySelectorAll('div').forEach(d=>d.onclick=()=>{const a=d.dataset.a;m.style.display='none';if(a==='clone')$('#dclone').click();if(a==='del')$('#ddel').click();
+    if(a==='front'){drawings[state.sym]=list().filter(x=>x!==sel).concat(sel);saveD()}if(a==='all')setTool('trash')})});
 cv.addEventListener('wheel',e=>{cv.style.pointerEvents='none'},{passive:true});
 function showProps(){$('#dprops').style.display=sel?'flex':'none';if(sel){$('#dcolor').value=(sel.color||'#2962ff').slice(0,7);$('#dwidth').value=sel.w||2}}
 $('#dcolor').oninput=e=>{if(sel){sel.color=e.target.value;saveD()}};
 $('#dwidth').onchange=e=>{if(sel){sel.w=+e.target.value;saveD()}};
 $('#ddel').onclick=()=>{if(sel){drawings[state.sym]=list().filter(d=>d!==sel);sel=null;saveD();showProps()}};
 $('#dclone').onclick=()=>{if(sel){const c=JSON.parse(JSON.stringify(sel));c.pts.forEach(p=>p.price*=1.01);list().push(c);sel=c;saveD()}};
-chart.subscribeClick(e=>{if(tool==='none'&&!drag&&sel&&!hit(e.point?.x,e.point?.y)){sel=null;showProps()}});
+chart.subscribeClick(e=>{if(tool==='none'&&sel){sel=null;showProps()}});
 
 // ---------- legend ----------
 function legend(i){const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
