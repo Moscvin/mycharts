@@ -297,12 +297,13 @@ function renderPanes(){
     const el=document.createElement('div');el.className='pane';$('#charts').appendChild(el);
     const lbl=document.createElement('div');lbl.className='lbl';el.appendChild(lbl);
     const c=LC.createChart(el,{...theme,autoSize:true,timeScale:{...theme.timeScale,visible:false}});
-    const vals=[];let first;
-    o.calc(P(k,o.p)).forEach((l,j)=>{if(l.type==='dots'){first&&first.setMarkers(l.d);return}
+    const vals=[];let first,dotsL=null;
+    o.calc(P(k,o.p)).forEach((l,j)=>{if(l.type==='dots'){dotsL=l.d;return}
       const s=l.type==='hist'?c.addHistogramSeries({priceLineVisible:false,lastValueVisible:false,priceFormat:k==='vol'?{type:'volume'}:undefined}):c.addLineSeries({color:l.c,lineWidth:j?1:2,priceLineVisible:false,crosshairMarkerVisible:false});
       s.setData(l.d);if(!j)first=s;vals.push({d:l.d,c:l.c||'#b2b5be',vol:k==='vol'});
       if(!j&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       if(!j&&o.lv)o.lv.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
+    if(dotsL&&first){const top=c.addLineSeries({lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,color:'transparent'});if(o.range)top.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});top.setData(vals[0].d);top.setMarkers(dotsL)}
     const pp=P(k,o.p).join(' ');
     const upd=i=>{lbl.innerHTML=`<span class="n">${o.name}</span><span class="pp">${pp}</span>`+vals.map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.d[i].color?v.d[i].color.slice(0,7):v.c}">${v.vol?fmtV(x):fmt(x,2)}</span>`}).join('')};
     upd(data.length-1);
