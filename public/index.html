@@ -20,7 +20,13 @@
   #main{flex:1;display:flex;min-height:0;gap:4px;background:#000}
   #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:2px;padding:6px;flex-shrink:0}
   #tools button{height:38px;font-size:18px;color:#b2b5be;padding:0}
-  #tools button.on{color:var(--acc);background:transparent}
+  #tools button.on{color:var(--acc);background:#2962ff22}
+  #tools svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  #tools .tsep{height:1px;background:var(--line);margin:4px 2px}
+  #draw{position:absolute;inset:0;z-index:4;pointer-events:none}
+  #dprops{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:4px;display:none;gap:4px;align-items:center;box-shadow:0 4px 16px #000a}
+  #dprops input[type=color]{width:28px;height:26px;padding:0;border:0;background:none}
+  .ci{width:18px;height:18px;border-radius:50%;flex-shrink:0;object-fit:cover;background:#2a2e39}
   #center{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
   #charts{flex:1;display:flex;flex-direction:column;min-height:0}
   #price{flex:1;min-height:200px;position:relative}
@@ -77,15 +83,9 @@
   <span id="status"></span>
 </header>
 <div id="main">
-  <div id="tools">
-    <button data-tool="none" class="on" title="Cursor">✛</button>
-    <button data-tool="trend" title="Linie de trend (2 click-uri)">⟋</button>
-    <button data-tool="hline" title="Linie orizontală">═</button>
-    <button data-tool="fib" title="Fibonacci retracement (2 click-uri)">☰</button>
-    <button data-tool="clear" title="Șterge desenele">🗑</button>
-  </div>
+  <div id="tools"></div>
   <div id="center">
-    <div id="charts"><div id="price"><div id="legend"></div></div></div>
+    <div id="charts"><div id="price"><div id="legend"></div><canvas id="draw"></canvas><div id="dprops"><input type="color" id="dcolor" title="Culoare"><select id="dwidth" title="Grosime"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><button id="dclone" title="Clonează">⧉</button><button id="ddel" title="Șterge (Del)">🗑</button></div></div></div>
     <div id="bottom"><span id="ranges"></span><span id="clock"></span></div>
   </div>
   <div id="side">
@@ -110,7 +110,7 @@ const theme = { layout:{background:{color:'#0f0f0f'},textColor:'#b2b5be',fontSiz
   crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8} };
 
 let state = store.get('mc_state', { sym:'BTCUSDT', tf:'1h', ctype:'candle', log:false });
-let data = [], ws = null, drawings = store.get('mc_draw', {}), tool='none', pending=null;
+let data = [], ws = null;
 
 // ---------- math ----------
 const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n);
@@ -304,33 +304,144 @@ function buildSide(){
   $('#modal').querySelectorAll('input[type=number]').forEach(n=>n.onchange=()=>{const k=n.dataset.k,o=OVERLAYS[k]||OSCS[k];ind.p[k]=[...P(k,o.p)];ind.p[k][n.dataset.j]=+n.value;store.set('mc_ind',ind);renderAll()});
 }
 
-// ---------- drawings ----------
-let drawObjs=[];
-const dkey=()=>state.sym;
-function redrawDrawings(){
-  drawObjs.forEach(o=>o.line?main.removePriceLine(o.line):chart.removeSeries(o.s));drawObjs=[];
-  (drawings[dkey()]||[]).forEach(d=>{
-    if(d.t==='hline')drawObjs.push({line:main.createPriceLine({price:d.p,color:'#f59e0b',lineWidth:1,axisLabelVisible:true})});
-    if(d.t==='trend'){const s=chart.addLineSeries({color:'#38bdf8',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-      const a=[d.a,d.b].sort((x,y)=>x.time-y.time);if(a[0].time!==a[1].time){s.setData(a);drawObjs.push({s})}}
-    if(d.t==='fib'){const hi=Math.max(d.a.value,d.b.value),lo=Math.min(d.a.value,d.b.value);[0,.236,.382,.5,.618,.786,1].forEach(r=>drawObjs.push({line:main.createPriceLine({price:hi-(hi-lo)*r,color:'#a855f7',lineWidth:1,lineStyle:2,title:`${r}`})}))}
-  });
-}
-chart.subscribeClick(e=>{
-  if(tool==='none'||!e.point||!e.time)return;
-  const price=main.coordinateToPrice(e.point.y);if(price==null)return;
-  const list=drawings[dkey()]=drawings[dkey()]||[];
-  if(tool==='hline'){list.push({t:'hline',p:price});done()}
-  else{const pt={time:e.time,value:price};if(!pending){pending=pt;$('#status').textContent='Click pentru al doilea punct';}else{list.push({t:tool,a:pending,b:pt});pending=null;done()}}
-  function done(){store.set('mc_draw',drawings);redrawDrawings();setTool('none')}
-});
-function setTool(t){tool=t;pending=null;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));}
-document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>{if(b.dataset.tool==='clear'){if(confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[dkey()]=[];store.set('mc_draw',drawings);redrawDrawings()}return}setTool(b.dataset.tool)});
+// ---------- drawings (strat canvas) ----------
+const ICON={
+ none:'<path d="M5 3l12 8-6 1-3 6z"/>',
+ trend:'<path d="M4 18L18 4"/><circle cx="4" cy="18" r="1.6"/><circle cx="18" cy="4" r="1.6"/>',
+ ray:'<path d="M4 18L20 2"/><circle cx="4" cy="18" r="1.6"/><circle cx="11" cy="11" r="1.6"/>',
+ ext:'<path d="M1 21L21 1"/><circle cx="7" cy="15" r="1.6"/><circle cx="15" cy="7" r="1.6"/>',
+ hline:'<path d="M1 11h20"/><circle cx="11" cy="11" r="1.6"/>',
+ hray:'<path d="M5 11h16"/><circle cx="5" cy="11" r="1.6"/>',
+ vline:'<path d="M11 1v20"/><circle cx="11" cy="11" r="1.6"/>',
+ cross:'<path d="M11 1v20M1 11h20"/>',
+ channel:'<path d="M2 14L14 4M8 20L20 10"/>',
+ fib:'<path d="M2 4h18M2 9h18M2 13h18M2 18h18"/>',
+ rect:'<rect x="3" y="5" width="16" height="12"/>',
+ ellipse:'<ellipse cx="11" cy="11" rx="9" ry="6"/>',
+ arrow:'<path d="M3 19L18 4M18 4h-7M18 4v7"/>',
+ brush:'<path d="M3 17c3-6 5 2 8-4s5-2 8-8"/>',
+ text:'<path d="M5 5h12M11 5v13"/>',
+ long:'<rect x="3" y="3" width="16" height="8" style="stroke:#089981"/><rect x="3" y="11" width="16" height="8" style="stroke:#f23645"/>',
+ short:'<rect x="3" y="3" width="16" height="8" style="stroke:#f23645"/><rect x="3" y="11" width="16" height="8" style="stroke:#089981"/>',
+ measure:'<path d="M11 2v18M7 6l4-4 4 4M7 16l4 4 4-4"/>',
+ magnet:'<path d="M5 3v8a6 6 0 0012 0V3h-4v8a2 2 0 01-4 0V3z"/>',
+ eye:'<path d="M1 11s4-7 10-7 10 7 10 7-4 7-10 7S1 11 1 11z"/><circle cx="11" cy="11" r="3"/>',
+ trash:'<path d="M4 6h14M8 6V3h6v3M6 6l1 14h8l1-14"/>'};
+const TOOLS=[['none','Cursor'],'|',['trend','Linie de trend'],['ray','Rază'],['ext','Linie extinsă'],['hline','Linie orizontală'],['hray','Rază orizontală'],['vline','Linie verticală'],['cross','Cruce'],['channel','Canal paralel'],'|',
+ ['fib','Fibonacci retracement'],'|',['rect','Dreptunghi'],['ellipse','Elipsă'],['arrow','Săgeată'],['brush','Pensulă'],['text','Text'],'|',['long','Poziție Long'],['short','Poziție Short'],['measure','Măsurare preț/timp'],'|',['magnet','Magnet (OHLC)'],['eye','Ascunde desenele'],['trash','Șterge toate desenele']];
+const NPTS={trend:2,ray:2,ext:2,hline:1,hray:1,vline:1,cross:1,channel:3,fib:2,rect:2,ellipse:2,arrow:2,text:1,long:2,short:2,measure:2};
+const FIBL=[[0,'#787b86'],[0.236,'#f23645'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#089981'],[0.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
+$('#tools').innerHTML=TOOLS.map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg></button>`).join('');
+let drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=store.get('mc_mag',false),hideDraw=false;
+const cv=$('#draw'),cx=cv.getContext('2d');
+const list=()=>drawings[state.sym]=drawings[state.sym]||[];
+const saveD=()=>store.set('mc_draw2',drawings);
+function redrawDrawings(){}
+const barSec=()=>tfSec(chartTf2pine(state.tf));
+function t2i(t){const n=data.length;if(!n)return 0;if(t>=data[n-1].time)return n-1+(t-data[n-1].time)/barSec();if(t<=data[0].time)return (t-data[0].time)/barSec();
+  let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;data[m].time<=t?lo=m:hi=m}return lo+(t-data[lo].time)/((data[hi].time-data[lo].time)||1)}
+function i2t(i){const n=data.length;if(i>=n-1)return data[n-1].time+(i-(n-1))*barSec();if(i<=0)return data[0].time+i*barSec();const f=Math.floor(i);return data[f].time+(i-f)*(data[f+1].time-data[f].time)}
+const X=t=>chart.timeScale().logicalToCoordinate(t2i(t)),Y=p=>main.priceToCoordinate(p);
+function toPt(x,y,snap=true){let i=chart.timeScale().coordinateToLogical(x);if(i==null)return null;let p=main.coordinateToPrice(y);
+  const ri=Math.round(i);if(snap&&magnet&&data[ri]){i=ri;const c=data[ri];let best=null;for(const v of [c.open,c.high,c.low,c.close]){const dy=Math.abs(Y(v)-y);if(best==null||dy<best[0])best=[dy,v]}if(best[0]<20)p=best[1]}
+  return {time:i2t(snap?Math.round(i*1)/1:i),price:p}}
+function dseg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+function extend(x1,y1,x2,y2,both){const W=cv.width,dx=x2-x1,dy=y2-y1;if(!dx&&!dy)return [x1,y1,x2,y2];const k=4*W/Math.max(Math.abs(dx),1);return both?[x1-dx*k,y1-dy*k,x2+dx*k,y2+dy*k]:[x1,y1,x2+dx*k,y2+dy*k]}
+const pct=(a,b)=>((b-a)/a*100).toFixed(2)+'%';
+// geometrie: returnează segmente + zone pentru hit-test
+function geo(d){const P=d.pts.map(p=>[X(p.time),Y(p.price)]);if(P.some(p=>p[0]==null||p[1]==null))return null;const W=cv.width/devicePixelRatio,g={seg:[],box:[],P};
+  const [a,b,c]=P;
+  switch(d.t){
+   case 'trend':case 'arrow':g.seg.push([...a,...b]);break;
+   case 'ray':g.seg.push(extend(...a,...b,false));break;
+   case 'ext':g.seg.push(extend(...a,...b,true));break;
+   case 'hline':g.seg.push([0,a[1],W,a[1]]);break;
+   case 'hray':g.seg.push([a[0],a[1],W,a[1]]);break;
+   case 'vline':g.seg.push([a[0],0,a[0],5000]);break;
+   case 'cross':g.seg.push([0,a[1],W,a[1]],[a[0],0,a[0],5000]);break;
+   case 'channel':{g.seg.push([...a,...b]);if(c){const off=c[1]-(a[1]+(b[1]-a[1])*((c[0]-a[0])/((b[0]-a[0])||1)));g.seg.push([a[0],a[1]+off,b[0],b[1]+off]);g.box.push({poly:[a,b,[b[0],b[1]+off],[a[0],a[1]+off]]})}break}
+   case 'brush':for(let i=1;i<P.length;i++)g.seg.push([...P[i-1],...P[i]]);break;
+   case 'text':g.box.push({x:a[0]-4,y:a[1]-18,w:Math.max(30,(d.text||'').length*8.5),h:24});break;
+   case 'rect':case 'ellipse':case 'fib':case 'measure':g.box.push({x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])});
+     if(d.t==='fib')FIBL.forEach(([r])=>{const y=Y(d.pts[0].price+(d.pts[1].price-d.pts[0].price)*r);g.seg.push([Math.min(a[0],b[0]),y,W,y])});break;
+   case 'long':case 'short':{const st=d.pts[2]?Y(d.pts[2].price):a[1]+(a[1]-b[1]);g.box.push({x:a[0],y:Math.min(a[1],b[1],st),w:Math.max(20,b[0]-a[0]),h:Math.abs(st-b[1])});if(d.pts[2])g.P=[a,b,[b[0],st]];break}
+  }return g}
+function hit(x,y){const L=list();for(let k=L.length-1;k>=0;k--){const g=geo(L[k]);if(!g)continue;
+  const h=g.P.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8);if(h>=0)return {d:L[k],h};
+  if(g.seg.some(s=>dseg(x,y,...s)<6))return {d:L[k],h:-1};
+  if(g.box.some(b=>b.poly?inPoly(x,y,b.poly):(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)))return {d:L[k],h:-1}}return null}
+function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
+function label(t,x,y,bg,col='#fff',al='left'){cx.font='12px '+FONT;const w=cx.measureText(t).width+10;const lx=al==='center'?x-w/2:x;cx.fillStyle=bg;cx.fillRect(lx,y-9,w,18);cx.fillStyle=col;cx.textBaseline='middle';cx.fillText(t,lx+5,y)}
+function drawOne(d,selected){const g=geo(d);if(!g)return;const col=d.color||'#2962ff';cx.strokeStyle=col;cx.lineWidth=d.w||2;cx.setLineDash([]);
+  const line=s=>{cx.beginPath();cx.moveTo(s[0],s[1]);cx.lineTo(s[2],s[3]);cx.stroke()};
+  const [a,b]=g.P,W=cv.width/devicePixelRatio;
+  switch(d.t){
+   case 'fib':{const p0=d.pts[0].price,p1=d.pts[1].price,x0=Math.min(a[0],b[0]);let prev=null;
+     FIBL.forEach(([r,c])=>{const pr=p1+(p0-p1)*r,y=Y(pr);if(prev!=null){cx.fillStyle=c+'1f';cx.fillRect(x0,prev,W-x0,y-prev)}prev=y;cx.strokeStyle=c;cx.lineWidth=1;line([x0,y,W,y]);
+       cx.fillStyle=c;cx.font='12px '+FONT;cx.textBaseline='bottom';cx.fillText(`${r} (${fmt(pr)})`,x0+4,y-2)});
+     cx.setLineDash([4,4]);cx.strokeStyle='#787b86';line([...a,...b]);break}
+   case 'rect':cx.fillStyle=col+'26';cx.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));cx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));break;
+   case 'ellipse':cx.beginPath();cx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2,0,0,7);cx.fillStyle=col+'26';cx.fill();cx.stroke();break;
+   case 'channel':if(g.box[0]){cx.fillStyle=col+'1f';cx.beginPath();g.box[0].poly.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));cx.fill()}g.seg.forEach(line);break;
+   case 'arrow':{line(g.seg[0]);const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);cx.beginPath();cx.moveTo(...b);cx.lineTo(b[0]-12*Math.cos(ang-.45),b[1]-12*Math.sin(ang-.45));cx.lineTo(b[0]-12*Math.cos(ang+.45),b[1]-12*Math.sin(ang+.45));cx.closePath();cx.fillStyle=col;cx.fill();break}
+   case 'text':cx.font='16px '+FONT;cx.fillStyle=col;cx.textBaseline='alphabetic';cx.fillText(d.text||'Text',a[0],a[1]);break;
+   case 'hline':case 'hray':g.seg.forEach(line);label(fmt(d.pts[0].price),W-cx.measureText(fmt(d.pts[0].price)).width-14,a[1],col);break;
+   case 'measure':{const p0=d.pts[0].price,p1=d.pts[1].price,up=p1>=p0,c2=up?'#2962ff':'#f23645';cx.fillStyle=c2+'33';cx.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));
+     cx.strokeStyle=c2;cx.lineWidth=1;line([(a[0]+b[0])/2,a[1],(a[0]+b[0])/2,b[1]]);line([a[0],(a[1]+b[1])/2,b[0],(a[1]+b[1])/2]);
+     const bars=Math.round(t2i(d.pts[1].time)-t2i(d.pts[0].time));label(`${fmt(p1-p0)} (${pct(p0,p1)}) · ${bars} bare`,(a[0]+b[0])/2,(up?Math.min(a[1],b[1])-14:Math.max(a[1],b[1])+14),c2,'#fff','center');break}
+   case 'long':case 'short':{const e=d.pts[0].price,tg=d.pts[1].price,sp=d.pts[2]?d.pts[2].price:e-(tg-e),x0=a[0],w=Math.max(20,b[0]-a[0]),ye=a[1],yt=Y(tg),ys=Y(sp);
+     cx.fillStyle='#08998140';cx.fillRect(x0,Math.min(ye,yt),w,Math.abs(yt-ye));cx.fillStyle='#f2364540';cx.fillRect(x0,Math.min(ye,ys),w,Math.abs(ys-ye));
+     cx.strokeStyle='#787b86';cx.lineWidth=1;line([x0,ye,x0+w,ye]);const rr=Math.abs(tg-e)/Math.abs(e-sp||1);
+     label(`Target: ${fmt(tg)} (${pct(e,tg)})`,x0+w/2,yt+(yt<ye?-12:12),'#089981','#fff','center');label(`Stop: ${fmt(sp)} (${pct(e,sp)})`,x0+w/2,ys+(ys>ye?12:-12),'#f23645','#fff','center');
+     label(`${d.t==='long'?'Long':'Short'} · R:R ${rr.toFixed(2)}`,x0+w/2,ye,'#363a45','#fff','center');break}
+   default:g.seg.forEach(line);
+  }
+  if(selected){g.P.forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fillStyle='#0f0f0f';cx.fill();cx.strokeStyle='#2962ff';cx.lineWidth=2;cx.setLineDash([]);cx.stroke()})}}
+function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRatio,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const sw=chart.priceScale('right').width();cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
+  if(!hideDraw&&data.length&&main){list().forEach(d=>drawOne(d,d===sel));if(creating)drawOne(creating,true)}cx.restore();requestAnimationFrame(render)}
+requestAnimationFrame(render);
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+function setTool(t){if(t==='magnet'){magnet=!magnet;store.set('mc_mag',magnet);return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}
+  if(t==='trash'){if(list().length&&confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[state.sym]=[];saveD();sel=null;showProps()}return}
+  tool=t;creating=null;sel=null;showProps();markTools();cv.style.pointerEvents=t==='none'?'none':'auto';cv.style.cursor=t==='none'?'':'crosshair'}
+function markTools(){document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='eye'&&hideDraw)))}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));markTools();
+// hover: activează canvas-ul doar peste un desen
+$('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag)return;const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(h.h>=0?'pointer':'move'):''});
+cv.addEventListener('mousedown',e=>{const [x,y]=pos(e);e.preventDefault();
+  if(tool==='none'){const h=hit(x,y);sel=h?h.d:null;showProps();if(h)drag={d:h.d,h:h.h,start:toPt(x,y,false),orig:JSON.parse(JSON.stringify(h.d.pts)),sx:x,sy:y};return}
+  const p=toPt(x,y);if(!p)return;
+  if(tool==='brush'){creating={t:'brush',pts:[p],color:'#ff9800',w:2};return}
+  if(tool==='text'){const t=prompt('Text:');if(t){list().push({t:'text',pts:[p],text:t,color:'#d1d4dc'});saveD()}return setTool('none')}
+  if(!creating){creating={t:tool,pts:[p],color:tool==='fib'?'#787b86':'#2962ff',w:2};if(NPTS[tool]===1)return finish();creating.pts.push({...p});return}
+  creating.pts[creating.pts.length-1]=p;
+  if(creating.pts.length>=NPTS[tool])finish();else creating.pts.push({...p})});
+function finish(){const d=creating;creating=null;if((d.t==='long'||d.t==='short')&&d.pts.length===2){const e=d.pts[0].price,t=d.pts[1].price;d.pts.push({time:d.pts[1].time,price:e-(t-e)})}
+  list().push(d);saveD();sel=d;setTool('none');sel=d;showProps()}
+window.addEventListener('mousemove',e=>{const [x,y]=pos(e);
+  if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'){if(e.buttons)creating.pts.push(p)}else creating.pts[creating.pts.length-1]=p;return}
+  if(drag){const d=drag.d;if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
+    else{const di=(chart.timeScale().coordinateToLogical(x)-chart.timeScale().coordinateToLogical(drag.sx)),dp=main.coordinateToPrice(y)-main.coordinateToPrice(drag.sy);
+      d.pts=drag.orig.map(o=>({time:i2t(t2i(o.time)+Math.round(di)),price:o.price+dp}))}}});
+window.addEventListener('mouseup',()=>{if(creating?.t==='brush'){if(creating.pts.length>1){list().push(creating);saveD()}creating=null;setTool('none')}if(drag){drag=null;saveD()}});
+window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(e.key==='Escape'){creating=null;setTool('none')}
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){drawings[state.sym]=list().filter(d=>d!==sel);sel=null;saveD();showProps()}});
+cv.addEventListener('dblclick',e=>{const h=hit(...pos(e));if(h&&h.d.t==='text'){const t=prompt('Text:',h.d.text);if(t!=null){h.d.text=t;saveD()}}});
+cv.addEventListener('wheel',e=>{cv.style.pointerEvents='none'},{passive:true});
+function showProps(){$('#dprops').style.display=sel?'flex':'none';if(sel){$('#dcolor').value=(sel.color||'#2962ff').slice(0,7);$('#dwidth').value=sel.w||2}}
+$('#dcolor').oninput=e=>{if(sel){sel.color=e.target.value;saveD()}};
+$('#dwidth').onchange=e=>{if(sel){sel.w=+e.target.value;saveD()}};
+$('#ddel').onclick=()=>{if(sel){drawings[state.sym]=list().filter(d=>d!==sel);sel=null;saveD();showProps()}};
+$('#dclone').onclick=()=>{if(sel){const c=JSON.parse(JSON.stringify(sel));c.pts.forEach(p=>p.price*=1.01);list().push(c);sel=c;saveD()}};
+chart.subscribeClick(e=>{if(tool==='none'&&!drag&&sel&&!hit(e.point?.x,e.point?.y)){sel=null;showProps()}});
 
 // ---------- legend ----------
 function legend(i){const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
   const base=state.sym.replace(/(USDT|USDC|BUSD|FDUSD|BTC|ETH|BNB|EUR|TRY)$/,''),q=state.sym.slice(base.length);
-  $('#legend').innerHTML=`<div class="t">${base} / ${q==='USDT'?'TetherUS':q} <small>· ${state.tf} · BINANCE</small></div>
+  $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} <small>· ${state.tf} · BINANCE</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch))} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
 chart.subscribeCrosshairMove(e=>{const i=e.logical!=null?Math.max(0,Math.min(data.length-1,Math.round(e.logical))):data.length-1;legend(i);for(const k in panes)panes[k].upd(i)});
 
@@ -376,14 +487,15 @@ $('#logBtn').onclick=()=>{state.log=!state.log;store.set('mc_state',state);$('#l
 chart.priceScale('right').applyOptions({mode:state.log?1:0});
 fetch('https://api.binance.com/api/v3/ticker/price').then(r=>r.json()).then(j=>$('#syms').innerHTML=j.filter(x=>x.symbol.endsWith('USDT')).map(x=>`<option value="${x.symbol}">`).join('')).catch(()=>{});
 const WL=store.get('mc_wl',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT']);
+function coinImg(b,sz=18){const l=b.toLowerCase();return `<img class="ci" style="width:${sz}px;height:${sz}px" src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/${l}.png" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://assets.coincap.io/assets/icons/${l}@2x.png'}else{this.outerHTML='<span class=ci style=\'display:inline-grid;place-items:center;font-size:10px;font-weight:700\'>${b[0]}</span>'}">`}
 const ICC=['#f7931a','#627eea','#f3ba2f','#9945ff','#23292f','#c2a633','#0033ad','#e84142','#2a5ada','#8247e5'];
 async function wl(){try{const j=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(WL)))).json();
   $('#wl').innerHTML=j.map((t,i)=>{const c=+t.priceChange>=0?'up':'dn',b=t.symbol.replace(/USDT$/,'');
-    return `<div class="wl ${t.symbol===state.sym?'act':''}" data-s="${t.symbol}"><span class="s"><span class="ic" style="background:${ICC[i%ICC.length]}">${b[0]}</span>${t.symbol}</span><span>${fmt(t.lastPrice)}</span><span class="${c}">${fmt(t.priceChange)}</span><span class="${c}">${(+t.priceChangePercent).toFixed(2)}%</span></div>`}).join('');
+    return `<div class="wl ${t.symbol===state.sym?'act':''}" data-s="${t.symbol}"><span class="s">${coinImg(b)}${t.symbol}</span><span>${fmt(t.lastPrice)}</span><span class="${c}">${fmt(t.priceChange)}</span><span class="${c}">${(+t.priceChangePercent).toFixed(2)}%</span></div>`}).join('');
   document.querySelectorAll('.wl').forEach(e=>e.onclick=()=>{state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
   const t=j.find(x=>x.symbol===state.sym)||(await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol='+state.sym)).json());
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
-  $('#detail').innerHTML=`<div style="font-weight:600;font-size:16px">${t.symbol}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${t.symbol} · BINANCE · Spot · Crypto</div>
+  $('#detail').innerHTML=`<div style="font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center">${coinImg(t.symbol.replace(/(USDT|USDC|BTC|ETH|BNB)$/,''),24)}${t.symbol}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${t.symbol} · BINANCE · Spot · Crypto</div>
    <div class="big">${fmt(t.lastPrice)} <small style="font-size:13px;color:var(--mut)">${t.symbol.replace(/^.*?(USDT|USDC|BTC|ETH|BNB)$/,'$1')}</small> <span class="${c}" style="font-size:16px">${fmt(t.priceChange)} ${(+t.priceChangePercent).toFixed(2)}%</span></div>
    <div style="color:var(--up);font-size:13px">● Piață deschisă</div>
    <div class="row"><span>Volum 24h</span><span style="color:var(--txt)">${fmtV(+t.quoteVolume)}</span></div>
