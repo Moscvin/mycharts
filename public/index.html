@@ -68,6 +68,7 @@
   .fu{animation:fu 1s}.fd{animation:fd 1s}@keyframes fu{from{background:#08998166}}@keyframes fd{from{background:#f2364566}}
   #detail .dh{margin:16px 0 8px;font-size:14px;color:#d1d4dc;font-weight:600;text-transform:none}.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.perf div{border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.perf span{color:var(--mut);font-size:12px}
   .ggs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.gg{text-align:center}.gg .gt{color:var(--mut);font-size:11px}.ggs .gg:nth-child(2) svg{transform:scale(1.1)}.gcnt{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.6}.gcnt b{font-weight:500}
+  .toast{position:fixed;right:70px;top:60px;z-index:99;background:#1e222d;border:1px solid #2962ff;border-radius:6px;padding:12px 16px;box-shadow:0 6px 20px #000a;max-width:320px;animation:fu 1s}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -155,7 +156,7 @@
     <div class="sec"><h4 class="sh2" data-c="sigs"><span class="ct">▾ Ultimele semnale</span><button class="hide" data-h="sigs" title="Ascunde">✕</button></h4><div class="cbody" data-c="sigs"><div id="sigs"></div></div></div>
     <div id="hidden" style="padding:10px 14px"></div>
   </div>
-  <div id="p_al" class="rp" style="display:none"><div class="sh"><span class="ct">Alerte de preț</span><button id="alAdd" title="Alertă nouă"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 5v14M5 12h14"/></svg></button></div><div id="alList"></div><div class="alnote">Alertele merg cât timp pagina e deschisă (sunet + notificare).</div></div>
+  <div id="p_al" class="rp" style="display:none"><div class="sh"><span class="ct">Alerte</span><button id="alAdd" title="Alertă nouă"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 5v14M5 12h14"/></svg></button></div><div id="alList"></div><div class="alnote">Alertele merg cât timp pagina e deschisă (sunet + notificare).</div></div>
   <div id="p_dw" class="rp" style="display:none"><div class="sh"><span class="ct">Fereastră de date</span></div><div id="dwin"></div></div>
   <div id="p_ot" class="rp" style="display:none"><div class="sh"><span class="ct">Arbore obiecte</span><button id="otDel" title="Șterge toate">🗑</button></div><div id="otree"></div></div>
   </div>
@@ -749,7 +750,7 @@ cv.addEventListener('dblclick',e=>{if(!creating&&tool==='none'){const h0=hit(...
 const ctxMenu=(e,items)=>{const m=$('#ctx');m.innerHTML=items.map(x=>x==='-'?'<hr>':`<div data-i="${items.indexOf(x)}" ${x.red?'class="red"':''}><span>${x.l}</span><kbd>${x.k||''}</kbd></div>`).join('');m.style.display='block';
   m.style.left=Math.min(e.clientX,innerWidth-m.offsetWidth-6)+'px';m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-6)+'px';m.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{m.style.display='none';items[+d.dataset.i].f()})};
 cv.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(...pos(e));if(!h)return;e.stopPropagation();sel=h.d;showProps();
-  ctxMenu(e,[{l:'Setări…',f:()=>openDset(sel)},'-',{l:'Clonează',k:'Ctrl+Drag',f:()=>$('#dclone').click()},{l:'Copiază',k:'Ctrl+C',f:()=>clip=JSON.parse(JSON.stringify(sel))},'-',
+  ctxMenu(e,[{l:'Setări…',f:()=>openDset(sel)},...(['hline','trend','ray','ext','hray'].includes(sel.t)?[{l:'Adaugă alertă pe desen…',k:'Alt+A',f:()=>alDialog(null,null,{src:'draw',di:list().indexOf(sel),dt:sel.t})}]:[]),'-',{l:'Clonează',k:'Ctrl+Drag',f:()=>$('#dclone').click()},{l:'Copiază',k:'Ctrl+C',f:()=>clip=JSON.parse(JSON.stringify(sel))},'-',
    {l:'Adu în față',f:()=>{drawings[state.sym]=list().filter(x=>x!==sel).concat(sel);saveD()}},{l:'Trimite în spate',f:()=>{drawings[state.sym]=[sel].concat(list().filter(x=>x!==sel));saveD()}},'-',
    {l:sel.lk?'Deblochează':'Blochează',f:()=>{sel.lk=!sel.lk;saveD();showProps()}},{l:'Ascunde',f:()=>{sel.hid=true;sel=null;saveD();showProps()}},{l:'Elimină',k:'Del',red:1,f:()=>$('#ddel').click()},'-',{l:'Elimină toate desenele',red:1,f:()=>setTool('trash')}])});
 cv.addEventListener('wheel',e=>{cv.style.pointerEvents='none'},{passive:true});
@@ -1025,22 +1026,72 @@ addEventListener('keydown',e=>{if(!e.altKey||/INPUT|TEXTAREA|SELECT/.test(docume
 addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#indBtn').click()}});
 document.addEventListener('contextmenu',e=>{const pn=e.target.closest('.pane');if(!pn)return;e.preventDefault();const id=+Object.keys(panes).find(k=>panes[k].el===pn);const it=ind.list.find(x=>x.id===id);if(!it)return;
   const act=a=>{const b=document.createElement('b');b.className='';b.dataset.a=a;b.dataset.id=id;const w=document.createElement('span');w.className='ib';w.appendChild(b);document.body.appendChild(w);b.click();w.remove()};
-  ctxMenu(e,[{l:'Setări…',f:()=>openIset(it)},'-',{l:'Mută în sus',f:()=>act('up')},{l:'Mută în jos',f:()=>act('down')},'-',{l:it.hide?'Arată':'Ascunde',f:()=>act('hide')},{l:'Elimină',k:'Del',red:1,f:()=>act('rm')},'-',{l:'Resetează vizualizarea',k:'Alt+R',f:resetView}])});
+  ctxMenu(e,[{l:'Setări…',f:()=>openIset(it)},...(it.k==='lsp'?[{l:'Adaugă alertă pe semnal…',f:()=>alDialog(null,null,{src:'lsp',c:'any'})}]:IND[it.k].calc?[{l:'Adaugă alertă pe indicator…',f:()=>alDialog(null,null,{src:'ind',iid:it.id,line:0,p:+(panes[it.id]?.vals?.[0]?.d.at(-1)?.value||0).toPrecision(6)})}]:[]),'-',{l:'Mută în sus',f:()=>act('up')},{l:'Mută în jos',f:()=>act('down')},'-',{l:it.hide?'Arată':'Ascunde',f:()=>act('hide')},{l:'Elimină',k:'Del',red:1,f:()=>act('rm')},'-',{l:'Resetează vizualizarea',k:'Alt+R',f:resetView}])});
 // ---------- panou dreapta: comutare
 let rpan=store.get('mc_rp','wl');const showRP=p=>{rpan=p;store.set('mc_rp',p);document.querySelectorAll('.rp').forEach(e=>e.style.display=e.id==='p_'+p?'':'none');document.querySelectorAll('#rbar button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('#side').style.display='';if(p==='ot')otree();if(p==='al')alDraw();if(p==='dw')dwin(data.length-1)};
 document.querySelectorAll('#rbar button').forEach(b=>b.onclick=()=>{if(b.dataset.p===rpan&&$('#side').style.display!=='none'){$('#side').style.display='none';b.classList.remove('on')}else showRP(b.dataset.p);setTimeout(()=>chart.applyOptions({}),50)});setTimeout(()=>showRP(rpan),0);
-// ---------- alerte
-let ALS=store.get('mc_alerts',[]);const saveAl=()=>store.set('mc_alerts',ALS);
-function alDraw(){$('#alList').innerHTML=ALS.length?ALS.map((a,i)=>`<div class="alr ${a.done?'hit':''}"><span>${coinImg(baseOf(a.s))}${a.s} <span class="${a.dir>0?'up':'dn'}">${a.dir>0?'≥':'≤'} ${fmt(a.p)}</span>${a.done?' ✓':''}</span><span>${a.done?`<b data-re="${i}" title="Reactivează">↻</b>`:''}<b data-ad="${i}" title="Șterge">✕</b></span></div>`).join(''):'<div class="alnote">Nicio alertă. Apasă ＋ sau click-dreapta pe grafic.</div>';
-  document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ALS.splice(+b.dataset.ad,1);saveAl();alDraw()});document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{ALS[+b.dataset.re].done=false;saveAl();alDraw()})}
-window.addAlert=(price)=>{const cur=data.at(-1)?.close;const v=prompt(`Alertă pentru ${state.sym} la prețul (acum ${fmt(cur)}):`,price!=null?fmt(price).replace(/,/g,''):fmt(cur).replace(/,/g,''));if(!v)return;const p=+v;if(!p)return;
-  ALS.push({s:state.sym,p,dir:p>=cur?1:-1});saveAl();alDraw();if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')};
+// ---------- alerte (ca în TV: sursă, condiție, declanșare, expirare, mesaj, jurnal)
+let ALS=store.get('mc_alerts',[]).map(a=>a.c?a:{...a,c:a.dir>0?'gte':'lte',src:'price',trig:'once',on:!a.done});let ALOG=store.get('mc_alog',[]);let alTab='list';
+const saveAl=()=>{store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200))};
+const CONDS={cross:'Traversează',xup:'Traversează în sus',xdn:'Traversează în jos',gte:'Mai mare ca',lte:'Mai mic ca',enter:'Intră în canal',exit:'Iese din canal',up:'Crește cu %',dn:'Scade cu %'};
+const TRIG={once:'O singură dată',bar:'O dată pe bară',close:'O dată la închiderea barei',every:'De fiecare dată'};
+const srcName=a=>a.src==='price'?'Preț':a.src==='lsp'?'LongShort PRO semnal':a.src==='draw'?'Desen: '+(DN[a.dt]||a.dt):(()=>{const it=ind.list.find(x=>x.id===a.iid);return it?iname(it).replace(/<[^>]+>/g,'')+(a.line?' #'+(a.line+1):''):'Indicator (eliminat)'})();
+const alDesc=a=>a.src==='lsp'?`${state.tf!==a.tf?'':''}${a.c==='long'?'LONG':a.c==='short'?'SHORT':'LONG sau SHORT'}`:`${CONDS[a.c]} ${a.c==='enter'||a.c==='exit'?fmt(a.p)+' – '+fmt(a.p2):a.c==='up'||a.c==='dn'?a.p+'% în '+(a.n||1)+' bare':a.src==='draw'?'linia desenată':fmt(a.p)}`;
+function alDraw(){if(!$('#alList'))return;$('#alList').innerHTML=`<div class="dtabs" style="padding:4px 12px 0"><span data-at="list" class="${alTab==='list'?'on':''}">Alerte (${ALS.length})</span><span data-at="log" class="${alTab==='log'?'on':''}">Jurnal (${ALOG.length})</span></div>`+
+  (alTab==='log'?(ALOG.length?`<div class="shd"><span></span><b id="alClr">Golește</b></div>`+ALOG.map(l=>`<div class="alr"><span>${coinImg(baseOf(l.s))}<b style="color:#d1d4dc;margin:0">${l.s}</b> ${esc(l.m)}<br><small style="color:var(--mut)">${new Date(l.t).toLocaleString('ro')}</small></span></div>`).join(''):'<div class="alnote">Nicio alertă declanșată încă.</div>'):
+  (ALS.length?ALS.map((a,i)=>`<div class="alr ${a.on?'':'hit'}"><span style="flex:1;min-width:0">${coinImg(baseOf(a.s))}<b style="color:#d1d4dc;margin:0">${a.s}</b>${a.tf?` <small>${a.tf}</small>`:''}<br><small style="color:var(--mut)">${esc(srcName(a))} · ${esc(alDesc(a))}</small><br><small style="color:var(--mut)">${TRIG[a.trig]}${a.exp?' · expiră '+new Date(a.exp).toLocaleDateString('ro'):''}${a.on?'':' · <span style="color:#ff9800">oprită</span>'}</small></span>
+    <span style="white-space:nowrap"><b data-ap="${i}" title="${a.on?'Oprește':'Pornește'}">${a.on?'⏸':'▶'}</b><b data-ae="${i}" title="Editează">✎</b><b data-ad="${i}" title="Șterge">✕</b></span></div>`).join(''):'<div class="alnote">Nicio alertă. Apasă ＋, Alt+A sau click-dreapta pe grafic.</div>'));
+  document.querySelectorAll('[data-at]').forEach(t=>t.onclick=()=>{alTab=t.dataset.at;alDraw()});$('#alClr')&&($('#alClr').onclick=()=>{ALOG=[];saveAl();alDraw()});
+  document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ALS.splice(+b.dataset.ad,1);saveAl();alDraw()});
+  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{const a=ALS[+b.dataset.ap];a.on=!a.on;a.last=undefined;saveAl();alDraw()});
+  document.querySelectorAll('[data-ae]').forEach(b=>b.onclick=()=>alDialog(null,+b.dataset.ae))}
+function alDialog(price,idx,pre){const ed=idx!=null?ALS[idx]:null,cur=data.at(-1)?.close;const a=ed?{...ed}:{s:state.sym,src:'price',c:'cross',p:+(price??cur).toPrecision(8),trig:'once',on:true,...(pre||{})};
+  const m=$('#dsmodal');m.querySelector('.hd').firstChild.textContent=(ed?'Editează alerta ':'Creează alertă pe ')+a.s+' ';
+  const inds=ind.list.filter(it=>IND[it.k].calc&&it.k!=='lsp'),drw=list().filter(d=>['hline','trend','ray','ext','hray'].includes(d.t));
+  const opts=[['price','Preț'],...(has('lsp')?[['lsp','LongShort PRO semnal']]:[]),...inds.flatMap(it=>{const n=(IND[it.k].calc(it.p)||[]).filter(l=>l.type!=='dots'&&l.type!=='hist').length||1;return Array.from({length:n},(_,j)=>[`i:${it.id}:${j}`,iname(it).replace(/<[^>]+>/g,'')+(n>1?' — linia '+(j+1):'')])}),...drw.map((d,k)=>[`d:${list().indexOf(d)}`,'Desen: '+(DN[d.t]||d.t)+(d.text?' '+d.text:'')])];
+  const sv=a.src==='price'?'price':a.src==='lsp'?'lsp':a.src==='ind'?`i:${a.iid}:${a.line||0}`:`d:${a.di}`;
+  const row=(l,h)=>`<div class="ind"><label>${l}</label>${h}</div>`,inp=(id,v,w=120)=>`<input id="${id}" type="number" step="any" value="${v??''}" style="background:#2a2e39;border:0;color:#d1d4dc;padding:5px;width:${w}px">`;
+  m.querySelector('.bd').innerHTML=row('Condiție',`<select id="al_src" style="flex:2">${opts.map(([v,l])=>`<option value="${v}" ${v===sv?'selected':''}>${esc(l)}</option>`).join('')}</select>`)+
+    `<div id="al_cw"></div>`+row('Declanșare',`<select id="al_trig" style="flex:2">${Object.entries(TRIG).map(([k,l])=>`<option value="${k}" ${a.trig===k?'selected':''}>${l}</option>`).join('')}</select>`)+
+    row('Expirare',`<input type="datetime-local" id="al_exp" value="${a.exp?new Date(a.exp-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):''}" style="background:#2a2e39;border:0;color:#d1d4dc;padding:4px"><small style="color:var(--mut)">gol = fără</small>`)+
+    row('Nume / mesaj',`<input id="al_msg" value="${esc(a.msg||'')}" placeholder="ex: BTC a atins rezistența" style="flex:2;background:#2a2e39;border:0;color:#d1d4dc;padding:6px">`)+
+    `<h5>Notificări</h5><div class="ind"><input type="checkbox" id="al_snd" ${a.snd!==false?'checked':''}><label for="al_snd">Sunet</label></div><div class="ind"><input type="checkbox" id="al_pop" ${a.pop!==false?'checked':''}><label for="al_pop">Notificare browser / pop-up</label></div>`+
+    `<div class="alnote">Alertele pe preț merg pentru orice simbol. Cele pe indicatori, desene și LongShort se verifică pe graficul ${a.s} ${a.tf||state.tf} când e deschis.</div><div style="display:flex;justify-content:space-between;padding:10px"><button id="al_cancel">Anulează</button><button id="al_ok" style="background:#2962ff;color:#fff;padding:7px 18px">${ed?'Salvează':'Creează'}</button></div>`;
+  const cw=()=>{const v=$('#al_src').value;let h='';if(v==='lsp')h=row('Semnal',`<select id="al_c" style="flex:2">${[['any','LONG sau SHORT'],['long','LONG'],['short','SHORT']].map(([k,l])=>`<option value="${k}" ${a.c===k?'selected':''}>${l}</option>`).join('')}</select>`);
+    else{const C=v.startsWith('d:')?['cross','xup','xdn','gte','lte']:Object.keys(CONDS);const c0=C.includes(a.c)?a.c:'cross';h=row('',`<select id="al_c" style="flex:2">${C.map(k=>`<option value="${k}" ${c0===k?'selected':''}>${CONDS[k]}</option>`).join('')}</select>`)+(v.startsWith('d:')?'':`<div id="al_vw"></div>`)}
+    $('#al_cw').innerHTML=h;const vw=()=>{if(!$('#al_vw'))return;const c=$('#al_c').value;$('#al_vw').innerHTML=c==='enter'||c==='exit'?row('Limită sus / jos',inp('al_p',a.p,100)+inp('al_p2',a.p2??+(a.p*0.98).toPrecision(8),100)):c==='up'||c==='dn'?row('% / în bare',inp('al_p',a.c===c?a.p:2,70)+inp('al_n',a.n||1,60)):row('Valoare',inp('al_p',a.p))};
+    $('#al_c').onchange=vw;vw()};$('#al_src').onchange=cw;cw();
+  m.style.display='flex';$('#al_cancel').onclick=()=>m.style.display='none';
+  $('#al_ok').onclick=()=>{const v=$('#al_src').value;a.src=v==='price'?'price':v==='lsp'?'lsp':v.startsWith('i:')?'ind':'draw';delete a.iid;delete a.line;delete a.di;
+    if(a.src==='ind'){const [,id,ln]=v.split(':');a.iid=+id;a.line=+ln}if(a.src==='draw'){a.di=+v.split(':')[1];a.dt=list()[a.di]?.t}
+    a.tf=a.src==='price'?undefined:state.tf;a.c=$('#al_c').value;if($('#al_p'))a.p=+$('#al_p').value;if($('#al_p2'))a.p2=+$('#al_p2').value;if($('#al_n'))a.n=+$('#al_n').value;
+    a.trig=$('#al_trig').value;a.exp=$('#al_exp').value?Date.parse($('#al_exp').value):undefined;a.msg=$('#al_msg').value;a.snd=$('#al_snd').checked;a.pop=$('#al_pop').checked;a.on=true;a.last=undefined;a.lastBar=undefined;
+    if(ed)ALS[idx]=a;else ALS.push(a);saveAl();alDraw();m.style.display='none';if(a.pop&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')}}
+window.addAlert=(price)=>alDialog(price);
 $('#alAdd').onclick=()=>addAlert();
-const beep=()=>{try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(a.currentTime+.6)}catch(e){}};
-async function alCheck(){const act=ALS.filter(a=>!a.done);if(!act.length)return;try{const t=await tickers([...new Set(act.map(a=>a.s))]);const P={};t.forEach(x=>P[x.symbol]=+x.lastPrice);if(data.length)P[state.sym]=data.at(-1).close;
-  let hit=0;act.forEach(a=>{const x=P[a.s];if(x==null)return;if(a.dir>0?x>=a.p:x<=a.p){a.done=true;hit++;const m=`${a.s} a atins ${fmt(a.p)} (acum ${fmt(x)})`;beep();if(window.Notification&&Notification.permission==='granted')new Notification('Alertă MyCharts',{body:m});else $('#status').textContent='⏰ '+m}});
-  if(hit){saveAl();alDraw()}}catch(e){}}
-setInterval(alCheck,3000);
+const beep=()=>{try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='triangle';o.frequency.value=880;g.gain.value=.15;o.start();o.frequency.setValueAtTime(1175,a.currentTime+.15);o.stop(a.currentTime+.45)}catch(e){}};
+function fire(a,val){const m=a.msg||`${srcName(a)} — ${alDesc(a)} (valoare ${fmt(val)})`;ALOG.unshift({s:a.s,m,t:Date.now()});if(a.snd!==false)beep();
+  if(a.pop!==false){if(window.Notification&&Notification.permission==='granted')new Notification('⏰ '+a.s,{body:m});else{const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>⏰ ${a.s}</b><br>${esc(m)}`;document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}}
+  if(a.trig==='once')a.on=false}
+const testC=(a,prev,v,v0)=>{const p=a.p;switch(a.c){case 'gte':return v>=p;case 'lte':return v<=p;case 'xup':return prev!=null&&prev<p&&v>=p;case 'xdn':return prev!=null&&prev>p&&v<=p;case 'cross':return prev!=null&&((prev<p&&v>=p)||(prev>p&&v<=p));
+  case 'enter':{const ins=x=>x>=Math.min(p,a.p2)&&x<=Math.max(p,a.p2);return prev!=null&&!ins(prev)&&ins(v)}case 'exit':{const ins=x=>x>=Math.min(p,a.p2)&&x<=Math.max(p,a.p2);return prev!=null&&ins(prev)&&!ins(v)}
+  case 'up':return v0!=null&&(v/v0-1)*100>=p;case 'dn':return v0!=null&&(1-v/v0)*100>=p}return false};
+async function alCheck(){const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&a.exp&&now>a.exp){a.on=false;ch=1;ALOG.unshift({s:a.s,m:'Alertă expirată: '+srcName(a),t:now})}});
+  const act=ALS.filter(a=>a.on);if(!act.length){if(ch){saveAl();alDraw()}return}
+  let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){}
+  const onChart=a=>a.s===state.sym&&(a.src==='price'||a.tf===state.tf)&&data.length&&!RP.on;
+  for(const a of act){let v,v0,bar=data.at(-1)?.time,closed=false;
+    if(a.src==='price'){if(a.s===state.sym&&data.length&&!RP.on){v=data.at(-1).close;v0=data.at(-1-(a.n||1))?.close}else{v=P[a.s];v0=undefined}}
+    else{if(!onChart(a))continue;
+      if(a.src==='lsp'){const sg=longShortSignals().at(-1);if(!sg)continue;if(a.lastSig===undefined){a.lastSig=sg.time;continue}if(sg.time>a.lastSig&&(a.c==='any'||sg.text.toLowerCase()===a.c)){a.lastSig=sg.time;fire(a,data.at(-1).close);ch=1}continue}
+      if(a.src==='ind'){const it=ind.list.find(x=>x.id===a.iid);if(!it)continue;const L=IND[it.k].calc(it.p).filter(l=>l.type!=='dots'&&l.type!=='hist')[a.line||0];if(!L)continue;v=L.d.at(-1)?.value;v0=L.d.at(-1-(a.n||1))?.value}
+      if(a.src==='draw'){const d=list()[a.di];if(!d||d.t!==a.dt)continue;const t=data.at(-1).time;let lp;if(d.t==='hline'||d.t==='hray')lp=d.pts[0].price;else{const [p1,p2]=d.pts;lp=p1.price+(p2.price-p1.price)*(t-p1.time)/((p2.time-p1.time)||1)}a.p=lp;v=data.at(-1).close}}
+    if(v==null)continue;const prev=a.last;a.last=v;
+    if(a.trig==='close'){const lastClosed=data.at(-2);if(!onChart(a)&&a.src!=='price')continue;if(a.s===state.sym&&lastClosed){if(a.lastBar===lastClosed.time)continue;const pv=data.at(-3)?.close;if(testC(a,pv,lastClosed.close,data.at(-2-(a.n||1))?.close)){a.lastBar=lastClosed.time;fire(a,lastClosed.close);ch=1}else a.lastBar=lastClosed.time}continue}
+    if(a.trig==='bar'&&a.lastBar===bar)continue;
+    if(testC(a,prev,v,v0)){fire(a,v);a.lastBar=bar;ch=1}}
+  if(ch){saveAl();alDraw()}}
+setInterval(alCheck,2000);
 // ---------- fereastră de date
 window.dwin=i=>{if(rpan!=='dw')return;const d=data[i];if(!d)return;const t=tzD(d.time),r=(k,v,c)=>`<div class="dwr"><span>${k}</span><span style="color:${c||'#d1d4dc'}">${v}</span></div>`;
   let h=`<div class="dwh">${state.sym} · ${state.tf}</div>`+r('Dată',`${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}`)+r('Oră',`${p2(t.getHours())}:${p2(t.getMinutes())}`)+r('Deschidere',fmt(d.open))+r('Maxim',fmt(d.high))+r('Minim',fmt(d.low))+r('Închidere',fmt(d.close),d.close>=d.open?CS.up:CS.dn)+r('Schimbare',data[i-1]?((d.close/data[i-1].close-1)*100).toFixed(2)+'%':'—')+r('Volum',fmtV(d.volume));
