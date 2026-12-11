@@ -50,6 +50,8 @@
   #icats{width:170px;display:flex;flex-direction:column;gap:2px}#icats div{padding:8px 10px;border-radius:4px;cursor:pointer;color:var(--mut)}#icats div.on,#icats div:hover{background:#2a2e39;color:var(--txt)}
   .irow{display:flex;justify-content:space-between;padding:8px 10px;border-radius:4px;cursor:pointer}.irow:hover{background:#2a2e39}.ic2{color:var(--mut);font-size:12px}.ic2 b{color:#2962ff;font-weight:500}
   #dsmodal h5{color:var(--mut);font-size:12px;margin:12px 10px 4px;text-transform:uppercase}#dsmodal input[type=number]{background:#2a2e39;padding:5px;width:90px;border:0}
+  #rtBtn{position:absolute;right:92px;bottom:40px;z-index:7;background:#2a2e39;border-radius:50%;width:28px;height:28px;padding:0;display:none;font-size:16px}
+  #axb{display:flex;gap:2px;margin-left:8px}#axb button{font-size:12px;padding:3px 7px}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
@@ -107,14 +109,14 @@
   <div class="sep"></div>
   <button id="indBtn"><i style="font-style:italic;font-family:serif">ƒx</i> Indicatori</button>
   <div class="sep"></div>
-  <button id="logBtn" title="Scară logaritmică">log</button>
+  
   <span id="status"></span>
 </header>
 <div id="main">
   <div id="tools"></div>
   <div id="center">
-    <div id="charts"><div id="price"><div id="legend"></div><div id="ovleg"></div><canvas id="draw"></canvas><div id="dprops"><input type="color" id="dcolor" title="Culoare"><select id="dwidth" title="Grosime"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><select id="dstyle" title="Stil linie"><option value="0">━━</option><option value="1">╍╍</option><option value="2">┅┅</option></select><button id="dset" title="Setări">⚙</button><button id="dlock" title="Blochează">🔒</button><button id="dclone" title="Clonează">⧉</button><button id="ddel" title="Șterge (Del)">🗑</button></div></div></div>
-    <div id="bottom"><span id="ranges"></span><span id="clock"></span></div>
+    <div id="charts"><div id="price"><div id="legend"></div><button id="rtBtn" title="Mergi la timpul real">»</button><div id="ovleg"></div><canvas id="draw"></canvas><div id="dprops"><input type="color" id="dcolor" title="Culoare"><select id="dwidth" title="Grosime"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><select id="dstyle" title="Stil linie"><option value="0">━━</option><option value="1">╍╍</option><option value="2">┅┅</option></select><button id="dset" title="Setări">⚙</button><button id="dlock" title="Blochează">🔒</button><button id="dclone" title="Clonează">⧉</button><button id="ddel" title="Șterge (Del)">🗑</button></div></div></div>
+    <div id="bottom"><span id="ranges"></span><span id="clock"></span><span id="axb"><button data-m="pct" title="Scară procentuală">%</button><button data-m="log" title="Scară logaritmică">log</button><button data-m="auto" title="Scalare automată">auto</button><button id="csBtn" title="Setări grafic">⚙</button></span></div>
   </div>
   <div id="side">
     <div class="sh" data-c="wl"><span class="ct">▾ Watchlist</span><span><button id="wlimp" title="Importă listă din TradingView (.txt)">⤓</button><button id="wladd" title="Adaugă simbol">＋</button></span><input type="file" id="wlfile" accept=".txt,.csv,text/plain" style="display:none"></div>
@@ -140,8 +142,12 @@ const $ = s => document.querySelector(s);
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
 const FONT='-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
-const theme = { layout:{background:{color:'#0f0f0f'},textColor:'#b2b5be',fontSize:12,fontFamily:FONT}, grid:{vertLines:{color:'#1c1c1c'},horzLines:{color:'#1c1c1c'}},
-  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8} };
+const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:true,gridc:'#1c1c1c',txt:'#b2b5be',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));
+const tzD=t=>{const d=new Date(t*1000);return CS.tz==='utc'?new Date(d.getTime()+d.getTimezoneOffset()*60000):d};
+const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];const p2=n=>String(n).padStart(2,'0');
+const theme = { layout:{background:{color:CS.bg},textColor:CS.txt,fontSize:12,fontFamily:FONT}, grid:{vertLines:{color:CS.gridc,visible:CS.grid},horzLines:{color:CS.gridc,visible:CS.grid}},
+  localization:{timeFormatter:t=>{const d=tzD(t);return `${['dum','lun','mar','mie','joi','vin','sâm'][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} '${String(d.getFullYear()).slice(2)}  ${p2(d.getHours())}:${p2(d.getMinutes())}`}},
+  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
 
 let state = store.get('mc_state', { sym:'BTCUSDT', tf:'1h', ctype:'candle', log:false });
 let data = [], ws = null;
@@ -337,9 +343,9 @@ const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+' B':v>=1e6?(v/1e6).toFixed(2)+' M':v>=1
 function heikin(d){let po,pc;return d.map((c,i)=>{const cl=(c.open+c.high+c.low+c.close)/4,op=i?(po+pc)/2:(c.open+c.close)/2;po=op;pc=cl;return {...c,open:op,close:cl,high:Math.max(c.high,op,cl),low:Math.min(c.low,op,cl)}})}
 function buildMain(){
   if(main)chart.removeSeries(main);
-  const t=state.ctype, o={upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'};
+  const t=state.ctype, o={upColor:CS.up,downColor:CS.dn,borderVisible:CS.border,borderUpColor:CS.up,borderDownColor:CS.dn,wickVisible:CS.wick,wickUpColor:CS.up,wickDownColor:CS.dn};
   main = t==='line'?chart.addLineSeries({color:'#2962ff',lineWidth:2}) : t==='area'?chart.addAreaSeries({lineColor:'#3b82f6',topColor:'#3b82f655',bottomColor:'#3b82f600'})
-       : t==='bar'?chart.addBarSeries({upColor:'#089981',downColor:'#f23645'}) : chart.addCandlestickSeries(o);
+       : t==='bar'?chart.addBarSeries({upColor:CS.up,downColor:CS.dn}) : chart.addCandlestickSeries(o);
   setMainData(); redrawDrawings();
 }
 function setMainData(){
@@ -640,7 +646,11 @@ function drawLspLabels(){const lr=chart.timeScale().getVisibleLogicalRange();if(
     cx.beginPath();cx.roundRect?cx.roundRect(x-w/2,top,w,h,2):cx.rect(x-w/2,top,w,h);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(sg.text,x,top+h/2+.5);cx.textAlign='left'}}
 function render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRatio,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
-  const sw=chart.priceScale('right').width();cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
+  const sw=chart.priceScale('right').width();
+  if(CS.cd&&data.length&&main){const L=data.at(-1),y=Y(L.close),rem=Math.max(0,L.time+barSec()-Date.now()/1000);if(y!=null&&rem<86400*40){const d=Math.floor(rem/86400),h=Math.floor(rem%86400/3600),m=Math.floor(rem%3600/60),s2=Math.floor(rem%60);
+    const t=d?`${d}d ${h}h`:h?`${p2(h)}:${p2(m)}:${p2(s2)}`:`${p2(m)}:${p2(s2)}`;cx.font='12px '+FONT;cx.fillStyle=L.close>=L.open?CS.up:CS.dn;cx.fillRect(r.width-sw,y+10,sw,17);cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(t,r.width-sw+6,y+19)}}
+  if(CS.wm){cx.font='bold 64px '+FONT;cx.fillStyle='#ffffff0d';cx.textAlign='center';cx.fillText(state.sym+', '+state.tf,(r.width-sw)/2,r.height/2);cx.textAlign='left'}
+  cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
   if(has('lsp')&&LSP.res&&data.length&&main)drawLspLabels();
   if(hoverPt&&magnet&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
     cx.setLineDash([2,3]);cx.strokeStyle='#2962ff99';cx.beginPath();cx.moveTo(0,hy);cx.lineTo(hx,hy);cx.stroke();cx.setLineDash([])}}
@@ -761,11 +771,26 @@ function live(){
 const TFL={'1d':'D','3d':'3D','1w':'W','1M':'M'};$('#tfs').innerHTML=TFS.map(t=>`<button data-tf="${t}">${TFL[t]||t}</button>`).join('');
 const markTf=()=>document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===state.tf));
 document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{state.tf=b.dataset.tf;store.set('mc_state',state);markTf();load()});
-$('#sym').value=state.sym;$('#ctype').value=state.ctype;$('#logBtn').classList.toggle('on',state.log);
+$('#sym').value=state.sym;$('#ctype').value=state.ctype;
 $('#sym').onchange=()=>{state.sym=$('#sym').value.toUpperCase().trim();store.set('mc_state',state);load()};
 $('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',state);buildMain();renderOverlays()};
-$('#logBtn').onclick=()=>{state.log=!state.log;store.set('mc_state',state);$('#logBtn').classList.toggle('on',state.log);chart.priceScale('right').applyOptions({mode:state.log?1:0})};
-chart.priceScale('right').applyOptions({mode:state.log?1:0});
+state.pm=state.pm??(state.log?1:0);state.auto=state.auto!==false;
+function applyAxis(){chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
+document.querySelectorAll('#axb [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='auto')state.auto=!state.auto;else{const v=m==='pct'?2:1;state.pm=state.pm===v?0:v}applyAxis()});applyAxis();
+chart.priceScale('right').applyOptions({});chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{$('#rtBtn').style.display=r&&r.to<data.length-3?'block':'none'});
+$('#rtBtn').onclick=()=>chart.timeScale().scrollToRealTime();
+// dezactivează auto când utilizatorul trage de axa de preț (ca în TV)
+$('#price').addEventListener('mousedown',e=>{const r=$('#price').getBoundingClientRect();if(e.clientX>r.right-chart.priceScale('right').width()){state.auto=false;setTimeout(applyAxis,0)}},true);
+$('#price').addEventListener('dblclick',e=>{const r=$('#price').getBoundingClientRect();if(e.clientX>r.right-chart.priceScale('right').width()){state.auto=true;applyAxis()}});
+// setări grafic
+$('#csBtn').onclick=()=>{const m=$('#dsmodal');m.querySelector('.hd').firstChild.textContent='Setări grafic ';
+  const c=(k,l)=>`<div class="ind"><label>${l}</label><input type="color" data-cs="${k}" value="${CS[k]}"></div>`,b=(k,l)=>`<div class="ind"><input type="checkbox" id="cs_${k}" data-cb="${k}" ${CS[k]?'checked':''}><label for="cs_${k}">${l}</label></div>`;
+  m.querySelector('.bd').innerHTML='<h5>Lumânări</h5>'+c('up','Corp creștere')+c('dn','Corp scădere')+b('border','Contur')+b('wick','Fitil')+'<h5>Fundal și grilă</h5>'+c('bg','Fundal')+c('gridc','Culoare grilă')+b('grid','Arată grila')+c('txt','Text axe')+
+   '<h5>Altele</h5>'+b('cd','Numărătoare până la închiderea barei')+b('wm','Filigran simbol')+`<div class="ind"><label>Fus orar</label><select id="cs_tz"><option value="utc" ${CS.tz==='utc'?'selected':''}>UTC</option><option value="local" ${CS.tz==='local'?'selected':''}>Ora locală (${Intl.DateTimeFormat().resolvedOptions().timeZone})</option></select></div>`+
+   '<div style="display:flex;justify-content:space-between;padding:10px"><button id="cs_def">Implicite</button><button id="cs_ok" style="background:#2962ff;color:#fff;padding:7px 18px">OK</button></div>';
+  m.style.display='flex';
+  $('#cs_def').onclick=()=>{localStorage.removeItem('mc_cs');location.reload()};
+  $('#cs_ok').onclick=()=>{m.querySelectorAll('[data-cs]').forEach(x=>CS[x.dataset.cs]=x.value);m.querySelectorAll('[data-cb]').forEach(x=>CS[x.dataset.cb]=x.checked);CS.tz=$('#cs_tz').value;localStorage.mc_cs=JSON.stringify(CS);location.reload()}};
 fetch('https://api.binance.com/api/v3/ticker/price').then(r=>r.json()).then(j=>$('#syms').innerHTML=j.filter(x=>x.symbol.endsWith('USDT')).map(x=>`<option value="${x.symbol}">`).join('')).catch(()=>{});
 let WLS=store.get('mc_wls',null);if(!WLS)WLS=[{n:'CRYPTO',o:true,s:store.get('mc_wl',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT'])}];
 let curSec=0;const WL=[];const syncWL=()=>{WL.length=0;WLS.forEach(x=>x.s.forEach(y=>{if(!WL.includes(y))WL.push(y)}));store.set('mc_wls',WLS)};syncWL();
@@ -819,7 +844,7 @@ $('#ranges').innerHTML=RG.map(r=>`<button data-r="${r[1]}">${r[0]}</button>`).jo
 document.querySelectorAll('#ranges button').forEach(b=>b.onclick=()=>{if(!data.length)return;const r=+b.dataset.r,to=data.at(-1).time;
   if(r<0)return chart.timeScale().fitContent();const from=r===0?Date.UTC(new Date().getUTCFullYear(),0,1)/1000:to-r;
   chart.timeScale().setVisibleRange({from:Math.max(from,data[0].time),to})});
-setInterval(()=>$('#clock').textContent=new Date().toISOString().slice(11,19)+' UTC',1000);
+setInterval(()=>{const d=tzD(Date.now()/1000);$('#clock').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${CS.tz==='utc'?'UTC':'(UTC'+(d.getTimezoneOffset()>0?'-':'+')+Math.abs(d.getTimezoneOffset()/60)+')'}`},1000);
 wl();setInterval(wl,5000);
 // secțiuni pliabile / ascunse
 const UI=store.get('mc_ui',{col:{},hid:{}});const NAMES={lsp:'LongShort PRO',sigs:'Ultimele semnale'};
