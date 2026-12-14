@@ -828,6 +828,7 @@ async function load(){
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
     data=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+    state.auto=true;try{applyAxis()}catch(e){}
     if(RP.on){rpStop();RP.sub=null;RP.full=data;if(RP.pick){buildMain();renderAll()}else{const i=RP.t?data.findIndex(b=>b.time>RP.t):-1;RP.idx=Math.max(20,i<0?data.length:i);rpShow();rpFocus()}$('#status').textContent='';legend(data.length-1);return}
     buildMain();await computeLSP();renderAll();lspPanel();chart.timeScale().setVisibleLogicalRange({from:data.length-150,to:data.length+5});
     $('#status').textContent='';legend(data.length-1);document.title=`${state.sym} ${data.at(-1).close} · MyCharts`;
@@ -855,7 +856,7 @@ document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{state.tf=b.da
 $('#sym').value=state.sym;$('#ctype').value=state.ctype;
 $('#sym').onchange=()=>{state.sym=$('#sym').value.toUpperCase().trim();store.set('mc_state',state);load()};
 $('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',state);buildMain();renderOverlays()};
-state.pm=state.pm??(state.log?1:0);state.auto=state.auto!==false;
+state.pm=state.pm??(state.log?1:0);state.auto=true;
 function applyAxis(){chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
 document.querySelectorAll('#axb [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='auto')state.auto=!state.auto;else{const v=m==='pct'?2:1;state.pm=state.pm===v?0:v}applyAxis()});applyAxis();
 chart.priceScale('right').applyOptions({});chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{$('#rtBtn').style.display=r&&r.to<data.length-3?'block':'none'});
