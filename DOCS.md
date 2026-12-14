@@ -165,6 +165,14 @@ Funcțiile cheie:
   - fereastra de date, panoul de alerte;
   - meniurile de click-dreapta: grafic, scară, panou;
   - captura PNG, șabloanele de indicatori, căutarea de simbol.
+- **Ecran complet, ca în TradingView:**
+  - se pornește cu butonul sau cu Shift+F;
+  - Esc iese;
+  - iconița și titlul butonului se schimbă cât timp e activ;
+  - dacă browserul refuză, apare mesajul „Ecran complet indisponibil”; înainte eșua în tăcere.
+  
+  Ecranul complet real nu poate fi pornit prin automatizare, pentru că browserul cere un click real. Am verificat doar așezarea la 1920×1080 și comutarea iconiței.
+- **`tsW()`:** lățimea zonei de bare, calculată din element. `chart.timeScale().width()` dă 0 când axa timpului a graficului principal e ascunsă, ceea ce muta butonul „+” de lângă scara de preț și strica umbrirea din Replay și cursorul pe liniile de alertă.
 - **Ichimoku lent:** `mid()` calcula minimul pe toată lista pentru fiecare bară (12 s la 3000 de bare). Cu actualizările live, asta bloca pagina. Acum durează câteva ms.
 - **Sincronizarea panourilor:** există un singur abonament pe graficul principal, iar zona se setează doar dacă diferă (`setR`). Panourile reconstruite nu mai suprascriu zona aleasă: butoanele 1M/3M/6M arată perioada întreagă.
 - **Încărcări suprapuse:** `LOADTOK` ignoră o încărcare veche când utilizatorul schimbă repede intervalul. WebSocket-ul vechi e închis, iar mesajele pentru alt simbol sau interval sunt ignorate. Graficul apare înainte de istoricul LongShort PRO, care vine după.
