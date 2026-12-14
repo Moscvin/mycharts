@@ -139,6 +139,32 @@ Funcțiile cheie:
   - Axa timpului e jos, sub ultimul panou (`paneAxis`); graficul principal nu mai are axă proprie când există panouri.
   - Pe ecran mic, panourile se micșorează proporțional (`flex:0 1 auto`, minim 40 px; graficul principal are minim 120 px), în loc să iasă din fereastră.
   - Cursorul arată linia verticală prin toate panourile și data pe axa de jos (`xFrom`, `setCrosshairPosition`). Linia orizontală apare doar în panoul de sub mouse. Toate legendele se actualizează și când mouse-ul e pe un panou.
+- **Graficul principal** are cel puțin 45% din înălțime (`min-height:max(120px,45%)`); panourile se împart restul.
+- **Ecran îngust (sub 900 px):** bara din dreapta rămâne vizibilă, iar panoul ei (watchlist, alerte, fereastră de date, arbore) se deschide peste grafic. Înainte, ambele erau ascunse complet.
+- **Arborele de obiecte** arată numele uneltelor (`dname`), nu codurile interne („info”, „hray” …).
+- **Meniul scării de preț** (click-dreapta pe scară), ca în TradingView: resetare scară, scalare automată, inversare (Alt+I), mod normal/procentual/logaritmic, alertă și linie orizontală la preț.
+- **Scurtături Alt, ca în TradingView:**
+  - R — resetează vizualizarea;
+  - A — alertă;
+  - H — linie orizontală;
+  - T — linie de trend;
+  - J — rază orizontală;
+  - V — linie verticală;
+  - C — cruce;
+  - F — Fibonacci;
+  - L — scară logaritmică;
+  - P — scară procentuală;
+  - I — inversează scara;
+  - G — mergi la dată;
+  - W — adaugă simbolul în watchlist.
+  
+  Fără Alt: `/` deschide indicatorii, iar orice literă pornește căutarea de simbol.
+- **Verificat pe 14.12.2026, fără erori:**
+  - toate cele 85 de unelte de desen (creare și dialogul de setări);
+  - arborele de obiecte: ascundere, ștergere;
+  - fereastra de date, panoul de alerte;
+  - meniurile de click-dreapta: grafic, scară, panou;
+  - captura PNG, șabloanele de indicatori, căutarea de simbol.
 - **Ichimoku lent:** `mid()` calcula minimul pe toată lista pentru fiecare bară (12 s la 3000 de bare). Cu actualizările live, asta bloca pagina. Acum durează câteva ms.
 - **Sincronizarea panourilor:** există un singur abonament pe graficul principal, iar zona se setează doar dacă diferă (`setR`). Panourile reconstruite nu mai suprascriu zona aleasă: butoanele 1M/3M/6M arată perioada întreagă.
 - **Încărcări suprapuse:** `LOADTOK` ignoră o încărcare veche când utilizatorul schimbă repede intervalul. WebSocket-ul vechi e închis, iar mesajele pentru alt simbol sau interval sunt ignorate. Graficul apare înainte de istoricul LongShort PRO, care vine după.
