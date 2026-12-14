@@ -100,11 +100,15 @@ Funcțiile cheie:
 
 - **Graficul gol:** apărea când `auto:false` rămânea de la simbolul anterior. E reparat în `load()` prin `state.auto=true` și `sanitizeState()`. În plus, `HEAL` reconstruiește graficul dacă scara de preț dispare.
 - **Valori ușor diferite față de TradingView:** RSI și LSP diferă puțin când TradingView folosește altă bursă (de ex. Bybit) decât graficul nostru.
+- **Indicatori live:** `liveInd()` actualizează la fiecare tick (cel mult de 2 ori pe secundă) doar ultimul punct al fiecărui indicator. Reconstruirea completă (`renderAll`) are loc tot la închiderea barei.
+- **Schimbarea din watchlist:** e calculată față de deschiderea zilei la 00:00 UTC (`dayChg`, `DOPEN`), ca în TradingView, nu pe 24 h glisante. Zecimalele țin cont de pasul de preț al simbolului (`tdp`).
+- **Erori:** catch-urile nu mai sunt goale. `warn(tip, e)` scrie în consolă cu prefixul `[MyCharts]`, cel mult o dată la 10 s pentru fiecare tip. Dacă `localStorage` e plin, apare un mesaj pe ecran.
+- **Ecrane HiDPI:** canvas-ul `#draw` are `width/height:100%`. Fără ele, la scalare 150% desenele apăreau mărite și deplasate.
 - **Testare automată:** tragerea simulată în browserul de test nu mișcă graficul orizontal. E o limită a uneltei de test, nu un bug.
 
 ## 6. Ce urmează (idei)
 
-- **Comparația watchlist-ului cu TradingView:** cerută, încă nefăcută.
+- **Watchlist ca în TradingView:** unele simboluri din secțiunea „TRADINGVIEW” sunt pe Binance, iar în TradingView sunt pe Bybit (HYPE, AAVE, LDO, NEAR, SOL), așa că valorile diferă puțin. Ar trebui mutate pe bursa din TradingView.
 - **Alerte cu pagina închisă:** ar cere un server sau un Cloudflare Worker. Fișierul `wrangler.toml` există deja în repo.
 - **MEXC / KuCoin:** prin proxy.
 - **Căutare după numele monedei** („bitcoin”).
