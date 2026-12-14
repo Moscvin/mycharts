@@ -135,6 +135,10 @@ Funcțiile cheie:
   - Net Volume din TradingView se calculează din bare de interval mai mic, deci nu e comparabil.
   - Norul Ichimoku și Alligator nu se desenează în viitor, după ultima bară (TradingView le prelungește 25, respectiv 8 bare).
   - OBV, PVT, Volume Osc., EFI, Std Dev, Williams %R, Fractals și MA Channel nu au fost comparați: widget-ul TradingView nu i-a găsit.
+- **Axa timpului și panourile, ca în TradingView:**
+  - Axa timpului e jos, sub ultimul panou (`paneAxis`); graficul principal nu mai are axă proprie când există panouri.
+  - Pe ecran mic, panourile se micșorează proporțional (`flex:0 1 auto`, minim 40 px; graficul principal are minim 120 px), în loc să iasă din fereastră.
+  - Cursorul arată linia verticală prin toate panourile și data pe axa de jos (`xFrom`, `setCrosshairPosition`). Linia orizontală apare doar în panoul de sub mouse. Toate legendele se actualizează și când mouse-ul e pe un panou.
 - **Ichimoku lent:** `mid()` calcula minimul pe toată lista pentru fiecare bară (12 s la 3000 de bare). Cu actualizările live, asta bloca pagina. Acum durează câteva ms.
 - **Sincronizarea panourilor:** există un singur abonament pe graficul principal, iar zona se setează doar dacă diferă (`setR`). Panourile reconstruite nu mai suprascriu zona aleasă: butoanele 1M/3M/6M arată perioada întreagă.
 - **Încărcări suprapuse:** `LOADTOK` ignoră o încărcare veche când utilizatorul schimbă repede intervalul. WebSocket-ul vechi e închis, iar mesajele pentru alt simbol sau interval sunt ignorate. Graficul apare înainte de istoricul LongShort PRO, care vine după.

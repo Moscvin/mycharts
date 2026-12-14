@@ -36,9 +36,10 @@
   #dprops input[type=color]{width:28px;height:26px;padding:0;border:0;background:none}
   .ci{width:18px;height:18px;border-radius:50%;flex-shrink:0;object-fit:cover;background:#2a2e39}
   #center{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
-  #charts{flex:1;display:flex;flex-direction:column;min-height:0}
-  #price{flex:1;min-height:200px;position:relative}
-  .pane{height:150px;border-top:1px solid var(--line);position:relative}
+  #charts{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  /* ca în TradingView: pe ecran mic panourile se micșorează proporțional, nu ies din fereastră */
+  #price{flex:1 1 0;min-height:120px;position:relative}
+  .pane{height:150px;flex:0 1 auto;min-height:40px;border-top:1px solid var(--line);position:relative}
   .lbl{position:absolute;left:10px;top:6px;z-index:5;color:var(--txt);font-size:13px;pointer-events:none;display:flex;gap:6px;align-items:center}
   .lbl .n{color:var(--txt)}.lbl .pp{color:var(--mut)}
   .lsptbl{position:absolute;right:90px;top:6px;z-index:5;pointer-events:none}.lsptbl table{border-collapse:collapse;font-size:11px;background:#363a4599;border:1px solid #787b86}
@@ -533,7 +534,7 @@ function renderPanes(){
       tb.innerHTML='<table><tr><th>Таймфрейм</th><th>Сигнал</th></tr>'+LSP.res.rows.map(([n,v])=>{const [t,bg]=st(v);return `<tr><td>${n}</td><td style="background:${bg}">${t}</td></tr>`}).join('')+'</table>';el.appendChild(tb)}
     panes[it.id]={chart:c,el,upd,vals,sers,rsiF};
   }
-  syncPanes();
+  syncPanes();paneAxis();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.ib b');if(!b)return;if(b.dataset.cmprm!=null){CMP.splice(+b.dataset.cmprm,1);store.set('mc_cmp',CMP);return renderCmp()}const id=+b.dataset.id,i=ind.list.findIndex(x=>x.id===id),it=ind.list[i];if(!it)return;
   const a=b.dataset.a;if(a==='rm')ind.list.splice(i,1);if(a==='hide')it.hide=!it.hide;if(a==='set')return openIset(it);
@@ -572,6 +573,19 @@ function openIset(it){const o=IND[it.k];const LN=o.calc&&data.length?icalc(it).f
 let syncing=false,syncLock=0,mainSub=false;
 const sameR=(a,b)=>a&&b&&Math.abs(a.from-b.from)<0.01&&Math.abs(a.to-b.to)<0.01;
 const setR=(o,r)=>{try{const ts=o.timeScale();if(!sameR(ts.getVisibleLogicalRange(),r))ts.setVisibleLogicalRange(r)}catch(e){}};
+// axa timpului jos, sub ultimul panou (ca în TradingView), și linia verticală a cursorului prin toate panourile
+let xSrc=null;
+const xAll=()=>[chart,...Object.values(panes).map(p=>p.chart)];
+const xOwn=c=>{xSrc=c;try{c.applyOptions({crosshair:{horzLine:{visible:true,labelVisible:true}}})}catch(e){}};
+function xFrom(src,e){xSrc=src;
+  if(e.time==null||!e.point){xClear(src);return}
+  for(const c of xAll()){if(c===src)continue;const s=c===chart?main:Object.values(panes).find(p=>p.chart===c)?.sers[0];if(!s)continue;
+    try{c.applyOptions({crosshair:{horzLine:{visible:false,labelVisible:false}}});c.setCrosshairPosition(0,e.time,s)}catch(er){}}
+  if(src!==chart)xLeg(e)}
+function xClear(src){for(const c of xAll())if(c!==src)try{c.clearCrosshairPosition()}catch(e){}if(src!==chart)xLeg({})}
+function paneAxis(){const ps=Object.values(panes);
+  chart.applyOptions({timeScale:{visible:!ps.length}});ps.forEach((p,i)=>p.chart.applyOptions({timeScale:{visible:i===ps.length-1}}));
+  ps.forEach(p=>{if(p.xs)return;p.xs=1;p.chart.subscribeCrosshairMove(e=>{if(e.sourceEvent)xFrom(p.chart,e)});p.el.addEventListener('mouseleave',()=>xClear(p.chart));p.el.addEventListener('mouseenter',()=>xOwn(p.chart))})}
 function syncPanes(){
   const others=()=>Object.values(panes).map(p=>p.chart);
   if(!mainSub){mainSub=true;chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(syncing||!r)return;syncing=true;others().forEach(o=>setR(o,r));syncing=false})}
@@ -987,7 +1001,8 @@ function legend(i){window.dwin&&dwin(i);symIcon();const d=data[i];if(!d)return;c
   const base=baseOf(state.sym),q=quoteOf(state.sym);
   $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · ${exOf(state.sym)}</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open,PXD??undefined)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high,PXD??undefined)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low,PXD??undefined)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close,PXD??undefined)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch),PXD??undefined)} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
-chart.subscribeCrosshairMove(e=>{XH=!!e.point&&e.logical!=null;const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
+const xLeg=e=>{XH=!!e.point&&e.logical!=null;const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)};
+chart.subscribeCrosshairMove(e=>{if(e.sourceEvent||!xSrc||xSrc===chart)xLeg(e);if(e.sourceEvent)xFrom(chart,e)});priceEl.addEventListener('mouseleave',()=>xClear(chart));priceEl.addEventListener('mouseenter',()=>xOwn(chart));
 
 // ---------- data (Binance public, fără cheie, fără limite de cont) ----------
 let LOADTOK=0; // doar ultima încărcare contează (clickuri rapide pe intervale nu mai amestecă datele)
