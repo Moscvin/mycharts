@@ -108,7 +108,7 @@ Funcțiile cheie:
 
 ## 6. Ce urmează (idei)
 
-- **Watchlist ca în TradingView:** unele simboluri din secțiunea „TRADINGVIEW” sunt pe Binance, iar în TradingView sunt pe Bybit (HYPE, AAVE, LDO, NEAR, SOL), așa că valorile diferă puțin. Ar trebui mutate pe bursa din TradingView.
+- **Watchlist ca în TradingView:** secțiunile „TRADINGVIEW” folosesc aceleași burse ca lista de pe TradingView (Bybit pentru CL, SOL, LINK, HYPE, AAVE, LDO, UNI, PONS, NEAR, NVDA, INTC, AMDSTOCK, SNDK). Mutarea s-a făcut o singură dată, prin migrarea `mc_tv_imp3`. Rămân fără echivalent: dominanțele, TOTAL2, SILVER, HG1!, XAUUSD (OANDA), BTCUSD (Bitstamp) și MNTUSD.
 - **Alerte cu pagina închisă:** ar cere un server sau un Cloudflare Worker. Fișierul `wrangler.toml` există deja în repo.
 - **MEXC / KuCoin:** prin proxy.
 - **Căutare după numele monedei** („bitcoin”).
