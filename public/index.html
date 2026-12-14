@@ -224,7 +224,10 @@ async function mcKl(u){const [sym,qs]=u.slice(5).split('?'),P=new URLSearchParam
 const EXLIST=Object.keys(EXS);let EXLOADED=0;
 function loadExchanges(){if(EXLOADED)return;EXLOADED=1;EXLIST.forEach(k=>EXS[k].list().then(L=>{const have=new Set(ALLSYM.map(x=>x.s));ALLSYM=ALLSYM.concat(L.filter(x=>!have.has(x.s)));if($('#smodal')?.style.display==='flex')sfill()}).catch(e=>console.warn('listă '+k,e)))}
 const $ = s => document.querySelector(s);
-const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
+const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
+  if(Date.now()-(store._w||0)>30000&&document.body){store._w=Date.now();const t=document.createElement('div');t.className='toast';t.style.borderColor='#f23645';
+    t.innerHTML='<b>⚠ Nu s-a putut salva</b><br>';t.append(e&&e.name==='QuotaExceededError'?'Memoria browserului e plină. Șterge desene, layout-uri sau șabloane vechi.':'Browserul a refuzat salvarea ('+(e&&e.name||'eroare')+').');
+    document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}return false}} };
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
 const FONT='-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
 const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:true,gridc:'#1c1c1c',txt:'#b2b5be',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));
