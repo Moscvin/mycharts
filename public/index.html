@@ -240,7 +240,7 @@ const IND={
       if(dir>=0&&d.low<pv*(1-p[0]/100)){dir=-1;pv=d.low;piv.push([i,pv])}else if(dir<=0&&d.high>pv*(1+p[0]/100)){dir=1;pv=d.high;piv.push([i,pv])}});
     for(let k=1;k<piv.length;k++){const [i0,v0]=piv[k-1],[i1,v1]=piv[k];for(let i=i0;i<=i1;i++)o[i]=v0+(v1-v0)*(i-i0)/((i1-i0)||1)}return [L1(o)]}},
  vol:{name:'Volum',cat:'Volum',p:[],pn:[],cs:['#089981','#f23645'],special:'vol'},
- rsi:{name:'Relative Strength Index (RSI)',cat:'Oscilatoare',pane:1,p:[14],pn:['Lungime'],cs:['#7e57c2'],lv:[70,50,30],range:[0,100],calc:p=>[L1(rsi(C(),p[0]))]},
+ rsi:{name:'Relative Strength Index (RSI)',cat:'Oscilatoare',pane:1,p:[14,14],pn:['Lungime','Lungime MA (RSI-based MA)'],cs:['#7e57c2','#fdd835'],lv:[70,50,30],range:[0,100],calc:p=>{const r=rsi(C(),p[0]);return [L1(r),L1(smaN(r,p[1]||14),null,1)]}},
  stochrsi:{name:'Stochastic RSI',cat:'Oscilatoare',pane:1,p:[3,3,14,14],pn:['K','D','RSI','Stoch'],cs:['#2962ff','#ff6d00'],lv:[80,20],range:[0,100],calc:p=>{const r=rsi(C(),p[2]);const {o,v}=nz(r);const h=highest(v,p[3]),l=lowest(v,p[3]);const st=v.map((x,i)=>h[i]==null?null:h[i]===l[i]?0:100*(x-l[i])/(h[i]-l[i]));const k=smaN(st,p[0]),d=smaN(k,p[1]);const pad=a=>r.map((_,i)=>i<o?null:a[i-o]);return [L1(pad(k)),L1(pad(d))]}},
  macd:{name:'MACD',cat:'Oscilatoare',pane:1,p:[12,26,9],pn:['Rapidă','Lentă','Semnal'],cs:['#2962ff','#ff6d00'],lv:[0],calc:p=>{const m=sub(ema(C(),p[0]),ema(C(),p[1])),sg=emaN(m,p[2]);
     return [{type:'hist',d:m.map((v,i)=>v==null||sg[i]==null?{time:data[i].time}:{time:data[i].time,value:v-sg[i],color:v-sg[i]>=0?(i&&v-sg[i]>=(m[i-1]-sg[i-1])?'#26a69a':'#b2dfdb'):(i&&v-sg[i]<=(m[i-1]-sg[i-1])?'#ff5252':'#ffcdd2')})},L1(m),L1(sg)]}},
@@ -248,6 +248,27 @@ const IND={
  cci:{name:'Commodity Channel Index (CCI)',cat:'Oscilatoare',pane:1,p:[20],pn:['Lungime'],cs:['#2962ff'],lv:[100,0,-100],calc:p=>{const tp=HLC3(),m=sma(tp,p[0]);return [L1(tp.map((v,i)=>{if(m[i]==null)return null;const md=tp.slice(i-p[0]+1,i+1).reduce((s,x)=>s+Math.abs(x-m[i]),0)/p[0];return md?(v-m[i])/(0.015*md):0}))]}},
  willr:{name:'Williams %R',cat:'Oscilatoare',pane:1,p:[14],pn:['Lungime'],cs:['#7e57c2'],lv:[-20,-50,-80],range:[-100,0],calc:p=>{const h=highest(H_(),p[0]),l=lowest(L_(),p[0]);return [L1(data.map((d,i)=>h[i]==null||h[i]===l[i]?null:-100*(h[i]-d.close)/(h[i]-l[i])))]}},
  ao:{name:'Awesome Oscillator',cat:'Oscilatoare',pane:1,p:[5,34],pn:['Rapidă','Lentă'],cs:['#089981'],calc:p=>{const a=sub(sma(HL2(),p[0]),sma(HL2(),p[1]));return [{type:'hist',d:a.map((v,i)=>v==null?{time:data[i].time}:{time:data[i].time,value:v,color:i&&v>=a[i-1]?'#089981':'#f23645'})}]}},
+ alma:{name:'Arnaud Legoux MA (ALMA)',cat:'Medii mobile',p:[9,0.85,6],pn:['Lungime','Offset','Sigma'],cs:['#2962ff'],calc:p=>{const [n,of,sg]=p,m=of*(n-1),sd=n/sg,w=[...Array(n)].map((_,j)=>Math.exp(-((j-m)**2)/(2*sd*sd))),ws=w.reduce((a,b)=>a+b,0),c=C();return [L1(c.map((_,i)=>{if(i<n-1)return null;let s=0;for(let j=0;j<n;j++)s+=w[j]*c[i-n+1+j];return s/ws}))]}},
+ mcg:{name:'McGinley Dynamic',cat:'Medii mobile',p:[14],pn:['Lungime'],cs:['#2962ff'],calc:p=>{let md=null;return [L1(C().map(c=>{md=md==null?c:md+(c-md)/(p[0]*Math.pow(c/md,4));return md}))]}},
+ gmma:{name:'Guppy Multiple Moving Average',cat:'Medii mobile',p:[],pn:[],cs:['#00bcd4','#00acc1','#0097a7','#00838f','#006064','#004d40','#ef5350','#e53935','#d32f2f','#c62828','#b71c1c','#880e4f'],calc:()=>[3,5,8,10,12,15,30,35,40,45,50,60].map(n=>L1(ema(C(),n),null,1))},
+ mac:{name:'Moving Average Channel',cat:'Medii mobile',p:[20,20],pn:['Lungime sus','Lungime jos'],cs:['#2962ff','#f23645'],calc:p=>[L1(sma(H_(),p[0])),L1(sma(L_(),p[1]))]},
+ alli:{name:'Williams Alligator',cat:'Trend',p:[13,8,5],pn:['Fălci','Dinți','Buze'],cs:['#2962ff','#e91e63','#66bb6a'],calc:p=>{const sh=(a,k)=>a.map((_,i)=>i>=k?a[i-k]:null);return [L1(sh(rma(HL2(),p[0]),8)),L1(sh(rma(HL2(),p[1]),5)),L1(sh(rma(HL2(),p[2]),3))]}},
+ fract:{name:'Williams Fractals',cat:'Trend',p:[2],pn:['Perioade'],cs:['#f23645','#089981'],dots:true,calc:p=>{const n=p[0],h=H_(),l=L_();const up=h.map((v,i)=>{if(i<n||i>=h.length-n)return null;for(let j=1;j<=n;j++)if(h[i-j]>=v||h[i+j]>=v)return null;return v}),dn=l.map((v,i)=>{if(i<n||i>=l.length-n)return null;for(let j=1;j<=n;j++)if(l[i-j]<=v||l[i+j]<=v)return null;return v});return [L1(up),L1(dn)]}},
+ cks:{name:'Chande Kroll Stop',cat:'Trend',p:[10,1,9],pn:['P','X','Q'],cs:['#f23645','#089981'],calc:p=>{const a=rma(tr(data),p[0]),hs=highest(H_(),p[0]).map((v,i)=>v==null||a[i]==null?null:v-p[1]*a[i]),ls=lowest(L_(),p[0]).map((v,i)=>v==null||a[i]==null?null:v+p[1]*a[i]);return [L1(lift(hs,v=>highest(v,p[2]))),L1(lift(ls,v=>lowest(v,p[2])))]}},
+ tsix:{name:'Trend Strength Index',cat:'Trend',pane:1,p:[14],pn:['Lungime'],cs:['#2962ff'],lv:[0],range:[-1,1],calc:p=>{const n=p[0],c=C();return [L1(c.map((_,i)=>{if(i<n-1)return null;let sx=0,sy=0,sxy=0,sxx=0,syy=0;for(let j=0;j<n;j++){const y=c[i-n+1+j];sx+=j;sy+=y;sxy+=j*y;sxx+=j*j;syy+=y*y}const d=Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy));return d?(n*sxy-sx*sy)/d:0}))]}},
+ kst:{name:'Know Sure Thing (KST)',cat:'Oscilatoare',pane:1,p:[9],pn:['Semnal'],cs:['#089981','#f23645'],lv:[0],calc:p=>{const c=C(),roc=n=>c.map((v,i)=>i<n?null:(v/c[i-n]-1)*100);const k=[[10,10,1],[15,10,2],[20,10,3],[30,15,4]].map(([r,s,w])=>smaN(roc(r),s).map(v=>v==null?null:v*w));const t=k[0].map((_,i)=>k.some(a=>a[i]==null)?null:k[0][i]+k[1][i]+k[2][i]+k[3][i]);return [L1(t),L1(smaN(t,p[0]))]}},
+ efi:{name:'Elder Force Index',cat:'Volum',pane:1,p:[13],pn:['Lungime'],cs:['#f23645'],lv:[0],calc:p=>[L1(emaN(data.map((d,i)=>i?(d.close-data[i-1].close)*d.volume:null),p[0]))]},
+ chosc:{name:'Chaikin Oscillator',cat:'Volum',pane:1,p:[3,10],pn:['Rapidă','Lentă'],cs:['#ec407a'],lv:[0],calc:p=>{let a=0;const ad=data.map(d=>a+=d.high===d.low?0:((d.close-d.low)-(d.high-d.close))/(d.high-d.low)*d.volume);return [L1(sub(ema(ad,p[0]),ema(ad,p[1])))]}},
+ kvo:{name:'Klinger Oscillator',cat:'Volum',pane:1,p:[34,55,13],pn:['Rapidă','Lentă','Semnal'],cs:['#2962ff','#089981'],lv:[0],calc:p=>{const h=HLC3(),sv=data.map((d,i)=>i&&h[i]-h[i-1]<0?-d.volume:d.volume),k=sub(ema(sv,p[0]),ema(sv,p[1]));return [L1(k),L1(emaN(k,p[2]))]}},
+ netv:{name:'Net Volume',cat:'Volum',pane:1,p:[],pn:[],cs:['#2962ff'],lv:[0],calc:()=>[L1(data.map((d,i)=>i?(d.close>data[i-1].close?d.volume:d.close<data[i-1].close?-d.volume:0):0))]},
+ mass:{name:'Mass Index',cat:'Volatilitate',pane:1,p:[10],pn:['Lungime'],cs:['#2962ff'],calc:p=>{const sp=data.map(d=>d.high-d.low),e1=ema(sp,9),e2=emaN(e1,9),r=e1.map((v,i)=>v==null||e2[i]==null?null:v/e2[i]);return [L1(r.map((_,i)=>{if(i<p[0]-1)return null;let s=0;for(let j=0;j<p[0];j++){if(r[i-j]==null)return null;s+=r[i-j]}return s}))]}},
+ rvol:{name:'Relative Volatility Index',cat:'Volatilitate',pane:1,p:[10,14],pn:['Lungime deviație','Lungime'],cs:['#7e57c2'],lv:[80,50,20],range:[0,100],calc:p=>{const c=C(),sd=stdev(c,p[0]),u=emaN(sd.map((v,i)=>v==null?null:c[i]>c[i-1]?v:0),p[1]),d=emaN(sd.map((v,i)=>v==null?null:c[i]<=c[i-1]?v:0),p[1]);return [L1(u.map((v,i)=>v==null||d[i]==null||v+d[i]===0?null:100*v/(v+d[i])))]}},
+ sd:{name:'Standard Deviation',cat:'Volatilitate',pane:1,p:[20],pn:['Lungime'],cs:['#2962ff'],calc:p=>[L1(stdev(C(),p[0]))]},
+ rvgi:{name:'Relative Vigor Index',cat:'Oscilatoare',pane:1,p:[10],pn:['Lungime'],cs:['#089981','#f23645'],lv:[0],calc:p=>{const sw=a=>a.map((_,i)=>i<3||a[i-3]==null?null:(a[i-3]+2*a[i-2]+2*a[i-1]+a[i])/6);const n=sw(data.map(d=>d.close-d.open)),dd=sw(data.map(d=>d.high-d.low));const sm=a=>a.map((_,i)=>{if(i<p[0]-1)return null;let s=0;for(let j=0;j<p[0];j++){if(a[i-j]==null)return null;s+=a[i-j]}return s});const N=sm(n),D=sm(dd),r=N.map((v,i)=>v==null||!D[i]?null:v/D[i]);return [L1(r),L1(sw(r))]}},
+ smie:{name:'SMI Ergodic Indicator/Oscillator',cat:'Oscilatoare',pane:1,p:[5,20,5],pn:['Scurtă','Lungă','Semnal'],cs:['#2962ff','#ff6d00'],lv:[0],calc:p=>{const c=C(),pc=c.map((v,i)=>i?v-c[i-1]:0),a=emaN(emaN(pc,p[1]),p[0]),b=emaN(emaN(pc.map(Math.abs),p[1]),p[0]),e=a.map((v,i)=>v==null||!b[i]?null:v/b[i]),sg=emaN(e,p[2]);return [L1(e),L1(sg),{type:'hist',d:e.map((v,i)=>v==null||sg[i]==null?{time:data[i].time}:{time:data[i].time,value:v-sg[i],color:v-sg[i]>=0?'#08998188':'#f2364588'})}]}},
+ bop:{name:'Balance of Power',cat:'Oscilatoare',pane:1,p:[],pn:[],cs:['#f23645'],lv:[0],calc:()=>[L1(data.map(d=>d.high===d.low?0:(d.close-d.open)/(d.high-d.low)))]},
+ crsi:{name:'Connors RSI',cat:'Oscilatoare',pane:1,p:[3,2,100],pn:['Lungime RSI','Lungime UpDown','Lungime ROC'],cs:['#2962ff'],lv:[70,50,30],range:[0,100],calc:p=>{const c=C();let st=0;const sk=c.map((v,i)=>st=!i?0:v>c[i-1]?(st>0?st+1:1):v<c[i-1]?(st<0?st-1:-1):0);const r1=rsi(c,p[0]),r2=rsi(sk,p[1]),roc=c.map((v,i)=>i?(v/c[i-1]-1)*100:0),pr=roc.map((v,i)=>{if(i<p[2])return null;let k=0;for(let j=1;j<=p[2];j++)if(roc[i-j]<v)k++;return k/p[2]*100});return [L1(r1.map((v,i)=>v==null||r2[i]==null||pr[i]==null?null:(v+r2[i]+pr[i])/3))]}},
+ rci:{name:'Rank Correlation Index (RCI)',cat:'Oscilatoare',pane:1,p:[9],pn:['Lungime'],cs:['#2962ff'],lv:[80,0,-80],range:[-100,100],calc:p=>{const n=p[0],c=C();return [L1(c.map((_,i)=>{if(i<n-1)return null;const w=c.slice(i-n+1,i+1);let d=0;for(let j=0;j<n;j++){const tr_=n-j,v=w[j];let r=1,eq=0;for(const x of w){if(x>v)r++;else if(x===v)eq++}const pr_=r+(eq-1)/2;d+=(tr_-pr_)**2}return (1-6*d/(n*(n*n-1)))*100}))]}},
  mom:{name:'Momentum',cat:'Oscilatoare',pane:1,p:[10],pn:['Lungime'],cs:['#2962ff'],lv:[0],calc:p=>[L1(C().map((v,i,a)=>i<p[0]?null:v-a[i-p[0]]))]},
  roc:{name:'Rate of Change (ROC)',cat:'Oscilatoare',pane:1,p:[9],pn:['Lungime'],cs:['#2962ff'],lv:[0],calc:p=>[L1(C().map((v,i,a)=>i<p[0]?null:100*(v-a[i-p[0]])/a[i-p[0]]))]},
  trix:{name:'TRIX',cat:'Oscilatoare',pane:1,p:[18],pn:['Lungime'],cs:['#f23645'],lv:[0],calc:p=>{const l=C().map(Math.log),e=emaN(emaN(ema(l,p[0]),p[0]),p[0]);return [L1(e.map((v,i)=>v==null||e[i-1]==null?null:10000*(v-e[i-1])))]}},
@@ -371,6 +392,7 @@ if(!ind){const old=store.get('mc_ind',{on:{ema:true,ema2:true,vol:true,rsi:true,
 const saveI=()=>store.set('mc_ind2',ind);const has=k=>ind.list.some(x=>x.k===k&&!x.hide);
 const icol=(it,j)=>it.cs?.[j]||IND[it.k].cs?.[j]||['#2962ff','#ff6d00','#089981','#f23645','#7e57c2'][j%5];
 
+let PXD=null;function pxDec(){const a=data.slice(-300);for(let k=0;k<=8;k++){const m=10**k;if(a.every(d=>[d.open,d.high,d.low,d.close].every(v=>Math.abs(v*m-Math.round(v*m))<1e-6)))return k}return null}
 function prec(v){v=Math.abs(v||0);return v>=1000?2:v>=10?3:v>=1?4:v>=0.01?5:8}
 function pfmt(v){const p=prec(v);return {type:'price',precision:p,minMove:1/10**p}}
 const fmt=(v,p)=>v==null||isNaN(v)?'—':(+v).toLocaleString('en-US',{minimumFractionDigits:p??prec(v),maximumFractionDigits:p??prec(v)});
@@ -381,6 +403,7 @@ function buildMain(){
   const t=state.ctype, o={upColor:CS.up,downColor:CS.dn,borderVisible:CS.border,borderUpColor:CS.up,borderDownColor:CS.dn,wickVisible:CS.wick,wickUpColor:CS.up,wickDownColor:CS.dn};
   main = t==='line'?chart.addLineSeries({color:'#2962ff',lineWidth:2}) : t==='area'?chart.addAreaSeries({lineColor:'#3b82f6',topColor:'#3b82f655',bottomColor:'#3b82f600'})
        : t==='bar'?chart.addBarSeries({upColor:CS.up,downColor:CS.dn}) : chart.addCandlestickSeries(o);
+  PXD=data.length?pxDec():null;if(PXD!=null)main.applyOptions({priceFormat:{type:'price',precision:PXD,minMove:1/10**PXD}});
   setMainData(); redrawDrawings();
 }
 function setMainData(){
@@ -426,13 +449,12 @@ function renderPanes(){
       if(j===0&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       if(j===0&&o.lv)o.lv.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
     if(k==='rsi'&&vals[0]){c.priceScale('right').applyOptions({scaleMargins:{top:.06,bottom:.06}});const o={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineWidth:1};const ts=vals[0].d.filter(x=>x.value!=null).map(x=>x.time);
-      const band=c.addAreaSeries({...o,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}}),lineColor:'#00000000',topColor:'#7e57c21f',bottomColor:'#7e57c21f'});band.setData(ts.map(t=>({time:t,value:70})));
-      const mask=c.addAreaSeries({...o,lineColor:'#00000000',topColor:CS.bg,bottomColor:CS.bg});mask.setData(ts.map(t=>({time:t,value:30})));
+      const band=c.addBaselineSeries({...o,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}}),baseValue:{type:'price',price:30},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#7e57c21a',topFillColor2:'#7e57c21a',bottomFillColor1:'#00000000',bottomFillColor2:'#00000000'});band.setData(ts.map(t=>({time:t,value:70})));
       const ob=c.addBaselineSeries({...o,baseValue:{type:'price',price:70},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#08998166',topFillColor2:'#08998110',bottomFillColor1:'#00000000',bottomFillColor2:'#00000000'});
       const os=c.addBaselineSeries({...o,baseValue:{type:'price',price:30},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#00000000',topFillColor2:'#00000000',bottomFillColor1:'#f2364510',bottomFillColor2:'#f2364566'});
       const rv=vals[0].d.filter(x=>x.value!=null);ob.setData(rv.map(x=>({time:x.time,value:Math.max(x.value,70)})));os.setData(rv.map(x=>({time:x.time,value:Math.min(x.value,30)})))}
     if(dotsL&&first&&!it.hide){const top=c.addLineSeries({lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,color:'transparent'});if(o.range)top.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});top.setData(vals[0].d);top.setMarkers(dotsL)}
-    const upd=i=>{lbl.innerHTML=`<span class="n">${iname(it)}</span>`+vals.map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.d[i].color?v.d[i].color.slice(0,7):v.c}">${fmt(x,2)}</span>`}).join('')+btns(it.id)};
+    const upd=i=>{lbl.innerHTML=`<span class="n">${iname(it)}</span>`+vals.map(v=>{let j=Math.min(i,v.d.length-1);if(i>=data.length-1)while(j>0&&v.d[j]?.value==null)j--;const x=v.d[j]?.value;return x==null?'':`<span style="color:${v.d[j].color?v.d[j].color.slice(0,7):v.c}">${fmt(x,2)}</span>`}).join('')+btns(it.id)};
     upd(data.length-1);
     if(k==='lsp'&&LSP.res&&LSP.cfg.table!==false&&!it.hide){const tb=document.createElement('div');tb.className='lsptbl';const st=v=>v==null?['ЖДЕМ','#787B8666']:v>=80?['ШОРТ','#FF5252cc']:v<=20?['ЛОНГ','#4CAF50cc']:['ЖДЕМ','#787B8666'];
       tb.innerHTML='<table><tr><th>Таймфрейм</th><th>Сигнал</th></tr>'+LSP.res.rows.map(([n,v])=>{const [t,bg]=st(v);return `<tr><td>${n}</td><td style="background:${bg}">${t}</td></tr>`}).join('')+'</table>';el.appendChild(tb)}
@@ -540,14 +562,16 @@ const NPTS={emoji:1,vprof:2,regr:2,flat:3,disjoint:3,schiff:3,mschiff:3,fibchan:
 const FIBL=[[0,'#787b86'],[0.236,'#f23645'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#089981'],[0.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
 const tname=t=>GROUPS.flat().find(x=>x[0]===t)?.[1]||t;
 function buildTools(){$('#tools').innerHTML=GROUPS.map((g,i)=>`<button class="tb" data-g="${i}" data-tool="${GCUR[i]}" title="${tname(GCUR[i])}"><svg viewBox="0 0 22 22">${ICON[GCUR[i]]}</svg>${g.length>1?'<span class="ar" data-fly="'+i+'">▶</span>':''}</button>`).join('')+'<div class="tsep"></div>'+
- [['ruler','Riglă (măsurare)'],['zoom','Zoom pe zonă'],'|',['magnet','Magnet: oprit / slab / puternic'],['stay','Rămâi în modul de desen'],['lock','Blochează toate desenele'],['eye','Ascunde/arată desenele'],['trash','Șterge desenele']].map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[0]==='magnet'?'<span class="mg"></span>':''}</button>`).join('')+'<div class="fly" id="fly"></div>';
+ [['ruler','Riglă (măsurare)'],['zoom','Zoom pe zonă'],'|',['magnet','Magnet (click: pornit/oprit · click-dreapta: slab/puternic · Ctrl: temporar)'],['stay','Rămâi în modul de desen'],['lock','Blochează toate desenele'],['eye','Ascunde/arată desenele'],['trash','Șterge desenele']].map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[0]==='magnet'?'<span class="mg"></span>':''}</button>`).join('')+'<div class="fly" id="fly"></div>';
  document.querySelectorAll('#tools button').forEach(b=>b.onclick=e=>{if(e.target.dataset.fly!=null){e.stopPropagation();return openFly(+e.target.dataset.fly,b)}setTool(b.dataset.tool)});
  document.querySelectorAll('#tools .tb').forEach(b=>{let tm;b.onmousedown=()=>{tm=setTimeout(()=>openFly(+b.dataset.g,b),400)};b.onmouseup=b.onmouseleave=()=>clearTimeout(tm)});markTools()}
 function openFly(i,b){const f=$('#fly');f.innerHTML=GROUPS[i].map(t=>`<div data-t="${t[0]}" class="${t[0]===tool?'on':''}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[1]}</div>`).join('');
  f.style.top=Math.min(b.getBoundingClientRect().top,innerHeight-GROUPS[i].length*36-20)+'px';f.style.display='block';f.querySelectorAll('div').forEach(d=>d.onclick=e=>{e.stopPropagation();GCUR[i]=d.dataset.t;store.set('mc_gcur2',GCUR);f.style.display='none';buildTools();setTool(d.dataset.t)})}
 document.addEventListener('click',e=>{if(!e.target.closest('#fly')&&!e.target.dataset.fly)$('#fly')&&($('#fly').style.display='none');if(!e.target.closest('#ctx'))$('#ctx').style.display='none'});
 let lastMouse=[0,0],hoverPt=null;window.addEventListener('mousedown',e=>lastMouse=[e.clientX,e.clientY],true);document.addEventListener('click',e=>{if(!e.target.closest('#emo')&&$('#emo')&&Date.now()-(window.emoAt||0)>400)$('#emo').style.display='none'});
-let tmpRuler=null,stay=false,locked=false,drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=+store.get('mc_mag',0)||0,hideDraw=false;
+let tmpRuler=null,stay=false,locked=false,drawings=store.get('mc_draw2',{}),tool='none',sel=null,creating=null,drag=null,magnet=+store.get('mc_mag',0)||0,hideDraw=false,magMode=+store.get('mc_magm',0)||(magnet||1),CTRL=false;
+const MG=()=>CTRL&&tool!=='none'?(magnet?0:magMode):magnet;
+addEventListener('keydown',e=>{if(e.key==='Control')CTRL=true});addEventListener('keyup',e=>{if(e.key==='Control')CTRL=false});addEventListener('blur',()=>CTRL=false);
 const cv=$('#draw'),cx=cv.getContext('2d');
 const list=()=>drawings[state.sym]=drawings[state.sym]||[];
 const UNDO=[],REDO=[];let lastSnap=JSON.stringify(drawings);
@@ -561,7 +585,7 @@ function t2i(t){const n=data.length;if(!n)return 0;if(t>=data[n-1].time)return n
 function i2t(i){const n=data.length;if(i>=n-1)return data[n-1].time+(i-(n-1))*barSec();if(i<=0)return data[0].time+i*barSec();const f=Math.floor(i);return data[f].time+(i-f)*(data[f+1].time-data[f].time)}
 const X=t=>chart.timeScale().logicalToCoordinate(t2i(t)),Y=p=>main.priceToCoordinate(p);
 function toPt(x,y,snap=true){let i=chart.timeScale().coordinateToLogical(x);if(i==null)return null;let p=main.coordinateToPrice(y);
-  const ri=Math.round(i);if(snap&&magnet&&data[ri]){i=ri;const c=data[ri];let best=null;for(const v of [c.open,c.high,c.low,c.close]){const dy=Math.abs(Y(v)-y);if(best==null||dy<best[0])best=[dy,v]}if(magnet===2||best[0]<20)p=best[1]}
+  const ri=Math.round(i);const M=MG();if(snap&&M&&data[ri]){i=ri;const c=data[ri];let best=null;for(const v of [c.open,c.high,c.low,c.close]){const dy=Math.abs(Y(v)-y);if(best==null||dy<best[0])best=[dy,v]}if(M===2||best[0]<20)p=best[1]}
   return {time:i2t(snap?Math.round(i*1)/1:i),price:p}}
 function dseg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
 function extend(x1,y1,x2,y2,both){const W=cv.width,dx=x2-x1,dy=y2-y1;if(!dx&&!dy)return [x1,y1,x2,y2];const k=4*W/Math.max(Math.abs(dx),1);return both?[x1-dx*k,y1-dy*k,x2+dx*k,y2+dy*k]:[x1,y1,x2+dx*k,y2+dy*k]}
@@ -716,16 +740,19 @@ function _render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRa
   if(CS.wm){cx.font='bold 64px '+FONT;cx.fillStyle='#ffffff0d';cx.textAlign='center';cx.fillText(state.sym+', '+state.tf,(r.width-sw)/2,r.height/2);cx.textAlign='left'}
   cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
   if(has('lsp')&&LSP.res&&data.length&&main)drawLspLabels();
-  if(hoverPt&&magnet&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
+  if(hoverPt&&MG()&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
     cx.setLineDash([2,3]);cx.strokeStyle='#2962ff99';cx.beginPath();cx.moveTo(0,hy);cx.lineTo(hx,hy);cx.stroke();cx.setLineDash([])}}
   if(!hideDraw&&data.length&&main){list().forEach(d=>{try{if(!d.hid&&(!d.vis||d.vis.includes(TFG(state.tf))))drawOne(d,d===sel)}catch(e){console.error('draw',d.t,e)}});if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore()}
 function render(){try{_render()}catch(e){console.error('render',e)}requestAnimationFrame(render)}
 requestAnimationFrame(render);
+document.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-tool="magnet"]');if(!b)return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
+  const pick=m=>{magMode=m;magnet=m;store.set('mc_magm',m);store.set('mc_mag',m);markTools()};
+  setTimeout(()=>ctxMenu({clientX:r.right+4,clientY:r.top},[{l:(magMode===1?'✓ ':'   ')+'Magnet slab',k:'',f:()=>pick(1)},{l:(magMode===2?'✓ ':'   ')+'Magnet puternic',k:'',f:()=>pick(2)},'-',{l:magnet?'Oprește magnetul':'Pornește magnetul',k:'',f:()=>setTool('magnet')}]),0)},true);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-function setTool(t){if(t==='magnet'){magnet=(magnet+1)%3;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
+function setTool(t){if(t==='magnet'){magnet=magnet?0:magMode;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
   if(t==='trash'){if(list().length&&confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[state.sym]=[];saveD();sel=null;showProps()}return}
   tool=t;creating=null;sel=null;showProps();markTools();cv.style.pointerEvents=t==='none'?'none':'auto';cv.style.cursor=t==='none'?'':'crosshair'}
-function markTools(){const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=['','S','P'][magnet];document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
+function markTools(){const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=magMode===2?'P':'S',mg.style.opacity=magnet?1:.45;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
 buildTools();
 // hover: activează canvas-ul doar peste un desen
 $('#price').addEventListener('mousedown',e=>{if(e.target===cv||e.button!==0)return;if(tool==='none'&&!e.shiftKey&&!locked&&!hideDraw&&hit(...pos(e))){e.stopPropagation();e.preventDefault();cv.style.pointerEvents='auto';cv.dispatchEvent(new MouseEvent('mousedown',e));return}
@@ -750,7 +777,7 @@ function finish(){const d=creating;creating=null;if((d.t==='long'||d.t==='short'
 const LINET=new Set(['trend','ray','ext','info','angle','arrow']);
 function constrain(p,a,e){if(!e.shiftKey||!a||!LINET.has(creating?.t||drag?.d?.t))return p;const ax=X(a.time),ay=Y(a.price),bx=X(p.time),by=Y(p.price);const ang=Math.round(Math.atan2(by-ay,bx-ax)/(Math.PI/4))*(Math.PI/4),len=Math.hypot(bx-ax,by-ay);
   const q=toPt(ax+len*Math.cos(ang),ay+len*Math.sin(ang),false);return q||p}
-window.addEventListener('mousemove',e=>{const [x,y]=pos(e);hoverPt=(tool!=='none'&&magnet&&x>=0&&y>=0&&x<cv.clientWidth&&y<cv.clientHeight)?toPt(x,y):null;
+window.addEventListener('mousemove',e=>{const [x,y]=pos(e);hoverPt=(tool!=='none'&&MG()&&x>=0&&y>=0&&x<cv.clientWidth&&y<cv.clientHeight)?toPt(x,y):null;
   if(creating){const p=toPt(x,y);if(!p)return;if(creating.t==='brush'||creating.t==='hl'){if(e.buttons)creating.pts.push(p)}else{creating.pts[creating.pts.length-1]=constrain(p,creating.pts[creating.pts.length-2],e);if(e.buttons&&creating.pts.length===2&&Math.hypot(x-creating.dx,y-creating.dy)>6)creating.dragged=true}return}
   if(drag){const d=drag.d;if(typeof drag.h==='string'){const [ti,pi]=VH[+drag.h.slice(1)],p=toPt(x,y);if(p){if(ti!=null)d.pts[ti].time=p.time;if(pi!=null)d.pts[pi].price=p.price}}
     else if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
@@ -813,8 +840,8 @@ chart.subscribeClick(e=>{tmpRuler=null;if(tool==='none'&&sel){sel=null;showProps
 function legend(i){window.dwin&&dwin(i);const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
   const base=baseOf(state.sym),q=quoteOf(state.sym);
   $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · BINANCE</small></div>
-  <div class="o">O<span class="${cl}"> ${fmt(d.open)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch))} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
-chart.subscribeCrosshairMove(e=>{const i=e.logical!=null?Math.max(0,Math.min(data.length-1,Math.round(e.logical))):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
+  <div class="o">O<span class="${cl}"> ${fmt(d.open,PXD??undefined)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high,PXD??undefined)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low,PXD??undefined)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close,PXD??undefined)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch),PXD??undefined)} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
+chart.subscribeCrosshairMove(e=>{const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
 
 // ---------- data (Binance public, fără cheie, fără limite de cont) ----------
 async function load(){
