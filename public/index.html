@@ -57,7 +57,7 @@
   #rbar button{width:34px;height:34px;font-size:17px;border-radius:4px}#rbar button.on{background:#2a2e39;color:#2962ff}
   .alr,.otr,.dwr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2e39}.alr.hit{opacity:.5}.alr b,.otr b{cursor:pointer;font-weight:400;margin-left:8px;color:var(--mut)}.alr b:hover,.otr b:hover{color:#fff}
   .otr{cursor:pointer}.otr.sel{background:#2962ff22}.otr.off{opacity:.45}.alnote{color:var(--mut);font-size:12px;padding:10px 12px}.dwr span:first-child{color:var(--mut)}.dwh{padding:8px 12px 2px;color:#d1d4dc;font-weight:600}
-  header{flex-wrap:nowrap!important;overflow:hidden}header button{white-space:nowrap}#tfs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex-shrink:1;scrollbar-width:none}#tfs button{flex-shrink:0}#indBtn i{margin-right:3px}
+  header{flex-wrap:nowrap!important;overflow:hidden}header button{white-space:nowrap}#tfs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex-shrink:1;scrollbar-width:none}#tfs button{flex-shrink:0}#tfMore{flex-shrink:0;padding:6px 6px;color:#b2b5be;font-size:13px}#indBtn i{margin-right:3px}
   header button{display:inline-flex;align-items:center;gap:5px}@media(max-width:1100px){#indBtn,#hAlert,#hReplay{font-size:0;gap:0}#indBtn i{font-size:14px}}
   #axplus{position:absolute;z-index:9;width:18px;height:18px;border-radius:4px;background:#2a2e39;color:#d1d4dc;display:none;align-items:center;justify-content:center;font-size:15px;cursor:pointer;border:1px solid #434651}#axplus:hover{background:#2962ff;color:#fff}
   #rpshade{position:absolute;top:0;bottom:0;display:none;z-index:8;pointer-events:none;background:#0000006b;border-left:2px solid #2962ff}#rpbar .rpsep{width:1px;height:20px;background:#363a45;margin:0 2px}#rpQty{width:56px;background:#131722;color:#d1d4dc;border:1px solid #363a45;border-radius:4px;padding:3px}#rpBuy{background:#089981!important;color:#fff}#rpSell{background:#f23645!important;color:#fff}#rpPnl{font-size:12px;white-space:nowrap;color:#b2b5be}#rpbar select,#rpJump{font-size:12px}#rpbar{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 90px);width:max-content}#rpmsg{flex-basis:100%;text-align:center}#rpJump{white-space:nowrap}
@@ -124,7 +124,7 @@
   <span id="symw"><span id="symico"></span><input id="sym" list="syms" value="BTCUSDT" title="Simbol (Binance)"></span>
   <datalist id="syms"></datalist>
   <div class="sep"></div>
-  <span class="tf" id="tfs"></span>
+  <span class="tf" id="tfs"></span><button id="tfMore" title="Toate intervalele (o zi, o săptămână, o lună…)">▾</button>
   <div class="sep"></div>
   <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="line">Linie</option><option value="area">Arie</option><option value="bar">Bare</option></select>
   <div class="sep"></div>
@@ -1063,7 +1063,13 @@ function liveInd(){if(!data.length||RP.on)return;const n=data.length,d=data[n-1]
 
 // ---------- UI ----------
 const TFL={'1d':'D','3d':'3D','1w':'W','1M':'M'};$('#tfs').innerHTML=TFS.map(t=>`<button data-tf="${t}">${TFL[t]||t}</button>`).join('');
-const markTf=()=>document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===state.tf));
+const markTf=()=>{document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===state.tf));document.querySelector('#tfs button.on')?.scrollIntoView({inline:'nearest',block:'nearest'})};
+// lista tuturor intervalelor, ca săgeata ▾ din TradingView: pe ecran îngust D/W/M nu încap în bară
+const TFN={'1m':'1 minut','3m':'3 minute','5m':'5 minute','15m':'15 minute','30m':'30 minute','1h':'1 oră','2h':'2 ore','4h':'4 ore','6h':'6 ore','12h':'12 ore','1d':'1 zi','3d':'3 zile','1w':'1 săptămână','1M':'1 lună'};
+$('#tfMore').onclick=ev=>{ev.stopPropagation();const r=$('#tfMore').getBoundingClientRect(),grp=t=>/m$/.test(t)?1:/h$/.test(t)?2:3;let g=0;const it=[];
+  TFS.forEach(t=>{if(grp(t)!==g){if(g)it.push('-');g=grp(t)}it.push({l:(t===state.tf?'✓ ':'    ')+TFN[t],k:TFL[t]||t,f:()=>{state.tf=t;store.set('mc_state',state);markTf();load()}})});
+  ctxMenu({clientX:r.left,clientY:r.bottom+2},it)};
+$('#tfs').addEventListener('wheel',e=>{if(e.deltaY&&$('#tfs').scrollWidth>$('#tfs').clientWidth){$('#tfs').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{state.tf=b.dataset.tf;store.set('mc_state',state);markTf();load()});
 $('#sym').value=state.sym;$('#ctype').value=state.ctype;
 $('#sym').onchange=()=>{state.sym=$('#sym').value.toUpperCase().trim();store.set('mc_state',state);load()};

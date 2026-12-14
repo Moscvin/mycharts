@@ -165,6 +165,7 @@ Funcțiile cheie:
   - fereastra de date, panoul de alerte;
   - meniurile de click-dreapta: grafic, scară, panou;
   - captura PNG, șabloanele de indicatori, căutarea de simbol.
+- **Lista intervalelor (▾ lângă bara de intervale), ca în TradingView:** arată toate intervalele grupate (minute, ore, zile/săptămână/lună), cu bifă la cel activ. Pe ecran îngust, D, 3D, W și M nu încap în bară, iar înainte nu se vedea că există. Intervalul activ e derulat automat în bară, iar rotița mouse-ului derulează bara orizontal.
 - **Ecran complet, ca în TradingView:**
   - se pornește cu butonul sau cu Shift+F;
   - Esc iese;
