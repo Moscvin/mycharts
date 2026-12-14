@@ -14,7 +14,7 @@
   input,select,button{background:transparent;color:var(--txt);border:0;border-radius:4px;padding:6px 8px;font:inherit;outline:none}
   select option{background:#1e222d}
   button{cursor:pointer}button:hover,select:hover{background:var(--hov)}button.on{background:var(--hov);color:#fff}
-  #sym{background:#2a2e39;border-radius:18px;padding:7px 14px;font-weight:600;width:130px;text-transform:uppercase}
+  #sym{background:#2a2e39;border-radius:18px;padding:7px 14px 7px 36px;font-weight:600;width:150px;text-transform:uppercase}#symw{position:relative;display:inline-flex;align-items:center}#symico{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#d1d4dc}#symico .ci{border-radius:50%;background:#363a45}
   #sym:focus{background:#363a45}
   .tf button{padding:6px 7px;font-size:14px}
   #main{flex:1;display:flex;min-height:0;gap:4px;background:#000}
@@ -118,7 +118,7 @@
 </head>
 <body>
 <header>
-  <input id="sym" list="syms" value="BTCUSDT" title="Simbol (Binance)">
+  <span id="symw"><span id="symico"></span><input id="sym" list="syms" value="BTCUSDT" title="Simbol (Binance)"></span>
   <datalist id="syms"></datalist>
   <div class="sep"></div>
   <span class="tf" id="tfs"></span>
@@ -385,6 +385,11 @@ async function refreshLSP(){await computeLSP();renderAll();lspPanel()}
 // ---------- charts ----------
 const priceEl=$('#price');
 const chart=LC.createChart(priceEl,{...theme,autoSize:true});
+// ---- tragere verticală a prețului (ca în TradingView): toate seriile de pe scara din dreapta folosesc un interval fix cât timp PAN.on
+const PAN={on:false,min:0,max:0};const panProv=f=>o=>PAN.on?{priceRange:{minValue:PAN.min,maxValue:PAN.max}}:(f?f(o):o());
+['addLineSeries','addAreaSeries','addCandlestickSeries','addBarSeries','addHistogramSeries','addBaselineSeries'].forEach(m=>{const orig=chart[m].bind(chart);chart[m]=(op={})=>{if(!op.priceScaleId||op.priceScaleId==='right')op={...op,autoscaleInfoProvider:panProv(op.autoscaleInfoProvider)};return orig(op)}});
+function panRefresh(){if(!chart.priceScale('right').options().autoScale)chart.priceScale('right').applyOptions({autoScale:true});else if(main)main.applyOptions({})}
+function panOff(){if(!PAN.on)return;PAN.on=false;panRefresh()}
 let main=null, ovSeries={}, ovVals={}, panes={};
 let ind=store.get('mc_ind2',null);
 if(!ind){const old=store.get('mc_ind',{on:{ema:true,ema2:true,vol:true,rsi:true,lsp:true},p:{}});ind={list:[]};const mp={sma2:'sma',ema2:'ema'};let n=1;
@@ -877,7 +882,9 @@ $('#dclone').onclick=()=>{if(sel){const c=JSON.parse(JSON.stringify(sel));c.pts.
 chart.subscribeClick(e=>{tmpRuler=null;if(tool==='none'&&sel){sel=null;showProps()}});
 
 // ---------- legend ----------
-function legend(i){window.dwin&&dwin(i);const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
+function symIcon(){const el=$('#symico');if(!el||el.dataset.s===state.sym)return;el.dataset.s=state.sym;const b=baseOf(state.sym);el.innerHTML=coinImg(b,20);
+  const im=el.querySelector('img');let lk=document.querySelector('link[rel~="icon"]');if(!lk){lk=document.createElement('link');lk.rel='icon';document.head.appendChild(lk)}if(im){const t=new Image();t.onload=()=>{lk.href=t.src};t.src=im.src}}
+function legend(i){window.dwin&&dwin(i);symIcon();const d=data[i];if(!d)return;const pr=data[i-1]?.close??d.open,ch=d.close-pr,cl=ch>=0?'up':'dn';
   const base=baseOf(state.sym),q=quoteOf(state.sym);
   $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · BINANCE</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open,PXD??undefined)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high,PXD??undefined)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low,PXD??undefined)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close,PXD??undefined)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch),PXD??undefined)} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
@@ -924,7 +931,7 @@ $('#sym').value=state.sym;$('#ctype').value=state.ctype;
 $('#sym').onchange=()=>{state.sym=$('#sym').value.toUpperCase().trim();store.set('mc_state',state);load()};
 $('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',state);buildMain();renderOverlays()};
 state.pm=state.pm??(state.log?1:0);state.auto=true;
-function applyAxis(){chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
+function applyAxis(){if(state.auto&&typeof PAN!=='undefined')PAN.on=false;chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
 document.querySelectorAll('#axb [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='auto')state.auto=!state.auto;else{const v=m==='pct'?2:1;state.pm=state.pm===v?0:v}applyAxis()});applyAxis();
 chart.priceScale('right').applyOptions({});chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{$('#rtBtn').style.display=r&&r.to<data.length-3?'block':'none'});
 $('#rtBtn').onclick=()=>chart.timeScale().scrollToRealTime();
@@ -1225,7 +1232,13 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
   if(sel||RP.on&&e.shiftKey||e.altKey||e.metaKey)return;const ts=chart.timeScale(),lr=ts.getVisibleLogicalRange();if(!lr)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const st=(e.shiftKey?10:1)*(e.key==='ArrowLeft'?-1:1);ts.setVisibleLogicalRange({from:lr.from+st,to:lr.to+st})}
   if(e.ctrlKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const w=lr.to-lr.from,nw=Math.max(10,Math.min(5000,w*(e.key==='ArrowUp'?.8:1.25)));ts.setVisibleLogicalRange({from:lr.to-nw,to:lr.to})}});
-setInterval(()=>{try{const a=chart.priceScale('right').options().autoScale;if(a!==state.auto){state.auto=a;document.querySelectorAll('#axb [data-m]').forEach(b=>{if(b.dataset.m==='auto')b.classList.toggle('on',a)})}}catch(e){}},400);
+setInterval(()=>{try{const a=chart.priceScale('right').options().autoScale&&!PAN.on;if(a!==state.auto){state.auto=a;document.querySelectorAll('#axb [data-m]').forEach(b=>{if(b.dataset.m==='auto')b.classList.toggle('on',a)})}}catch(e){}},400);
+(function(){let D=null;const el=$('#price');
+  el.addEventListener('mousedown',e=>{if(e.button!==0||tool!=='none'||!main||!data.length||state.pm!==0||e.target.closest('#rpbar,#legend,#ovleg,#dprops,button'))return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=chart.timeScale().width(),h=chart.paneSize?chart.paneSize().height:el.clientHeight-30;if(x>w||y>h)return;
+    const top=main.coordinateToPrice(0),bot=main.coordinateToPrice(h);if(top==null||bot==null)return;const sm=chart.priceScale('right').options().scaleMargins||{top:.2,bottom:.1},V=top-bot;D={y0:e.clientY,h,min:bot+V*sm.bottom,max:top-V*sm.top,V,moved:false}},true);
+  addEventListener('mousemove',e=>{if(!D||!(e.buttons&1))return;const dy=e.clientY-D.y0;if(!D.moved&&Math.abs(dy)<3)return;D.moved=true;const sh=dy*D.V/D.h;PAN.on=true;PAN.min=D.min+sh;PAN.max=D.max+sh;panRefresh()});
+  addEventListener('mouseup',()=>{D=null});
+  el.addEventListener('dblclick',e=>{const r=el.getBoundingClientRect();if(e.clientX-r.left>chart.timeScale().width()){panOff();state.auto=true;applyAxis()}})})();
 let HEAL=0;setInterval(()=>{try{if(!data.length||!main||RP.on)return;const w=chart.priceScale('right').width();if(w>=5)return;
   HEAL++;console.warn('auto-recuperare grafic',HEAL);state.pm=0;state.auto=true;store.set('mc_state',state);
   chart.priceScale('right').applyOptions({mode:0,autoScale:true});applyAxis();chart.timeScale().resetTimeScale();chart.timeScale().scrollToRealTime();buildMain();renderAll()}catch(e){console.error('heal',e)}},2500);
