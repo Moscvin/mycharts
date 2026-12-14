@@ -105,6 +105,38 @@ Funcțiile cheie:
 - **Schimbarea din watchlist:** e calculată față de deschiderea zilei la 00:00 UTC (`dayChg`, `DOPEN`), ca în TradingView, nu pe 24 h glisante. Zecimalele țin cont de pasul de preț al simbolului (`tdp`).
 - **Erori:** catch-urile nu mai sunt goale. `warn(tip, e)` scrie în consolă cu prefixul `[MyCharts]`, cel mult o dată la 10 s pentru fiecare tip. Dacă `localStorage` e plin, apare un mesaj pe ecran.
 - **Ecrane HiDPI:** canvas-ul `#draw` are `width/height:100%`. Fără ele, la scalare 150% desenele apăreau mărite și deplasate.
+- **Indicatori comparați cu TradingView (14.12.2026, BTCUSDT 1h, la ultima bară închisă și cu 58 de bare înainte):** 58 de indicatori dau aceleași valori: SMA, EMA, WMA, HMA, DEMA, TEMA, SMMA, LSMA, ALMA, McGinley, BB, Envelope, Keltner, Donchian, Supertrend, Ichimoku, Parabolic SAR, RSI, Stoch RSI, Stochastic, CCI, AO, MACD, ATR, ADX/DMI, Aroon, Vortex, Choppiness, BB %b, BB Width, HV, MFI, CMF, EOM, ROC, Momentum, TRIX, UO, CMO, TSI, PPO, DPO, Fisher, Coppock, Chaikin Osc., Klinger, Mass Index, RVI, RVGI, SMI Ergodic, BOP, Connors RSI, RCI, Bull Bear Power, KST, Trend Strength, Chande Kroll, Alligator. Reparate atunci:
+  - HMA folosește `floor(n/2)`;
+  - Keltner are benzile din ATR(10), cu parametru nou „Lungime ATR”;
+  - Parabolic SAR urmează algoritmul `ta.sar` din Pine;
+  - BB Width e în procente;
+  - PPO are histogramă;
+  - RVI și RCI au linia de medie SMA 14, iar RCI are implicit 10;
+  - Ichimoku are norul decalat cu Kijun−1 (25) bare și linia Lagging Span.
+  
+  Mediile mobile noi pornesc cu lungimea 9, ca pe TradingView.
+- **Diferențe rămase, cunoscute:**
+  - Accumulation/Distribution e cumulativ, deci diferă printr-o constantă după de unde începe istoricul.
+  - Net Volume din TradingView se calculează din bare de interval mai mic, deci nu e comparabil.
+  - Norul Ichimoku și Alligator nu se desenează în viitor, după ultima bară (TradingView le prelungește 25, respectiv 8 bare).
+  - OBV, PVT, Volume Osc., EFI, Std Dev, Williams %R, Fractals și MA Channel nu au fost comparați: widget-ul TradingView nu i-a găsit.
+- **Ichimoku lent:** `mid()` calcula minimul pe toată lista pentru fiecare bară (12 s la 3000 de bare). Cu actualizările live, asta bloca pagina. Acum durează câteva ms.
+- **Sincronizarea panourilor:** există un singur abonament pe graficul principal, iar zona se setează doar dacă diferă (`setR`). Panourile reconstruite nu mai suprascriu zona aleasă: butoanele 1M/3M/6M arată perioada întreagă.
+- **Încărcări suprapuse:** `LOADTOK` ignoră o încărcare veche când utilizatorul schimbă repede intervalul. WebSocket-ul vechi e închis, iar mesajele pentru alt simbol sau interval sunt ignorate. Graficul apare înainte de istoricul LongShort PRO, care vine după.
+- **Butoane verificate pe 14.12.2026:**
+  - toate intervalele;
+  - perioadele 1D–All;
+  - tipurile de grafic;
+  - fereastra de indicatori: căutare, adăugare, ascundere, setări, mutare, ștergere;
+  - Replay: start, pas, ieșire;
+  - alerte;
+  - linia de trend, anulare/refacere, blocare, ascundere, magnet, ștergere;
+  - scara %, log și auto;
+  - „Mergi la dată”;
+  - comparare simbol;
+  - watchlist: click, săgeți, coloane, liste, adăugare;
+  - layout-uri;
+  - setări grafic.
 - **Testare automată:** tragerea simulată în browserul de test nu mișcă graficul orizontal. E o limită a uneltei de test, nu un bug.
 
 ## 6. Ce urmează (idei)
