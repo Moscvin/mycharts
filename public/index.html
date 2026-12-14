@@ -383,10 +383,16 @@ async function fetchTf(tf){
   const key=state.sym+'|'+tf;const c=LSP.cache[key];if(c&&Date.now()-c.at<30000)return c.d;
   let bin=BIN[tf],grp=1;
   if(!bin){const m=tf.match(/^(\d+)([DWM])$/);if(m){bin={D:'1d',W:'1w',M:'1M'}[m[2]];grp=+m[1]}}
-  const r=await fetch(`${KLURL(state.sym)}&interval=${bin}&limit=1000`);let d=(await r.json()).map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}));
+  const kl=async q=>{const r=await fetch(`${KLURL(state.sym)}&interval=${bin}${q}`);const j=await r.json();if(!Array.isArray(j))throw new Error('Lumânări '+tf);return j.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}))};
+  // istoric HTF pentru TOATE barele graficului (ca TradingView), nu doar ultimele 1000: altfel semnalele vechi lipsesc
+  const need=data.length?data[0].time:0;let raw;
+  if(c?.raw?.length&&c.need<=need){const nw=await kl('&limit=100');const t0=nw[0]?.time??Infinity;raw=c.raw.filter(x=>x.time<t0).concat(nw)}
+  else{raw=await kl('&limit=1000');
+    for(let p=0;p<11&&raw.length>1;p++){const dur=raw[1].time-raw[0].time;if(raw[0].time-300*dur<=need)break;const old=await kl(`&limit=1000&endTime=${raw[0].time*1000-1}`);if(!old.length)break;raw=old.filter(x=>x.time<raw[0].time).concat(raw)}}
+  let d=raw;
   if(grp>1){const g=[];const unit=tfSec(tf.slice(-1)==='M'?'1M':'1'+tf.slice(-1));d.forEach(x=>{const id=tf.slice(-1)==='M'?(()=>{const t=new Date(x.time*1000);return Math.floor((t.getUTCFullYear()*12+t.getUTCMonth())/grp)})():Math.floor(x.time/(unit*grp));
     const l=g.at(-1);if(l&&l.id===id){l.high=Math.max(l.high,x.high);l.low=Math.min(l.low,x.low);l.close=x.close;l.end=x.end}else g.push({...x,id})});d=g}
-  LSP.cache[key]={at:Date.now(),d};return d;
+  LSP.cache[key]={at:Date.now(),d,raw,need};return d;
 }
 async function computeLSP(){
   if(!data.length)return;
@@ -396,7 +402,7 @@ async function computeLSP(){
   const htf=await Promise.all(tfs.map(async tf=>{try{const d=await fetchTf(tf);const k=lspK(d);
     // valoare confirmată: ultima bară HTF închisă până la sfârșitul barei de grafic
     let j=-1;const v=data.map(c=>{const e=c.time+chartDur;while(j+1<d.length&&d[j+1].end<=e+0.002)j++;return j>=0?k[j]:null});
-    return {tf,v,live:k.at(-1)}}catch{return {tf,v:data.map(()=>null),live:null}}}));
+    return {tf,v,live:k.at(-1)}}catch(e){warn('LongShort PRO '+tf,e);return {tf,v:data.map(()=>null),live:null}}}));
   const inL=v=>v!=null&&v<=20,inS=v=>v!=null&&v>=80,any=cur||tfs.length>0;
   const cs=chartDur,sel=cur||tfs.some(t=>tfSec(t)===cs),vis=!LSP.cfg.onlySel||sel;
   let pl=false,ps=false;const sigs=[],dots=[];

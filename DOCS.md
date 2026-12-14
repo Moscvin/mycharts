@@ -100,6 +100,7 @@ Funcțiile cheie:
 
 - **Graficul gol:** apărea când `auto:false` rămânea de la simbolul anterior. E reparat în `load()` prin `state.auto=true` și `sanitizeState()`. În plus, `HEAL` reconstruiește graficul dacă scara de preț dispare.
 - **Valori ușor diferite față de TradingView:** RSI și LSP diferă puțin când TradingView folosește altă bursă (de ex. Bybit) decât graficul nostru.
+- **LongShort PRO, istoricul pe intervale superioare:** `fetchTf` merge înapoi pagină cu pagină până acoperă toate barele graficului, plus 300 de bare de încălzire, cel mult 12.000 de bare pe interval. Înainte aducea doar 1000 de bare (la 15m, adică 10 zile), așa că semnalele mai vechi lipseau. La reîmprospătare (o dată la 30 s) aduce doar ultimele 100 de bare și le îmbină cu ce avea. Verificat pe 14.12.2026, pe BTCUSDT 1h: toate cele 15 semnale și valorile K/D sunt identice cu TradingView.
 - **Indicatori live:** `liveInd()` actualizează la fiecare tick (cel mult de 2 ori pe secundă) doar ultimul punct al fiecărui indicator. Reconstruirea completă (`renderAll`) are loc tot la închiderea barei.
 - **Schimbarea din watchlist:** e calculată față de deschiderea zilei la 00:00 UTC (`dayChg`, `DOPEN`), ca în TradingView, nu pe 24 h glisante. Zecimalele țin cont de pasul de preț al simbolului (`tdp`).
 - **Erori:** catch-urile nu mai sunt goale. `warn(tip, e)` scrie în consolă cu prefixul `[MyCharts]`, cel mult o dată la 10 s pentru fiecare tip. Dacă `localStorage` e plin, apare un mesaj pe ecran.
