@@ -1,0 +1,118 @@
+# MyCharts — documentație completă
+
+Site gratuit, public, ca TradingView: https://moscvin.github.io/mycharts/
+Repo: https://github.com/Moscvin/mycharts (public), branch `main`.
+
+## 1. Cum rulează
+
+- **Totul e un singur fișier:** `public/index.html`, cu HTML, CSS și JS (~1400 de linii lungi). Nu există server și nici build.
+- **Graficul** folosește biblioteca lightweight-charts v4.2.0, de pe unpkg. Pe scara de preț nu există `setVisibleRange`.
+- **Publicarea:** la fiecare `git push` pe `main`, GitHub Pages publică folderul `public/` (prin `.github/workflows/pages.yml`). Durează de obicei 1–3 minute, uneori mai mult.
+- **Funcționează cu calculatorul tău oprit:** toate datele vin direct din browserul vizitatorului, din API-urile publice ale burselor.
+- **Salvarea:** totul se ține în `localStorage`, adică separat pe fiecare browser. Nu există conturi.
+
+### Lucru local
+```bash
+cd public && python3 -m http.server 8787
+```
+Deschide http://localhost:8787.
+
+### Verificare de sintaxă înainte de commit
+```bash
+python3 -c "import re;s=open('public/index.html').read();open('/tmp/chk.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/chk.js
+```
+
+### Publicare
+```bash
+git add -A && git commit -m "..." && git push
+```
+
+## 2. Date (burse)
+
+| Bursă | Simbol în app | Lumânări | Live |
+|---|---|---|---|
+| Binance spot | `BTCUSDT` | api.binance.com | WebSocket stream.binance.com:9443 |
+| Binance futures | `BTCUSDT.P` | fapi.binance.com | WebSocket fstream.binance.com |
+| Bybit / OKX / Gate / Coinbase / Bitget | `BYBIT:CLUSDT.P`, `OKX:BTCUSDT`… | API REST al bursei | polling REST la 2 s |
+
+Funcțiile cheie:
+- **Pentru simboluri:**
+  - `isF(x)`: perpetual (`.P`).
+  - `rawS(x)`: simbolul fără prefix și fără `.P`.
+  - `exOf(x)`: numele bursei.
+  - `baseOf` și `quoteOf`: moneda de bază și cea de cotare.
+- **Lumânări:**
+  - `KLURL(sym)`: URL-ul de lumânări. Pentru alte burse dă `mckl:...`.
+  - `window.fetch` e suprascris ca să trimită `mckl:` la `mcKl()`. Acolo `EXS[bursă].kl()` traduce răspunsul în formatul Binance.
+- **Prețuri și liste:**
+  - `EXS.{BYBIT,OKX,GATE,COINBASE,BITGET}` au fiecare `kl` (lumânări), `list` (simboluri) și `tick` (prețuri pe 24h).
+  - `tickers(list)`: prețuri pe 24h pentru watchlist, de pe orice bursă.
+  - `ALLSYM`: toate simbolurile, ~13.400 de perechi. Listele altor burse se încarcă la prima deschidere a căutării (`loadExchanges()`).
+- **Nu merg:**
+  - **MEXC și KuCoin:** nu permit cereri din browser (CORS). Ar avea nevoie de un server proxy.
+  - **Indicii TradingView** (BTC.D, TOTAL): nu există pe nicio bursă.
+
+## 3. Funcționalități (ce e făcut)
+
+- **Graficul:**
+  - Tipuri: lumânări, Heikin Ashi, linie, arie.
+  - Toate intervalele, scară log / %, autoscale.
+  - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
+  - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).
+  - Iconița monedei apare sus și ca iconiță a tab-ului (`symIcon`, `coinImg`, `coinErr`). Încearcă pe rând mai multe surse, inclusiv logo-urile TradingView pentru acțiuni și metale (`TVL`).
+- **Indicatori:**
+  - Sunt definiți în obiectul `IND` cu câmpurile: `name`, `cat`, `pane`, `p` (parametrii), `pn` (numele parametrilor), `cs` (culori), `lv` (niveluri), `range` și `calc`.
+  - Calculul trece prin `icalc(it)`, care aplică sursa (`SRCK`), decalajul și tipul MA la RSI.
+  - Setările sunt în `openIset`, cu tab-urile Intrări / Stil / Vizibilitate. Câmpurile pe indicator:
+    - `it.x` = sursă, decalaj, tip MA, BB;
+    - `cs`, `ws`, `lst`, `lh` = culoare, grosime, tip și vizibilitate pe linie;
+    - `lvs` și `nolv` = niveluri;
+    - `prec` = precizie;
+    - `lbl` = etichete pe scară;
+    - `tfv` = vizibilitate pe intervale.
+  - RSI are banda și umplerea verde/roșie peste nivelurile alese.
+  - **LongShort PRO** (`lsp`): indicatorul tău, cu panou propriu și tabel pe TF-uri (`LSP`, `refreshLSP`).
+- **Desene:**
+  - Peste 80 de unelte, organizate în `GROUPS`, `ICON`, `NPTS`, `geo` și `drawOne`.
+  - Le poți trage, șterge, anula (undo) și bloca.
+  - Magnet: slab sau puternic (`MG()`), Ctrl îl comută temporar.
+- **Alerte:**
+  - Datele sunt în `ALS`, iar verificarea se face în `alCheck`.
+  - Linii pe grafic pe care le poți trage, butonul „+” de lângă scara de preț, comparare cu indicatori.
+  - Condiții de canal, declanșare o dată pe minut.
+  - Mesaj cu variabile `{{close}}`, sunete, webhook, plus listă de alerte cu căutare și filtre.
+  - ⚠ Alertele rulează doar cât e pagina deschisă.
+- **Replay:**
+  - Datele sunt în `RP`, pasul în `rpStep`.
+  - Viteze de la 10x la 0.1x, salt la o dată, sub-bare pe un TF mai mic.
+  - Paper trading Buy/Sell cu P&L.
+- **Watchlist:**
+  - Secțiuni (`WLS`), drag & drop, culori (flags), sortare și coloane (`WCFG`).
+  - Prețuri live prin WebSocket combinat (`liveWL`, `LIVE`) și panou de detalii (`detailCard`).
+  - Import / export.
+- **Căutare:** `openSearch` și `sfill`, cu filtre pe categorie și pe bursă, plus căutări recente.
+- **Altele:** layout-uri, șabloane de indicatori, comparare simboluri (`CMP`).
+
+## 4. Chei localStorage
+`mc_state` (simbol, TF, tip grafic, auto), `mc_ind2` (indicatori), `mc_draw2` (desene), `mc_wls` / `mc_wcfg` (watchlist), `mc_alerts` / `mc_alog` (alerte), `mc_rp` (replay), `mc_lay` / `mc_laycur` (layout-uri), `mc_tpl` (șabloane), `mc_mag` / `mc_magm` (magnet), `mc_recent` (căutări recente), `mc_cmp` (comparare), `mc_lsp` (LongShort PRO), `mc_ui`.
+
+## 5. Probleme cunoscute / de reținut
+
+- **Graficul gol:** apărea când `auto:false` rămânea de la simbolul anterior. E reparat în `load()` prin `state.auto=true` și `sanitizeState()`. În plus, `HEAL` reconstruiește graficul dacă scara de preț dispare.
+- **Valori ușor diferite față de TradingView:** RSI și LSP diferă puțin când TradingView folosește altă bursă (de ex. Bybit) decât graficul nostru.
+- **Testare automată:** tragerea simulată în browserul de test nu mișcă graficul orizontal. E o limită a uneltei de test, nu un bug.
+
+## 6. Ce urmează (idei)
+
+- **Comparația watchlist-ului cu TradingView:** cerută, încă nefăcută.
+- **Alerte cu pagina închisă:** ar cere un server sau un Cloudflare Worker. Fișierul `wrangler.toml` există deja în repo.
+- **MEXC / KuCoin:** prin proxy.
+- **Căutare după numele monedei** („bitcoin”).
+- **Setări suplimentare** pentru alți indicatori, după cum le ai în TradingView (de ex. LongShort PRO).
+
+## 7. Reguli de lucru stabilite
+
+- Totul trebuie să fie „ca pe TradingView” (logo-urile TradingView nu trebuie copiate).
+- Implementez direct, fără multe întrebări.
+- Contul TradingView se folosește doar pentru comparare. Nu se salvează și nu se schimbă nimic acolo.
+- La fiecare schimbare: verificare de sintaxă, test local, commit, push.
