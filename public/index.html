@@ -31,7 +31,7 @@
   #ctx div{padding:7px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:28px;white-space:nowrap}#ctx div:hover{background:#2a2e39}#ctx kbd{color:var(--mut);font:12px inherit}#ctx .red{color:#f23645}#ctx hr{border:0;border-top:1px solid #2a2e39;margin:4px 0}
   #tools .mg{position:absolute;right:3px;top:3px;font-size:9px;color:#2962ff;font-weight:700}
   #tools .tsep{height:1px;background:var(--line);margin:4px 2px}
-  #draw{position:absolute;inset:0;z-index:4;pointer-events:none}
+  #draw{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
   #dprops{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:4px;display:none;gap:4px;align-items:center;box-shadow:0 4px 16px #000a}
   #dprops input[type=color]{width:28px;height:26px;padding:0;border:0;background:none}
   .ci{width:18px;height:18px;border-radius:50%;flex-shrink:0;object-fit:cover;background:#2a2e39}
@@ -224,6 +224,7 @@ async function mcKl(u){const [sym,qs]=u.slice(5).split('?'),P=new URLSearchParam
 const EXLIST=Object.keys(EXS);let EXLOADED=0;
 function loadExchanges(){if(EXLOADED)return;EXLOADED=1;EXLIST.forEach(k=>EXS[k].list().then(L=>{const have=new Set(ALLSYM.map(x=>x.s));ALLSYM=ALLSYM.concat(L.filter(x=>!have.has(x.s)));if($('#smodal')?.style.display==='flex')sfill()}).catch(e=>console.warn('listă '+k,e)))}
 const $ = s => document.querySelector(s);
+let LIVE={},lwsKey='',lwsSocks=[],wlT=0; // watchlist live (declarat devreme: wl() rulează înainte de liveWL)
 const WARNT={};const warn=(w,e)=>{const n=Date.now();if(n-(WARNT[w]||0)<10000)return;WARNT[w]=n;console.warn('[MyCharts] '+w,e)}; // avertizare în consolă, max o dată la 10 s pe tip
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
   if(Date.now()-(store._w||0)>30000&&document.body){store._w=Date.now();const t=document.createElement('div');t.className='toast';t.style.borderColor='#f23645';
@@ -501,23 +502,23 @@ function renderPanes(){
     rz.onmousedown=e=>{e.preventDefault();const y0=e.clientY,h0=el.offsetHeight;const mv=ev=>{it.h=Math.max(60,Math.min(600,h0-(ev.clientY-y0)));el.style.height=it.h+'px'};const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);saveI()};addEventListener('mousemove',mv);addEventListener('mouseup',up)};
     const lbl=document.createElement('div');lbl.className='lbl';el.appendChild(lbl);
     const c=LC.createChart(el,{...theme,autoSize:true,timeScale:{...theme.timeScale,visible:false}});
-    const vals=[];let first,dotsL=null;
+    const vals=[],sers=[];let first,dotsL=null,rsiF=null;
     icalc(it).forEach((l,j)=>{if(l.type==='dots'){dotsL=l.d;return}
       const PF=it.prec!=null&&it.prec!==''?{priceFormat:{type:'price',precision:+it.prec,minMove:10**-it.prec}}:{};const s=l.type==='hist'?c.addHistogramSeries({...PF,priceLineVisible:false,lastValueVisible:it.lbl!==false,visible:!it.hide&&!it.lh?.[j]}):c.addLineSeries({...PF,color:icol(it,j),lineWidth:it.ws?.[j]||l.w||(j?1:2),lineStyle:it.lst?.[j]||0,priceLineVisible:false,lastValueVisible:it.lbl!==false,crosshairMarkerVisible:false,visible:!it.hide&&!it.lh?.[j]});
-      s.setData(l.d);if(!first)first=s;vals.push({d:l.d,c:icol(it,j)});
+      s.setData(l.d);if(!first)first=s;vals.push({d:l.d,c:icol(it,j)});sers.push(s);
       if(j===0&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       const LV=it.lvs||o.lv;if(j===0&&LV&&!it.nolv)LV.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
     if(k==='rsi'&&vals[0]&&!it.nolv){const [H,,Lo]=it.lvs||[70,50,30];c.priceScale('right').applyOptions({scaleMargins:{top:.06,bottom:.06}});const o={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineWidth:1};const ts=vals[0].d.filter(x=>x.value!=null).map(x=>x.time);
       const band=c.addBaselineSeries({...o,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}}),baseValue:{type:'price',price:Lo},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#7e57c21a',topFillColor2:'#7e57c21a',bottomFillColor1:'#00000000',bottomFillColor2:'#00000000'});band.setData(ts.map(t=>({time:t,value:H})));
       const ob=c.addBaselineSeries({...o,baseValue:{type:'price',price:H},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#08998166',topFillColor2:'#08998110',bottomFillColor1:'#00000000',bottomFillColor2:'#00000000'});
       const os=c.addBaselineSeries({...o,baseValue:{type:'price',price:Lo},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#00000000',topFillColor2:'#00000000',bottomFillColor1:'#f2364510',bottomFillColor2:'#f2364566'});
-      const rv=vals[0].d.filter(x=>x.value!=null);ob.setData(rv.map(x=>({time:x.time,value:Math.max(x.value,H)})));os.setData(rv.map(x=>({time:x.time,value:Math.min(x.value,Lo)})))}
+      const rv=vals[0].d.filter(x=>x.value!=null);ob.setData(rv.map(x=>({time:x.time,value:Math.max(x.value,H)})));os.setData(rv.map(x=>({time:x.time,value:Math.min(x.value,Lo)})));rsiF={ob,os,band,H,Lo}}
     if(dotsL&&first&&!it.hide){const top=c.addLineSeries({lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,color:'transparent'});if(o.range)top.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});top.setData(vals[0].d);top.setMarkers(dotsL)}
     const upd=i=>{lbl.innerHTML=`<span class="n">${iname(it)}</span>`+vals.map(v=>{let j=Math.min(i,v.d.length-1);if(i>=data.length-1)while(j>0&&v.d[j]?.value==null)j--;const x=v.d[j]?.value;return x==null?'':`<span style="color:${v.d[j].color?v.d[j].color.slice(0,7):v.c}">${fmt(x,2)}</span>`}).join('')+btns(it.id)};
     upd(data.length-1);
     if(k==='lsp'&&LSP.res&&LSP.cfg.table!==false&&!it.hide){const tb=document.createElement('div');tb.className='lsptbl';const st=v=>v==null?['ЖДЕМ','#787B8666']:v>=80?['ШОРТ','#FF5252cc']:v<=20?['ЛОНГ','#4CAF50cc']:['ЖДЕМ','#787B8666'];
       tb.innerHTML='<table><tr><th>Таймфрейм</th><th>Сигнал</th></tr>'+LSP.res.rows.map(([n,v])=>{const [t,bg]=st(v);return `<tr><td>${n}</td><td style="background:${bg}">${t}</td></tr>`}).join('')+'</table>';el.appendChild(tb)}
-    panes[it.id]={chart:c,el,upd,vals};
+    panes[it.id]={chart:c,el,upd,vals,sers,rsiF};
   }
   syncPanes();
 }
@@ -967,7 +968,7 @@ function legend(i){window.dwin&&dwin(i);symIcon();const d=data[i];if(!d)return;c
   const base=baseOf(state.sym),q=quoteOf(state.sym);
   $('#legend').innerHTML=`<div class="t">${coinImg(base,22)}${base} / ${q==='USDT'?'TetherUS':q} ${isF(state.sym)?' Perpetual':''}<small>· ${state.tf} · ${exOf(state.sym)}</small></div>
   <div class="o">O<span class="${cl}"> ${fmt(d.open,PXD??undefined)}</span> &nbsp;H<span class="${cl}"> ${fmt(d.high,PXD??undefined)}</span> &nbsp;L<span class="${cl}"> ${fmt(d.low,PXD??undefined)}</span> &nbsp;C<span class="${cl}"> ${fmt(d.close,PXD??undefined)}</span> &nbsp;<span class="${cl}">${ch>=0?'+':'−'}${fmt(Math.abs(ch),PXD??undefined)} (${ch>=0?'+':'−'}${Math.abs(ch/pr*100).toFixed(2)}%)</span></div>`}
-chart.subscribeCrosshairMove(e=>{const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
+chart.subscribeCrosshairMove(e=>{XH=!!e.point&&e.logical!=null;const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
 
 // ---------- data (Binance public, fără cheie, fără limite de cont) ----------
 async function load(){
@@ -1002,7 +1003,19 @@ function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,v
     main.update(['line','area'].includes(state.ctype)?{time:c.time,value:c.close}:hd);
     document.title=`${state.sym} ${c.close} · MyCharts`;legend(data.length-1);
     if(k.x||Date.now()-tick>30000){tick=Date.now();renderOverlays()}
-    if(k.x)refreshLSP();
+    if(k.x)refreshLSP();else if(Date.now()-liveT>500){liveT=Date.now();liveInd()}
+}
+// actualizare live a indicatorilor în interiorul barei (ca TradingView): recalculez și modific doar ultimul punct, fără reconstruire
+var XH=false,liveT=0;
+function liveInd(){if(!data.length||RP.on)return;const n=data.length,d=data[n-1];
+  for(const it of ind.list){const o=IND[it.k];if(tfOff(it))continue;try{
+    if(o.special==='vol'){const S=ovSeries[it.id]?.[0],V=ovVals[it.id]?.[0];if(!S||!V)continue;const p={time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'66'};
+      if(V.d.at(-1)?.time===p.time)V.d[V.d.length-1]=p;else V.d.push(p);S.update(p);continue}
+    const P=o.pane?panes[it.id]:null,S=o.pane?P?.sers:ovSeries[it.id],V=o.pane?P?.vals:ovVals[it.id];if(!S||!V)continue;
+    let q=0;for(const l of icalc(it)){if(o.pane&&l.type==='dots')continue;const s=S[q],v=V[q];q++;if(!s||!v)continue;v.d=l.d;const pt=l.d.at(-1);if(pt&&pt.time===d.time)s.update(pt)}
+    const R=P?.rsiF,r=P?.vals[0]?.d.at(-1);if(R&&r?.value!=null&&r.time===d.time){R.ob.update({time:r.time,value:Math.max(r.value,R.H)});R.os.update({time:r.time,value:Math.min(r.value,R.Lo)});R.band.update({time:r.time,value:R.H})}
+  }catch(e){warn('Indicator live '+it.k,e)}}
+  if(!XH){ovLegend(n-1);for(const k in panes)panes[k].upd(n-1)}
 }
 
 // ---------- UI ----------
@@ -1081,20 +1094,29 @@ async function detailCard(t,c,pos){const sy=t.symbol,q=quoteOf(sy);const head=`<
       ...(D.fund!=null?[['Funding rate',`<span class="${D.fund>=0?'up':'dn'}">${(D.fund*100).toFixed(4)}%</span>`],['Următorul funding',new Date(D.next).toLocaleTimeString('ro',{hour:'2-digit',minute:'2-digit'})],['Preț mark',fmt(D.mark)],['Open interest',fmtV(D.oi)+' '+baseOf(sy)+' (~'+fmtV(D.oi*D.mark)+' '+q+')']]:[])].map(([a,b])=>`<div class="row"><span>${a}</span><span style="color:var(--txt)">${b}</span></div>`).join('');
     const R=techRating(d);if(R)tech=`<h5 class="dh">Analiză tehnică (1Z)</h5><div class="ggs">${gauge(R.os,'Oscilatoare')}${gauge(R.all,'Rezumat')}${gauge(R.ma,'Medii mobile')}</div><div class="gcnt">MA: <b class="up">${R.cm.b} cumpărare</b> · ${R.cm.n} neutru · <b class="dn">${R.cm.s} vânzare</b><br>Oscilatoare: <b class="up">${R.co.b}</b> · ${R.co.n} · <b class="dn">${R.co.s}</b></div>`}
   $('#detail').innerHTML=head+h52+perf+tech+st}
-let LIVE={},lwsKey='',lwsSocks=[],wlT=0;
 function liveWL(){const spot=[],fut=[];WL.filter(x=>exOf(x)==='BINANCE').forEach(x=>isF(x)?fut.push(x):spot.push(x));const key=spot.join(',')+'|'+fut.join(',');if(key===lwsKey)return;lwsKey=key;lwsSocks.forEach(w=>{w.onclose=null;w.close()});lwsSocks=[];
   const mk=(base,list,fu)=>{if(!list.length)return;const ws=new WebSocket(base+'/stream?streams='+list.map(x=>rawS(x).toLowerCase()+'@ticker').join('/'));
     ws.onmessage=m=>{const d=JSON.parse(m.data).data;if(!d)return;const name=fu?d.s+'.P':d.s;LIVE[name]={symbol:name,lastPrice:d.c,priceChange:d.p,priceChangePercent:d.P,quoteVolume:d.q,lowPrice:d.l,highPrice:d.h,openPrice:d.o,weightedAvgPrice:d.w,count:d.n,_t:Date.now()};if(Date.now()-wlT>900){wlT=Date.now();wl()}};
     ws.onclose=()=>{if(lwsKey===key)setTimeout(()=>{lwsKey='';liveWL()},3000)};lwsSocks.push(ws)};
   mk('wss://stream.binance.com:9443',spot,false);mk('wss://fstream.binance.com',fut,true)}
-async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t<6000,miss=WL.filter(x=>!isFresh(x));const got=miss.length?await tickers(miss):[];const j=WL.map(x=>isFresh(x)?LIVE[x]:got.find(t=>t.symbol===x)).filter(Boolean);const C=WCFG.cols,COLS=[['last','Ultim'],['chg','Schimb.'],['pct','Schimb.%'],['vol','Volum']].filter(x=>C[x[0]]);
+// schimbarea ca în TradingView: față de deschiderea zilei (00:00 UTC), nu pe 24 h glisante
+const DOPEN={};const utc0=()=>{const d=new Date();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+function dayChg(t){if(!t)return t;const D=DOPEN[t.symbol],z=utc0();
+  if(!D||D.t!==z){if(!D||(D.t!==z&&!D.busy&&Date.now()-(D.at||0)>60000)){const o=DOPEN[t.symbol]={t:D?.t,o:D?.o,busy:true,at:Date.now()};
+    fetch(`${KLURL(t.symbol)}&interval=1d&limit=1`).then(r=>r.json()).then(k=>{const r=Array.isArray(k)&&k.at(-1);if(r&&+r[0]===z){o.t=z;o.o=+r[1]}else o.no=1}).catch(e=>warn('Deschiderea zilei '+t.symbol,e)).finally(()=>o.busy=false)}
+    return t}
+  const last=+t.lastPrice;return {...t,priceChange:String(last-D.o),priceChangePercent:String(D.o?(last/D.o-1)*100:0),openPrice:String(D.o)}}
+// zecimale ca în TradingView (după pasul de preț): maximul de zecimale semnificative văzute la preț, max, min, deschidere
+const TICKD={};function tdp(t){const dec=v=>{if(v==null||v==='')return -1;const m=String(v).match(/\.(\d*?)0*$/);return m?m[1].length:0};
+  const d=Math.min(8,Math.max(TICKD[t.symbol]??-1,...[t.lastPrice,t.highPrice,t.lowPrice,t.openPrice].map(dec)));if(d<0)return undefined;TICKD[t.symbol]=d;return d}
+async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t<6000,miss=WL.filter(x=>!isFresh(x));const got=miss.length?await tickers(miss):[];const j=WL.map(x=>isFresh(x)?LIVE[x]:got.find(t=>t.symbol===x)).filter(Boolean).map(dayChg);const C=WCFG.cols,COLS=[['last','Ultim'],['chg','Schimb.'],['pct','Schimb.%'],['vol','Volum']].filter(x=>C[x[0]]);
   document.querySelectorAll('.wlh,#wl').forEach(e=>e.style.setProperty('--wcols',`1.4fr ${COLS.map(()=>'.9fr').join(' ')}`));
   const ar=k=>WCFG.sort&&WCFG.sort.c===k?(WCFG.sort.d>0?' ▴':' ▾'):'';
   $('#wlh').innerHTML=`<span data-sc="sym">Simbol${ar('sym')}</span>`+COLS.map(([k,l])=>`<span data-sc="${k}">${l}${ar(k)}</span>`).join('');
   document.querySelectorAll('#wlh [data-sc]').forEach(h=>h.onclick=()=>{const k=h.dataset.sc;WCFG.sort=!WCFG.sort||WCFG.sort.c!==k?{c:k,d:-1}:WCFG.sort.d<0?{c:k,d:1}:null;saveW();wl()});
   const val=(t,k)=>k==='sym'?t.symbol:k==='last'?+t.lastPrice:k==='chg'?+t.priceChange:k==='pct'?+t.priceChangePercent:+t.quoteVolume;
-  const row=t=>{const c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol),pv=PREV[t.symbol],fl=pv&&pv!==+t.lastPrice?(+t.lastPrice>pv?'fu':'fd'):'';PREV[t.symbol]=+t.lastPrice;const F=WCFG.flags[t.symbol];
-    const cell={last:`<span class="${fl}">${fmt(t.lastPrice)}</span>`,chg:`<span class="${c}">${fmt(t.priceChange)}</span>`,pct:`<span class="${c}">${(+t.priceChangePercent).toFixed(2)}%</span>`,vol:`<span>${fmtV(+t.quoteVolume)}</span>`};
+  const row=t=>{const dp=tdp(t),c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol),pv=PREV[t.symbol],fl=pv&&pv!==+t.lastPrice?(+t.lastPrice>pv?'fu':'fd'):'';PREV[t.symbol]=+t.lastPrice;const F=WCFG.flags[t.symbol];
+    const cell={last:`<span class="${fl}">${fmt(t.lastPrice,dp)}</span>`,chg:`<span class="${c}">${fmt(t.priceChange,dp)}</span>`,pct:`<span class="${c}">${(+t.priceChangePercent).toFixed(2)}%</span>`,vol:`<span>${fmtV(+t.quoteVolume)}</span>`};
     return `<div class="wl ${t.symbol===state.sym?'act':''}" draggable="true" data-s="${t.symbol}" style="${F?`box-shadow:inset 3px 0 ${F}`:''}"><span class="s">${coinImg(b)}${t.symbol}<span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span></span>${COLS.map(([k])=>cell[k]).join('')}</div>`};
   const ord=arr=>{if(!WCFG.sort)return arr;const {c:k,d}=WCFG.sort;return arr.slice().sort((a,b2)=>{const A=j.find(x=>x.symbol===a),B=j.find(x=>x.symbol===b2);if(!A||!B)return 0;const x=val(A,k),y=val(B,k);return (typeof x==='string'?x.localeCompare(y):x-y)*d})};
   const WLHTML=WLS.map((sec,si)=>`<div class="wsec ${si===curSec?'cur':''}" data-si="${si}"><span class="wt">${sec.o?'▾':'▸'} ${sec.n}</span><span class="wa"><b data-ren="${si}" title="Redenumește">✎</b><b data-del="${si}" title="Șterge secțiunea">✕</b></span></div>`+
@@ -1107,7 +1129,7 @@ async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t
     e.ondrop=ev=>{ev.preventDefault();const [fs,sy]=ev.dataTransfer.getData('text').split('|'),ts=+e.dataset.si;if(sy===e.dataset.s)return;WLS[+fs].s=WLS[+fs].s.filter(x=>x!==sy);const arr=WLS[ts].s.filter(x=>x!==sy);arr.splice(arr.indexOf(e.dataset.s),0,sy);WLS[ts].s=arr;syncWL();wl()}});
   $('#wnew').onclick=()=>{const n=prompt('Nume secțiune nouă:','ALTCOIN');if(n){WLS.push({n:n.toUpperCase(),o:true,s:[]});curSec=WLS.length-1;syncWL();wl()}};
   document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){const si=+e.dataset.si;WLS[si].s=WLS[si].s.filter(x=>x!==ev.target.dataset.rm);syncWL();return wl()}state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
-  const t=j.find(x=>x.symbol===state.sym)||(await tickers([state.sym]))[0];
+  const t=j.find(x=>x.symbol===state.sym)||dayChg((await tickers([state.sym]))[0]);
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
   detailCard(t,c,pos);
 }catch(e){warn('Detalii watchlist',e)}}
