@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MyCharts</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
 <style>
   :root{--bg:#0f0f0f;--panel:#0f0f0f;--line:#2a2e39;--hov:#2a2e39;--txt:#d1d4dc;--mut:#787b86;--acc:#2962ff;--up:#089981;--dn:#f23645}
   *{box-sizing:border-box}
@@ -237,7 +237,7 @@ const tzD=t=>{const d=new Date(t*1000);return CS.tz==='utc'?new Date(d.getTime()
 const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];const p2=n=>String(n).padStart(2,'0');
 const theme = { layout:{background:{color:CS.bg},textColor:CS.txt,fontSize:12,fontFamily:FONT}, grid:{vertLines:{color:CS.gridc,visible:CS.grid},horzLines:{color:CS.gridc,visible:CS.grid}},
   localization:{timeFormatter:t=>{const d=tzD(t);return `${['dum','lun','mar','mie','joi','vin','sâm'][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} '${String(d.getFullYear()).slice(2)}  ${p2(d.getHours())}:${p2(d.getMinutes())}`}},
-  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,rightBarStaysOnScroll:true,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
+  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,minBarSpacing:0.05,rightBarStaysOnScroll:true,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
 
 let state = store.get('mc_state', { sym:'BTCUSDT', tf:'1h', ctype:'candle', log:false });
 let data = [], ws = null;
@@ -395,7 +395,7 @@ async function fetchTf(tf){
   LSP.cache[key]={at:Date.now(),d,raw,need};return d;
 }
 async function computeLSP(){
-  if(!data.length)return;
+  if(!data.length)return;const d0=data,sym0=state.sym,tf0=state.tf;
   const {cur,tfs}=lspTfs();
   const K=lspK(data),D=pema(K,4);
   const chartDur=tfSec(chartTf2pine(state.tf));
@@ -418,6 +418,7 @@ async function computeLSP(){
   dots.sort((a,b)=>a.time-b.time);
   const rows=[];if(cur)rows.push(['Текущий',CL?K[last-1]:K.at(-1)]);htf.forEach(h=>rows.push([tfLbl(h.tf),CL?h.v[last-1]:h.live]));
   if(CL){K[last]=null;D[last]=null}
+  if(data!==d0||state.sym!==sym0||state.tf!==tf0)return; // între timp s-a schimbat simbolul/intervalul
   LSP.res={K,D,sigs,dots,rows};
 }
 function longShortSignals(){return LSP.res?LSP.res.sigs:[]}
@@ -559,11 +560,14 @@ function openIset(it){const o=IND[it.k];const LN=o.calc&&data.length?icalc(it).f
     if(LV){it.lvs=[...m.querySelectorAll('[data-lq]')].map(y=>+y.value);it.nolv=!q('#is_lvon').checked}
     const pr=q('#is_prec').value;if(pr==='')delete it.prec;else it.prec=+pr;it.lbl=q('#is_lbl').checked;
     it.tfv={};m.querySelectorAll('[data-tv]').forEach(y=>it.tfv[y.dataset.tv]=y.checked);saveI();renderAll();m.style.display='none'}}
-let syncing=false;
+// sincronizare orizontală grafic ↔ panouri: un singur abonament pe graficul principal (nu unul nou la fiecare redesenare)
+// și, după reconstruirea panourilor, o scurtă blocare: panourile noi nu mai trimit înapoi o zonă veche peste cea aleasă (ex. butoanele 3M/6M)
+let syncing=false,syncLock=0,mainSub=false;
 function syncPanes(){
-  const all=[chart,...Object.values(panes).map(p=>p.chart)];
-  all.forEach(c=>c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(syncing||!r)return;syncing=true;all.forEach(o=>o!==c&&o.timeScale().setVisibleLogicalRange(r));syncing=false}));
-  const r=chart.timeScale().getVisibleLogicalRange();if(r)all.forEach(o=>o.timeScale().setVisibleLogicalRange(r));
+  const others=()=>Object.values(panes).map(p=>p.chart);
+  if(!mainSub){mainSub=true;chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(syncing||!r)return;syncing=true;others().forEach(o=>{try{o.timeScale().setVisibleLogicalRange(r)}catch(e){}});syncing=false})}
+  Object.values(panes).forEach(p=>{if(p.sub)return;p.sub=1;p.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(syncing||!r||performance.now()<syncLock)return;syncing=true;[chart,...others()].forEach(o=>{if(o!==p.chart)try{o.timeScale().setVisibleLogicalRange(r)}catch(e){}});syncing=false})});
+  syncLock=performance.now()+400;const r=chart.timeScale().getVisibleLogicalRange();if(r)others().forEach(o=>o.timeScale().setVisibleLogicalRange(r));
 }
 function renderAll(){renderOverlays();renderPanes()}
 const tfGrp=()=>/m$/.test(state.tf)?'m':/h$/.test(state.tf)?'h':/d$/.test(state.tf)?'d':'w';const tfOff=it=>it.tfv&&it.tfv[tfGrp()]===false;
@@ -977,33 +981,39 @@ function legend(i){window.dwin&&dwin(i);symIcon();const d=data[i];if(!d)return;c
 chart.subscribeCrosshairMove(e=>{XH=!!e.point&&e.logical!=null;const i=e.logical!=null&&e.logical>=0&&e.logical<=data.length-1?Math.round(e.logical):data.length-1;legend(i);ovLegend(i);for(const k in panes)panes[k].upd(i)});
 
 // ---------- data (Binance public, fără cheie, fără limite de cont) ----------
-async function load(){
+let LOADTOK=0; // doar ultima încărcare contează (clickuri rapide pe intervale nu mai amestecă datele)
+async function load(){const tok=++LOADTOK;
   $('#status').textContent='Se încarcă…';
-  if(ws){ws.onclose=null;ws.close()}
+  if(ws){ws.onclose=null;ws.onmessage=null;ws.close();ws=null}
   try{
     let all=[],end;if(RP.on&&RP.t)end=Math.min(Date.now(),(RP.t+1000*(TSEC[state.tf]||3600))*1000);
     for(let k=0;k<3;k++){ // ~3000 lumânări
       const r=await fetch(`${KLURL(state.sym)}&interval=${state.tf}&limit=1000${end?`&endTime=${end}`:''}`);
-      if(!r.ok)throw new Error('Simbol invalid');const j=await r.json();if(!j.length)break;
+      if(!r.ok)throw new Error('Simbol invalid');const j=await r.json();if(tok!==LOADTOK)return;if(!j.length)break;
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
     data=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
     state.auto=true;try{applyAxis()}catch(e){warn('applyAxis',e)}
     if(RP.on){rpStop();RP.sub=null;RP.full=data;if(RP.pick){buildMain();renderAll()}else{const i=RP.t?data.findIndex(b=>b.time>RP.t):-1;RP.idx=Math.max(20,i<0?data.length:i);rpShow();rpFocus()}$('#status').textContent='';legend(data.length-1);return}
-    buildMain();await computeLSP();renderAll();lspPanel();chart.timeScale().setVisibleLogicalRange({from:data.length-150,to:data.length+5});
+    // graficul apare imediat; LongShort PRO (istoric pe TF-uri mari) vine după
+    LSP.res=null;buildMain();renderAll();lspPanel();chart.timeScale().setVisibleLogicalRange({from:data.length-150,to:data.length+5});
     $('#status').textContent='';legend(data.length-1);document.title=`${state.sym} ${data.at(-1).close} · MyCharts`;
     live();
-  }catch(e){$('#status').textContent='Eroare: '+e.message}
+    computeLSP().then(()=>{if(tok===LOADTOK&&LSP.res){renderAll();lspPanel()}}).catch(e=>warn('LongShort PRO',e));
+  }catch(e){if(tok===LOADTOK)$('#status').textContent='Eroare: '+e.message}
 }
 let tick=0;
 function live(){
+  if(ws&&ws.close&&!(ws instanceof WebSocket)){ws.close()}
   if(exOf(state.sym)!=='BINANCE'){const sym=state.sym,tf=state.tf;let stop=false;ws={onclose:null,close(){stop=true}};
     const poll=async()=>{if(stop)return;try{if(!RP.on&&sym===state.sym&&tf===state.tf&&data.length){const j=await (await fetch(`${KLURL(sym)}&interval=${tf}&limit=2`)).json();if(!stop&&Array.isArray(j))j.forEach((r,i)=>{if(r[0]/1000<data.at(-1).time)return;onK({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5],x:i<j.length-1})})}}catch(e){warn('Polling '+exOf(sym)+' '+sym,e)}setTimeout(poll,2000)};setTimeout(poll,2000);return}
+  if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
+  const wsSym=rawS(state.sym).toUpperCase(),wsTf=state.tf;
   ws=new WebSocket(`${isF(state.sym)?'wss://fstream.binance.com/ws/':'wss://stream.binance.com:9443/ws/'}${rawS(state.sym).toLowerCase()}@kline_${state.tf}`);
-  ws.onmessage=m=>{if(RP.on)return;onK(JSON.parse(m.data).k)};
+  ws.onmessage=m=>{if(RP.on)return;const k=JSON.parse(m.data).k;if(!k||k.s!==wsSym||k.i!==wsTf||wsTf!==state.tf||wsSym!==rawS(state.sym).toUpperCase())return;onK(k)};
   ws.onclose=()=>setTimeout(live,3000);
 }
-function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(data.length&&c.time<data.at(-1).time)return;
     if(data.at(-1)?.time===c.time)data[data.length-1]=c;else data.push(c);
     const hd=state.ctype==='heikin'?heikin(data.slice(-200)).at(-1):c;
     main.update(['line','area'].includes(state.ctype)?{time:c.time,value:c.close}:hd);
