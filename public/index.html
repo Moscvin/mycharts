@@ -424,7 +424,12 @@ function renderPanes(){
       s.setData(l.d);if(!first)first=s;vals.push({d:l.d,c:icol(it,j)});
       if(j===0&&o.range)s.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});
       if(j===0&&o.lv)o.lv.forEach((v,q)=>s.createPriceLine({price:v,color:o.lvc?o.lvc[q][0]:'#787b8680',lineStyle:o.lvc?o.lvc[q][1]:2,lineWidth:1,axisLabelVisible:false}))});
-    if(k==='rsi'&&vals[0]){const hb=c.addHistogramSeries({priceLineVisible:false,lastValueVisible:false});hb.setData(vals[0].d.map(x=>{const v=x.value;return {time:x.time,value:v==null?0:(v>70||v<30)?100:0,color:v==null?'#00000000':v>70?'#f2364520':v<30?'#08998120':'#00000000'}}))}
+    if(k==='rsi'&&vals[0]){c.priceScale('right').applyOptions({scaleMargins:{top:.06,bottom:.06}});const o={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineWidth:1};const ts=vals[0].d.filter(x=>x.value!=null).map(x=>x.time);
+      const band=c.addAreaSeries({...o,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}}),lineColor:'#00000000',topColor:'#7e57c21f',bottomColor:'#7e57c21f'});band.setData(ts.map(t=>({time:t,value:70})));
+      const mask=c.addAreaSeries({...o,lineColor:'#00000000',topColor:CS.bg,bottomColor:CS.bg});mask.setData(ts.map(t=>({time:t,value:30})));
+      const ob=c.addBaselineSeries({...o,baseValue:{type:'price',price:70},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#08998166',topFillColor2:'#08998110',bottomFillColor1:'#00000000',bottomFillColor2:'#00000000'});
+      const os=c.addBaselineSeries({...o,baseValue:{type:'price',price:30},topLineColor:'#00000000',bottomLineColor:'#00000000',topFillColor1:'#00000000',topFillColor2:'#00000000',bottomFillColor1:'#f2364510',bottomFillColor2:'#f2364566'});
+      const rv=vals[0].d.filter(x=>x.value!=null);ob.setData(rv.map(x=>({time:x.time,value:Math.max(x.value,70)})));os.setData(rv.map(x=>({time:x.time,value:Math.min(x.value,30)})))}
     if(dotsL&&first&&!it.hide){const top=c.addLineSeries({lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,color:'transparent'});if(o.range)top.applyOptions({autoscaleInfoProvider:()=>({priceRange:{minValue:o.range[0],maxValue:o.range[1]}})});top.setData(vals[0].d);top.setMarkers(dotsL)}
     const upd=i=>{lbl.innerHTML=`<span class="n">${iname(it)}</span>`+vals.map(v=>{const x=v.d[i]?.value;return x==null?'':`<span style="color:${v.d[i].color?v.d[i].color.slice(0,7):v.c}">${fmt(x,2)}</span>`}).join('')+btns(it.id)};
     upd(data.length-1);
