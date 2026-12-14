@@ -224,6 +224,7 @@ async function mcKl(u){const [sym,qs]=u.slice(5).split('?'),P=new URLSearchParam
 const EXLIST=Object.keys(EXS);let EXLOADED=0;
 function loadExchanges(){if(EXLOADED)return;EXLOADED=1;EXLIST.forEach(k=>EXS[k].list().then(L=>{const have=new Set(ALLSYM.map(x=>x.s));ALLSYM=ALLSYM.concat(L.filter(x=>!have.has(x.s)));if($('#smodal')?.style.display==='flex')sfill()}).catch(e=>console.warn('listă '+k,e)))}
 const $ = s => document.querySelector(s);
+const WARNT={};const warn=(w,e)=>{const n=Date.now();if(n-(WARNT[w]||0)<10000)return;WARNT[w]=n;console.warn('[MyCharts] '+w,e)}; // avertizare în consolă, max o dată la 10 s pe tip
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
   if(Date.now()-(store._w||0)>30000&&document.body){store._w=Date.now();const t=document.createElement('div');t.className='toast';t.style.borderColor='#f23645';
     t.innerHTML='<b>⚠ Nu s-a putut salva</b><br>';t.append(e&&e.name==='QuotaExceededError'?'Memoria browserului e plină. Șterge desene, layout-uri sau șabloane vechi.':'Browserul a refuzat salvarea ('+(e&&e.name||'eroare')+').');
@@ -486,7 +487,7 @@ function renderOverlays(){
 const btns=id=>`<span class="ib"><b data-a="up" data-id="${id}" title="Mută sus">↑</b><b data-a="down" data-id="${id}" title="Mută jos">↓</b><b data-a="hide" data-id="${id}" title="Ascunde/arată">👁</b><b data-a="set" data-id="${id}" title="Setări">⚙</b><b data-a="rm" data-id="${id}" title="Elimină">✕</b></span>`;
 const iname=it=>`${SHORT[it.k]||IND[it.k].name}${it.p.length?' <span class="pp">'+it.p.join(' ')+'</span>':''}`;
 let CMP=store.get('mc_cmp',[]),cmpS=[],cmpD={};const CMPC=['#ff9800','#e91e63','#00bcd4','#8bc34a','#9c27b0'];
-async function renderCmp(){cmpS.forEach(x=>{try{chart.removeSeries(x)}catch(e){}});cmpS=[];if(!data.length)return;
+async function renderCmp(){cmpS.forEach(x=>{try{chart.removeSeries(x)}catch(e){/* seria era deja eliminată */}});cmpS=[];if(!data.length)return;
   chart.priceScale('right').applyOptions({mode:CMP.length?2:(state.pm||0)});
   for(const [j,sy] of CMP.entries()){const key=sy+state.tf+data[0].time;if(!cmpD[key]){try{const j2=await (await fetch(`${KLURL(sy)}&interval=${state.tf}&limit=1000&startTime=${data[Math.max(0,data.length-1000)].time*1000}`)).json();cmpD[key]=j2.map(k=>({time:k[0]/1000,value:+k[4]}))}catch(e){continue}}
     const s2=chart.addLineSeries({color:CMPC[j%5],lineWidth:2,priceScaleId:'right',priceLineVisible:false,lastValueVisible:true,title:sy});s2.setData(cmpD[key]);cmpS.push(s2)}
@@ -980,7 +981,7 @@ async function load(){
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
     data=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
-    state.auto=true;try{applyAxis()}catch(e){}
+    state.auto=true;try{applyAxis()}catch(e){warn('applyAxis',e)}
     if(RP.on){rpStop();RP.sub=null;RP.full=data;if(RP.pick){buildMain();renderAll()}else{const i=RP.t?data.findIndex(b=>b.time>RP.t):-1;RP.idx=Math.max(20,i<0?data.length:i);rpShow();rpFocus()}$('#status').textContent='';legend(data.length-1);return}
     buildMain();await computeLSP();renderAll();lspPanel();chart.timeScale().setVisibleLogicalRange({from:data.length-150,to:data.length+5});
     $('#status').textContent='';legend(data.length-1);document.title=`${state.sym} ${data.at(-1).close} · MyCharts`;
@@ -990,7 +991,7 @@ async function load(){
 let tick=0;
 function live(){
   if(exOf(state.sym)!=='BINANCE'){const sym=state.sym,tf=state.tf;let stop=false;ws={onclose:null,close(){stop=true}};
-    const poll=async()=>{if(stop)return;try{if(!RP.on&&sym===state.sym&&tf===state.tf&&data.length){const j=await (await fetch(`${KLURL(sym)}&interval=${tf}&limit=2`)).json();if(!stop&&Array.isArray(j))j.forEach((r,i)=>{if(r[0]/1000<data.at(-1).time)return;onK({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5],x:i<j.length-1})})}}catch(e){}setTimeout(poll,2000)};setTimeout(poll,2000);return}
+    const poll=async()=>{if(stop)return;try{if(!RP.on&&sym===state.sym&&tf===state.tf&&data.length){const j=await (await fetch(`${KLURL(sym)}&interval=${tf}&limit=2`)).json();if(!stop&&Array.isArray(j))j.forEach((r,i)=>{if(r[0]/1000<data.at(-1).time)return;onK({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5],x:i<j.length-1})})}}catch(e){warn('Polling '+exOf(sym)+' '+sym,e)}setTimeout(poll,2000)};setTimeout(poll,2000);return}
   ws=new WebSocket(`${isF(state.sym)?'wss://fstream.binance.com/ws/':'wss://stream.binance.com:9443/ws/'}${rawS(state.sym).toLowerCase()}@kline_${state.tf}`);
   ws.onmessage=m=>{if(RP.on)return;onK(JSON.parse(m.data).k)};
   ws.onclose=()=>setTimeout(live,3000);
@@ -1045,14 +1046,14 @@ function coinErr(im,l,ch){const L=ICSRC(l),i=(+im.dataset.f||0)+1;if(i<L.length)
 function coinImg(b,sz=18){const l=b.toLowerCase();return `<img class="ci" style="width:${sz}px;height:${sz}px" src="${ICSRC(l)[0]}" data-f="0" onerror="coinErr(this,'${l}','${b[0]}')">`}
 const ICC=['#f7931a','#627eea','#f3ba2f','#9945ff','#23292f','#c2a633','#0033ad','#e84142','#2a5ada','#8247e5'];
 async function tickers(list){const ALL=list,oth=list.filter(x=>exOf(x)!=='BINANCE');list=list.filter(x=>exOf(x)==='BINANCE');const sp=list.filter(x=>!isF(x)),fu=list.filter(isF);let out=[];
-  if(oth.length){const g={};oth.forEach(x=>(g[exOf(x)]=g[exOf(x)]||[]).push(x));for(const k in g)if(EXS[k])try{out=out.concat(await EXS[k].tick(g[k]))}catch(e){}}
+  if(oth.length){const g={};oth.forEach(x=>(g[exOf(x)]=g[exOf(x)]||[]).push(x));for(const k in g)if(EXS[k])try{out=out.concat(await EXS[k].tick(g[k]))}catch(e){warn('Prețuri 24h '+k,e)}}
   if(sp.length)out=out.concat(await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sp)))).json());
   if(fu.length){const rs=await Promise.all(fu.map(x=>fetch('https://fapi.binance.com/fapi/v1/ticker/24hr?symbol='+rawS(x)).then(r=>r.json()).then(t=>({...t,symbol:x})).catch(()=>null)));out=out.concat(rs.filter(Boolean))}
   return ALL.map(x=>out.find(t=>t.symbol===x)).filter(Boolean)}
 const DX={};
 async function dxLoad(sy){const now=Date.now();if(DX[sy]&&now-DX[sy].at<60000)return DX[sy];const o={at:now};
   try{const k=await (await fetch(`${KLURL(sy)}&interval=1d&limit=400`)).json();o.d=k.map(x=>({t:x[0]/1000,o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[7]}))}catch(e){o.d=[]}
-  if(isF(sy)&&exOf(sy)==='BINANCE'){try{const r=rawS(sy);const [pi,oi]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+r).then(x=>x.json()),fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol='+r).then(x=>x.json())]);o.fund=+pi.lastFundingRate;o.next=+pi.nextFundingTime;o.mark=+pi.markPrice;o.oi=+oi.openInterest}catch(e){}}
+  if(isF(sy)&&exOf(sy)==='BINANCE'){try{const r=rawS(sy);const [pi,oi]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+r).then(x=>x.json()),fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol='+r).then(x=>x.json())]);o.fund=+pi.lastFundingRate;o.next=+pi.nextFundingTime;o.mark=+pi.markPrice;o.oi=+oi.openInterest}catch(e){warn('Funding/OI '+sy,e)}}
   return DX[sy]=o}
 function techRating(D){if(D.length<210)return null;const c=D.map(x=>x.c),last=c.at(-1);let ma=[],os=[];
   for(const n of [10,20,30,50,100,200]){const s1=sma(c,n).at(-1),e1=ema(c,n).at(-1);ma.push(Math.sign(last-s1),Math.sign(last-e1))}
@@ -1109,7 +1110,7 @@ async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t
   const t=j.find(x=>x.symbol===state.sym)||(await tickers([state.sym]))[0];
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
   detailCard(t,c,pos);
-}catch{}}
+}catch(e){warn('Detalii watchlist',e)}}
 $('#wladd').onclick=()=>openSearch('add');
 $('#wlimp').onclick=()=>$('#wlfile').click();
 $('#wlfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';
@@ -1202,7 +1203,7 @@ async function rpStep(n=1){if(!RP.full||RP.busy)return;const up=$('#rpUpd').valu
   RP.sub=null;RP.idx=Math.max(20,Math.min(RP.full.length,RP.idx+n));rpShow();if(RP.idx>=RP.full.length)rpStop()}
 function rpPnl(){const p=RP.pos,c=data.at(-1)?.close;if(!p||c==null){$('#rpPnl').textContent='';return}const u=p.q*(c-p.avg),f=v=>(v>=0?'+':'')+v.toFixed(2);
   $('#rpPnl').innerHTML=`${p.q?`<b style="color:${p.q>0?'#089981':'#f23645'}">${p.q>0?'Long':'Short'} ${Math.abs(p.q)} @ ${fmt(p.avg)}</b> · P&L <b style="color:${u>=0?'#089981':'#f23645'}">${f(u)}</b> · `:''}Realizat <b style="color:${RP.real>=0?'#089981':'#f23645'}">${f(RP.real)}</b>`;
-  if(p.q&&main){try{main.createPriceLine({price:p.avg,color:p.q>0?'#089981':'#f23645',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:(p.q>0?'Long ':'Short ')+Math.abs(p.q)+' '+f(u)})}catch(e){}}}
+  if(p.q&&main){try{main.createPriceLine({price:p.avg,color:p.q>0?'#089981':'#f23645',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:(p.q>0?'Long ':'Short ')+Math.abs(p.q)+' '+f(u)})}catch(e){warn('Linie poziție replay',e)}}}
 function rpTrade(side){if(RP.pick||!data.length)return;const px=data.at(-1).close,q=(+$('#rpQty').value||0)*side,p=RP.pos;if(!q)return;
   if(!p.q||Math.sign(p.q)===Math.sign(q)){p.avg=(p.avg*Math.abs(p.q)+px*Math.abs(q))/(Math.abs(p.q)+Math.abs(q));p.q+=q}
   else{const cl=Math.min(Math.abs(q),Math.abs(p.q));RP.real+=cl*(px-p.avg)*Math.sign(p.q);const rem=p.q+q;if(rem&&Math.sign(rem)!==Math.sign(p.q))p.avg=px;p.q=rem;if(!p.q)p.avg=0}
@@ -1295,7 +1296,7 @@ function alDialog(price,idx,pre){const ed=idx!=null?ALS[idx]:null,cur=data.at(-1
     if(ed)ALS[idx]=a;else ALS.push(a);saveAl();alDraw();m.style.display='none';if(a.pop&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')}}
 window.addAlert=(price)=>alDialog(price);
 let AL_PL=[];
-window.alLines=function(){AL_PL.forEach(x=>{try{x.m.removePriceLine(x.pl)}catch(e){}});AL_PL=[];if(!main||RP.on)return;
+window.alLines=function(){AL_PL.forEach(x=>{try{x.m.removePriceLine(x.pl)}catch(e){/* linia era deja eliminată */}});AL_PL=[];if(!main||RP.on)return;
   ALS.filter(a=>a.on&&a.s===state.sym&&a.src==='price'&&!a.vs&&!MOV.includes(a.c)).forEach(a=>{[0,...(CH2.includes(a.c)?[1]:[])].forEach(k=>{const p=k?a.p2:a.p;if(p==null||isNaN(p))return;AL_PL.push({m:main,a,k,pl:main.createPriceLine({price:p,color:'#ff9800',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'⏰'+(a.name?' '+a.name:'')})})})})};
 (function(){const el=$('#price');let D=null;const near=y=>AL_PL.find(x=>{const yy=main.priceToCoordinate(x.k?x.a.p2:x.a.p);return yy!=null&&Math.abs(yy-y)<5});
   el.addEventListener('mousedown',e=>{if(e.button!==0||tool!=='none'||!main)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x>chart.timeScale().width())return;const h=near(y);if(!h)return;e.stopImmediatePropagation();e.preventDefault();D={h,r}},true);
@@ -1307,10 +1308,10 @@ window.alLines=function(){AL_PL.forEach(x=>{try{x.m.removePriceLine(x.pl)}catch(
   pb.onmouseleave=()=>{ht=setTimeout(()=>pb.style.display='none',400)}})();
 $('#alAdd').onclick=()=>addAlert();
 const SNDS={Bip:[[880,.15],[1175,.3]],Clopoțel:[[1319,.5],[1568,.6]],Alarmă:[[740,.12],[988,.12],[740,.12],[988,.12]],Ding:[[2093,.35]],Grav:[[330,.25],[262,.35]]};
-const beep=(t='Bip',rep=1)=>{try{const ac=new AudioContext();let at=ac.currentTime;for(let r=0;r<rep;r++){(SNDS[t]||SNDS.Bip).forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.start(at);o.stop(at+d);at+=d});at+=.25}}catch(e){}};
+const beep=(t='Bip',rep=1)=>{try{const ac=new AudioContext();let at=ac.currentTime;for(let r=0;r<rep;r++){(SNDS[t]||SNDS.Bip).forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.start(at);o.stop(at+d);at+=d});at+=.25}}catch(e){warn('Sunet alertă',e)}};
 const alFill=(m,a,val)=>{const d=a.s===state.sym?data.at(-1):null;const V={ticker:a.s,close:val??d?.close,open:d?.open,high:d?.high,low:d?.low,volume:d?.volume,interval:a.tf||state.tf,exchange:'BINANCE',time:d?new Date(d.time*1000).toISOString():'',timenow:new Date().toISOString(),plot_0:a.vs?a.p:val};return m.replace(/\{\{(\w+)\}\}/g,(x,k)=>V[k]==null?x:(typeof V[k]==='number'?String(+V[k].toPrecision(10)):V[k]))};
 function fire(a,val){const m=a.msg?alFill(a.msg,a,val):`${srcName(a)} — ${alDesc(a)} (valoare ${fmt(val)})`,ttl=(a.name?a.name+' · ':'')+a.s;a.lastFire=Date.now();ALOG.unshift({s:a.s,m:(a.name?a.name+': ':'')+m,t:Date.now()});if(a.snd!==false)beep(a.sndt,a.rep||1);
-  if(a.wh){try{fetch(a.wh,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:m})}catch(e){}}
+  if(a.wh){try{fetch(a.wh,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:m}).catch(e=>warn('Webhook '+a.wh,e))}catch(e){warn('Webhook '+a.wh,e)}}
   if(a.pop!==false){if(window.Notification&&Notification.permission==='granted')new Notification('⏰ '+ttl,{body:m});else{const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>⏰ ${esc(ttl)}</b><br>${esc(m)}`;document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}}
   if(a.trig==='once')a.on=false}
 const testC=(a,prev,v,v0)=>{const p=a.p;switch(a.c){case 'gte':return v>=p;case 'lte':return v<=p;case 'xup':return prev!=null&&prev<p&&v>=p;case 'xdn':return prev!=null&&prev>p&&v<=p;case 'cross':return prev!=null&&((prev<p&&v>=p)||(prev>p&&v<=p));
@@ -1319,7 +1320,7 @@ const testC=(a,prev,v,v0)=>{const p=a.p;switch(a.c){case 'gte':return v>=p;case 
   case 'up':return v0!=null&&(v/v0-1)*100>=p;case 'dn':return v0!=null&&(1-v/v0)*100>=p;case 'mup':return v0!=null&&v-v0>=p;case 'mdn':return v0!=null&&v0-v>=p}return false};
 async function alCheck(){const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&a.exp&&now>a.exp){a.on=false;ch=1;ALOG.unshift({s:a.s,m:'Alertă expirată: '+srcName(a),t:now})}});
   const act=ALS.filter(a=>a.on);if(!act.length){if(ch){saveAl();alDraw()}return}
-  let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){}
+  let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){warn('Prețuri alerte',e)}
   const onChart=a=>a.s===state.sym&&((a.src==='price'&&!a.vs)||a.tf===state.tf)&&data.length&&!RP.on;
   for(const a of act){let v,v0,bar=data.at(-1)?.time,closed=false;
     if(a.src==='price'){if(a.s===state.sym&&data.length&&!RP.on){v=data.at(-1).close;v0=data.at(-1-(a.n||1))?.close}else{v=P[a.s];v0=undefined}}
@@ -1343,7 +1344,7 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
   if(sel||RP.on&&e.shiftKey||e.altKey||e.metaKey)return;const ts=chart.timeScale(),lr=ts.getVisibleLogicalRange();if(!lr)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const st=(e.shiftKey?10:1)*(e.key==='ArrowLeft'?-1:1);ts.setVisibleLogicalRange({from:lr.from+st,to:lr.to+st})}
   if(e.ctrlKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const w=lr.to-lr.from,nw=Math.max(10,Math.min(5000,w*(e.key==='ArrowUp'?.8:1.25)));ts.setVisibleLogicalRange({from:lr.to-nw,to:lr.to})}});
-setInterval(()=>{try{const a=chart.priceScale('right').options().autoScale&&!PAN.on;if(a!==state.auto){state.auto=a;document.querySelectorAll('#axb [data-m]').forEach(b=>{if(b.dataset.m==='auto')b.classList.toggle('on',a)})}}catch(e){}},400);
+setInterval(()=>{try{const a=chart.priceScale('right').options().autoScale&&!PAN.on;if(a!==state.auto){state.auto=a;document.querySelectorAll('#axb [data-m]').forEach(b=>{if(b.dataset.m==='auto')b.classList.toggle('on',a)})}}catch(e){warn('Sincronizare autoscale',e)}},400);
 (function(){let D=null;const el=$('#price');
   el.addEventListener('mousedown',e=>{if(e.button!==0||tool!=='none'||!main||!data.length||state.pm!==0||e.target.closest('#rpbar,#legend,#ovleg,#dprops,button'))return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=chart.timeScale().width(),h=chart.paneSize?chart.paneSize().height:el.clientHeight-30;if(x>w||y>h)return;
     const top=main.coordinateToPrice(0),bot=main.coordinateToPrice(h);if(top==null||bot==null)return;const sm=chart.priceScale('right').options().scaleMargins||{top:.2,bottom:.1},V=top-bot;D={y0:e.clientY,h,min:bot+V*sm.bottom,max:top-V*sm.top,V,moved:false}},true);
