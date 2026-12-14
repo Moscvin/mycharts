@@ -101,6 +101,21 @@ Funcțiile cheie:
 - **Graficul gol:** apărea când `auto:false` rămânea de la simbolul anterior. E reparat în `load()` prin `state.auto=true` și `sanitizeState()`. În plus, `HEAL` reconstruiește graficul dacă scara de preț dispare.
 - **Valori ușor diferite față de TradingView:** RSI și LSP diferă puțin când TradingView folosește altă bursă (de ex. Bybit) decât graficul nostru.
 - **LongShort PRO, istoricul pe intervale superioare:** `fetchTf` merge înapoi pagină cu pagină până acoperă toate barele graficului, plus 300 de bare de încălzire, cel mult 12.000 de bare pe interval. Înainte aducea doar 1000 de bare (la 15m, adică 10 zile), așa că semnalele mai vechi lipseau. La reîmprospătare (o dată la 30 s) aduce doar ultimele 100 de bare și le îmbină cu ce avea. Verificat pe 14.12.2026 cu setarea „Базовый сетап”: semnalele și valorile K/D sunt identice cu TradingView (diferență maximă 0.0005) pe BTCUSDT 1h (15/15), BTCUSDT 15m (3/3), BTCUSDT 1D (9/9), ETHUSDT 1h (6/6), ETHUSDT 4h (1/1), BYBIT:SOLUSDT 1h (14/14), BYBIT:SOLUSDT 15m (5/5), BYBIT:SOLUSDT 4h (3/3), BYBIT:CLUSDT.P 1h (12/12), BTCUSDT 5m (1/1) și BTCUSDT 1m (0/0). Tot pe 14.12.2026, RSI 14 și media lui (SMA 14) sunt identice cu TradingView pe 1m, 5m, 1h și 4h (diferență maximă 0.0005).
+  - Celelalte preseturi, pe BTCUSDT 1h (663 de bare), dau aceleași semnale LONG/SHORT ca TradingView. K și D nu depind de preset, doar semnalele. Rezultate:
+    - BTC Лонг: 7/7
+    - Золото Лонг: 11/11
+    - BTC Лонг ⭐ PRO: 4/4
+    - ETH Лонг ⭐ PRO: 4/4
+    - ETH Лонг (4ч) ⭐ PRO: 7/7
+    - BTC Шорт ⭐ PRO: 5/5
+    - ETH Шорт ⭐ PRO: 5/5
+    - Серебро Лонг ⭐ PRO: 11/11
+    - Золото Лонг ⭐ PRO: 5/5
+    - Серебро Лонг (V2) ⭐ PRO: 5/5
+    - Альты Шорт ⭐ PRO: 5/5
+    - Nasdaq 100 E-mini ⭐ PRO: 19/19
+    
+    „Альты Лонг ⭐ PRO” și „Альты Лонг (4ч) ⭐ PRO” au 0/0 semnale în acea perioadă, deci intervalele lor nu sunt confirmate. Pe TradingView, presetul a fost schimbat temporar, cu acordul utilizatorului, apoi readus la „Базовый сетап”; nu s-a salvat nimic.
 - **Indicatori live:** `liveInd()` actualizează la fiecare tick (cel mult de 2 ori pe secundă) doar ultimul punct al fiecărui indicator. Reconstruirea completă (`renderAll`) are loc tot la închiderea barei.
 - **Schimbarea din watchlist:** e calculată față de deschiderea zilei la 00:00 UTC (`dayChg`, `DOPEN`), ca în TradingView, nu pe 24 h glisante. Zecimalele țin cont de pasul de preț al simbolului (`tdp`).
 - **Erori:** catch-urile nu mai sunt goale. `warn(tip, e)` scrie în consolă cu prefixul `[MyCharts]`, cel mult o dată la 10 s pentru fiecare tip. Dacă `localStorage` e plin, apare un mesaj pe ecran.
