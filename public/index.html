@@ -79,7 +79,7 @@
   #scats{display:flex;gap:6px;padding:8px 16px;flex-wrap:wrap}#scats span{padding:5px 11px;border-radius:14px;background:#2a2e39;cursor:pointer;font-size:12px;color:#b2b5be}#scats span.on{background:#d1d4dc;color:#131722}
   .srow{display:flex!important;align-items:center;gap:10px}.srow .sn{display:flex;flex-direction:column;flex:1;min-width:0}.srow .sn .q{font-size:12px}.srow .sp{font-size:12px;color:#d1d4dc;text-align:right;min-width:120px}.srow .sp i{font-style:normal}.srow .tag{font-size:11px;background:#2a2e39;border-radius:3px;padding:2px 6px;color:var(--mut)}.srow .ex{font-size:11px;color:var(--mut);min-width:70px;text-align:right}
   .srow.kb{background:#2a2e39}.srow mark{background:none;color:#2962ff}.shd{padding:8px 16px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between}.shd b{font-weight:400;cursor:pointer;color:#2962ff}
-  #wlh span{cursor:pointer;user-select:none;white-space:nowrap}.wl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wlh span:hover{color:#d1d4dc}#wlLists{font-size:12px;padding:3px 8px;background:#2a2e39;border-radius:4px;margin-right:4px}.wl .x{margin-left:auto}
+  #wlh span{cursor:pointer;user-select:none;white-space:nowrap}.wl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wlh span:hover{color:#b8b8b8}#wlh span.so{color:#2962ff}#wlh span.so:hover{color:#1e53e5}#wlLists{font-size:12px;padding:3px 8px;background:#2a2e39;border-radius:4px;margin-right:4px}.wl .x{margin-left:auto}
   /* ca în TradingView (highlightUp/Down): la un preț nou tot numărul e colorat brusc 500 ms, apoi doar cifrele schimbate */@keyframes hu{from,to{color:#22ab94}}@keyframes hd{from,to{color:#f23645}}@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
   #detail .dh{margin:16px 0 8px;font-size:14px;color:#d1d4dc;font-weight:600;text-transform:none}.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.perf div{border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.perf span{color:var(--mut);font-size:12px}
   .ggs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.gg{text-align:center}.gg .gt{color:var(--mut);font-size:11px}.ggs .gg:nth-child(2) svg{transform:scale(1.1)}.gcnt{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.6}.gcnt b{font-weight:500}
@@ -94,7 +94,7 @@
   #side{width:340px;background:var(--panel);overflow:auto;flex-shrink:0;font-size:14px}
   .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:600;font-size:15px}
   .wlh,.wl{display:grid;grid-template-columns:var(--wcols,1.4fr .9fr .9fr .9fr);gap:6px;padding:0 14px;align-items:center}
-  .wlh{color:var(--mut);font-size:12px;height:26px}
+  .wlh{color:#8c8c8c;font-size:14px;height:28px;box-sizing:border-box;border-bottom:1px solid #303030}
   .wl{height:32px;cursor:pointer;font-variant-numeric:tabular-nums}.wl>span:not(:first-child),.wlh>span:not(:first-child){text-align:right}
   .wsec{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 4px;font-size:11px;line-height:16px;color:#8c8c8c;cursor:pointer;user-select:none}.wsec .wt{display:flex;align-items:center}.wsec .wv{display:inline-block;width:26px;color:#808080}
   .wsec .wa{display:none;gap:8px}.wsec:hover .wa{display:flex}.wsec .wa b{font-weight:400;padding:0 3px}.wsec .wa b:hover{color:var(--txt)}
@@ -1332,7 +1332,7 @@ const TICKD={};function tdp(t){const dec=v=>{if(v==null||v==='')return -1;const 
 async function wl(){if(EMBED)return;try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t<6000,miss=WL.filter(x=>!isFresh(x));const got=miss.length?await tickers(miss):[];const j=WL.map(x=>isFresh(x)?LIVE[x]:got.find(t=>t.symbol===x)).filter(Boolean).map(dayChg);const C=WCFG.cols,COLS=[['last','Ultim'],['chg','Schimb.'],['pct','Schimb.%'],['vol','Volum']].filter(x=>C[x[0]]);
   document.querySelectorAll('.wlh,#wl').forEach(e=>e.style.setProperty('--wcols',`1.4fr ${COLS.map(()=>'.9fr').join(' ')}`));
   const ar=k=>WCFG.sort&&WCFG.sort.c===k?(WCFG.sort.d>0?' ▴':' ▾'):'';
-  $('#wlh').innerHTML=`<span data-sc="sym">Simbol${ar('sym')}</span>`+COLS.map(([k,l])=>`<span data-sc="${k}">${l}${ar(k)}</span>`).join('');
+  const so=k=>WCFG.sort&&WCFG.sort.c===k?' class="so"':'';$('#wlh').innerHTML=`<span data-sc="sym"${so('sym')}>Simbol${ar('sym')}</span>`+COLS.map(([k,l])=>`<span data-sc="${k}"${so(k)}>${l}${ar(k)}</span>`).join('');
   document.querySelectorAll('#wlh [data-sc]').forEach(h=>h.onclick=()=>{const k=h.dataset.sc;WCFG.sort=!WCFG.sort||WCFG.sort.c!==k?{c:k,d:-1}:WCFG.sort.d<0?{c:k,d:1}:null;saveW();wl()});
   const val=(t,k)=>k==='sym'?t.symbol:k==='last'?+t.lastPrice:k==='chg'?+t.priceChange:k==='pct'?+t.priceChangePercent:+t.quoteVolume;
   const row=t=>{const dp=tdp(t),c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol),pv=PREV[t.symbol],ls=fmt(t.lastPrice,dp);PREV[t.symbol]=+t.lastPrice;let H=FLS[t.symbol];if(!H)H={s:ls,i:ls.length,d:0,t:0};else if(H.s!==ls){let i=0;while(i<ls.length&&H.s[i]===ls[i])i++;H={s:ls,i,d:pv!=null&&+t.lastPrice!==pv?(+t.lastPrice>pv?1:-1):H.d,t:Date.now()}}FLS[t.symbol]=H;const el=Date.now()-H.t,hc=H.d>0?'up':H.d<0?'dn':'',hl=hc&&el<500?` style="animation:${H.d>0?'hu':'hd'} .5s -${el}ms"`:'';const F=WCFG.flags[t.symbol];
