@@ -59,7 +59,15 @@ Funcțiile cheie:
   - **Tipuri care nu depind de timp** (adăugate pe 15.12.2026): Renko, Line break (3 linii), Kagi, Point & Figure (inversare la 3 căsuțe), Range.
     - Se construiesc din barele bursei: `RAWD` sunt barele bursei, iar `data` e ce arată graficul (`xfD()`, `xform`).
     - Indicatorii se calculează pe cărămizi, ca în TradingView.
-    - Mărimea căsuței e ATR(14) pe barele încărcate, rotunjită la pasul de preț și fixată pentru simbol și interval (`xBox`, `XB`).
+    - **Setări, ca în TradingView** (`xfDialog`, salvate pe fiecare grafic în `mc_xfs`, implicite în `XSD`). Se deschid din butonul ⚙ de lângă „Tip grafic”, vizibil doar la aceste tipuri, sau din click-dreapta pe grafic → „Setări Renko…”.
+      - Renko: metoda mărimii căsuței (ATR / tradițională), lungimea ATR, mărimea căsuței, sursa (închidere / OHLC), fitil (implicit pornit; arată cât a mers prețul în sens opus până s-a format cărămida).
+      - Line break: numărul de linii (1–10, implicit 3).
+      - Kagi: inversare ATR, fixă sau procentuală.
+      - Point & Figure: mărimea căsuței (ATR / tradițională), inversarea în căsuțe (implicit 3), sursa (maxim/minim, ca în TradingView, sau închidere).
+      - Range: interval ATR sau fix.
+      - Lungimea ATR implicită e 14. ATR e calculat pe barele încărcate, rotunjit la pasul de preț și ținut minte pentru simbol, interval și lungime (`xATR`, `XB`).
+      - Când alegi „Tradițională”, câmpul pornește de la ATR-ul curent.
+      - Ca pagina să nu se blocheze, căsuța e mărită automat dacă ar ieși peste 20.000 de căsuțe pe tot istoricul.
     - Fiecare cărămidă are ora barei care a format-o; cărămizile din aceeași bară primesc +1 s, ca timpul să crească.
     - Live: `onK` actualizează `RAWD`, iar `xfLive` reconstruiește cel mult o dată pe secundă.
     - Kagi e o linie în trepte, verde (yang) sau roșie (yin). Point & Figure apare ca lumânări (coloane X verzi, O roșii), nu cu simbolurile X/O.

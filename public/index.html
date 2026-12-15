@@ -138,7 +138,7 @@
   <div class="sep"></div>
   <span class="tf" id="tfs"></span><button id="tfMore" title="Toate intervalele (o zi, o săptămână, o lună…)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="sep"></div>
-  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="bar">Bare</option><option value="hollow">Lumânări goale</option><option value="line">Linie</option><option value="linemk">Linie cu marcaje</option><option value="step">Linie în trepte</option><option value="area">Arie</option><option value="baseline">Linie de bază</option><option value="columns">Coloane</option><option value="hilo">Maxim-minim</option><option value="renko">Renko</option><option value="lb">Line break</option><option value="kagi">Kagi</option><option value="pnf">Point &amp; Figure</option><option value="range">Range</option></select>
+  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="bar">Bare</option><option value="hollow">Lumânări goale</option><option value="line">Linie</option><option value="linemk">Linie cu marcaje</option><option value="step">Linie în trepte</option><option value="area">Arie</option><option value="baseline">Linie de bază</option><option value="columns">Coloane</option><option value="hilo">Maxim-minim</option><option value="renko">Renko</option><option value="lb">Line break</option><option value="kagi">Kagi</option><option value="pnf">Point &amp; Figure</option><option value="range">Range</option></select><button id="xfSet" title="Setări" style="display:none;padding:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div class="sep"></div>
  <button id="cmpBtn" title="Compară simbol"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></button>
   <div class="sep"></div>
@@ -255,7 +255,7 @@ let LIVE={},lwsKey='',lwsSocks=[],wlT=0; // watchlist live (declarat devreme: wl
 const WARNT={};const warn=(w,e)=>{const n=Date.now();if(n-(WARNT[w]||0)<10000)return;WARNT[w]=n;console.warn('[MyCharts] '+w,e)}; // avertizare în consolă, max o dată la 10 s pe tip
 // mai multe grafice: celula 0 e pagina principală, celelalte sunt iframe-uri ?cell=N; fiecare are graficul ei (simbol, interval, indicatori, desene)
 const CELL=Math.max(0,Math.min(7,+new URLSearchParams(location.search).get('cell')||0)),EMBED=CELL>0;
-const PERCELL=['mc_state','mc_ind2','mc_draw2','mc_cmp','mc_lsp','mc_rp'],ck2=k=>CELL&&PERCELL.includes(k)?k+'@'+CELL:k;
+const PERCELL=['mc_state','mc_ind2','mc_draw2','mc_cmp','mc_lsp','mc_rp','mc_xfs'],ck2=k=>CELL&&PERCELL.includes(k)?k+'@'+CELL:k;
 const store = { get:(k,d)=>{try{const k2=ck2(k);return JSON.parse(localStorage.getItem(k2)??localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{k=ck2(k);try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
   if(Date.now()-(store._w||0)>30000&&document.body){store._w=Date.now();const t=document.createElement('div');t.className='toast';t.style.borderColor='#f23645';
     t.innerHTML='<b>⚠ Nu s-a putut salva</b><br>';t.append(e&&e.name==='QuotaExceededError'?'Memoria browserului e plină. Șterge desene, layout-uri sau șabloane vechi.':'Browserul a refuzat salvarea ('+(e&&e.name||'eroare')+').');
@@ -507,36 +507,78 @@ function heikin(d){let po,pc;return d.map((c,i)=>{const cl=(c.open+c.high+c.low+
 // ---- tipuri de grafic care nu depind de timp, ca în TradingView: Renko, Line break, Kagi, Point & Figure, Range
 // se construiesc din barele bursei (RAWD); indicatorii se calculează pe cărămizi, ca în TradingView. Mărimea căsuței: ATR(14), fixată la încărcare.
 const XFT=['renko','lb','kagi','pnf','range'],XF=()=>XFT.includes(state.ctype);let XB={};
-function xBox(R){let a=null;for(let i=1;i<R.length;i++){const c=R[i],p=R[i-1].close,tr=Math.max(c.high-c.low,Math.abs(c.high-p),Math.abs(c.low-p));a=a==null?tr:i<=14?a+(tr-a)/i:(a*13+tr)/14}
-  const k=XB.k,key=state.sym+'|'+state.tf;if(k===key&&XB.b)return XB.b;const st=10**-prec(R.at(-1)?.close);const b=Math.max(st,Math.round((a||st)/st)*st);XB={k:key,b};return b}
+// setări ca în TradingView (pe fiecare grafic, mc_xfs): metoda mărimii căsuței (ATR / fixă / procent la Kagi), lungimea ATR, sursa, fitiluri, număr de linii, inversare
+const XSD={renko:{m:'atr',len:14,box:10,src:'close',wick:true},lb:{n:3},kagi:{m:'atr',len:14,rev:1,pct:1},pnf:{m:'atr',len:14,box:10,rev:3,src:'hl'},range:{m:'atr',len:14,r:10}};
+let XS=(()=>{const g=store.get('mc_xfs',{}),o={};for(const k in XSD)o[k]={...XSD[k],...(g[k]||{})};return o})();
+function xATR(R,len){const key=state.sym+'|'+state.tf+'|'+len;if(XB[key])return XB[key];let a=null;
+  for(let i=1;i<R.length;i++){const c=R[i],p=R[i-1].close,tr=Math.max(c.high-c.low,Math.abs(c.high-p),Math.abs(c.low-p));a=a==null?tr:i<=len?a+(tr-a)/i:(a*(len-1)+tr)/len}
+  const st=10**-prec(R.at(-1)?.close);return XB[key]=+Math.max(st,Math.round((a||st)/st)*st).toPrecision(12)}
+// mărimea căsuței pentru tipul curent; cel mult ~20.000 de căsuțe pe tot istoricul, ca pagina să nu se blocheze
+function xSize(R,v){const c=XS[state.ctype],b=c.m==='atr'?xATR(R,Math.max(2,c.len|0)):Math.abs(+v)||xATR(R,14);
+  const hi=Math.max(...R.map(x=>x.high)),lo=Math.min(...R.map(x=>x.low));return Math.max(b,(hi-lo)/20000)}
 const xPush=(o,b)=>{if(o.length&&b.time<=o.at(-1).time)b.time=o.at(-1).time+1;o.push(b)};
 const xR=x=>+x.toFixed(10),xBar=(time,op,cl,v)=>(op=xR(op),cl=xR(cl),{time,open:op,close:cl,high:Math.max(op,cl),low:Math.min(op,cl),volume:v||0});
-function xRenko(R,b){const o=[];if(!R.length)return o;let hi=Math.round(R[0].close/b)*b,lo=hi;
-  for(const c of R){let v=c.volume;for(;;){if(c.close>=hi+b){xPush(o,xBar(c.time,hi,hi+b,v));lo=hi;hi+=b}else if(c.close<=lo-b){xPush(o,xBar(c.time,lo,lo-b,v));hi=lo;lo-=b}else break;v=0}}return o}
+const xPath=(c,src)=>src==='ohlc'?(c.close>=c.open?[c.open,c.low,c.high,c.close]:[c.open,c.high,c.low,c.close]):[c.close];
+function xRenko(R,b,src,wick){const o=[];if(!R.length)return o;let hi=Math.round(R[0].close/b)*b,lo=hi,mn=Infinity,mx=-Infinity;
+  for(const c of R){let v=c.volume;for(const p of xPath(c,src)){mn=Math.min(mn,p);mx=Math.max(mx,p);
+    for(;;){let br;if(p>=hi+b-1e-12*b){br=xBar(c.time,hi,hi+b,v);if(wick)br.low=xR(Math.min(br.low,mn));lo=hi;hi+=b}
+      else if(p<=lo-b+1e-12*b){br=xBar(c.time,lo,lo-b,v);if(wick)br.high=xR(Math.max(br.high,mx));hi=lo;lo-=b}else break;
+      xPush(o,br);v=0;mn=mx=p}}}return o}
 function xLB(R,n=3){const o=[];for(const c of R){const p=c.close;if(!o.length){if(p!==c.open)xPush(o,xBar(c.time,c.open,p,c.volume));continue}
   const L=o.at(-1),up=L.close>L.open,N=o.slice(-n),hiN=Math.max(...N.map(x=>x.high)),loN=Math.min(...N.map(x=>x.low));
   if(up?p>L.close:p<L.close)xPush(o,xBar(c.time,L.close,p,c.volume));else if(up?p<loN:p>hiN)xPush(o,xBar(c.time,L.open,p,c.volume))}return o}
-function xKagi(R,r){const o=[];if(!R.length)return o;let dir=0,ext=R[0].close,et=R[0].time,start=R[0].close,yang=R[0].close>=R[0].open,sh=Infinity,wa=-Infinity;
+// Kagi: inversare la o valoare fixă (ATR sau aleasă) sau la un procent din preț
+function xKagi(R,rv){const o=[];if(!R.length)return o;let dir=0,ext=R[0].close,et=R[0].time,start=R[0].close,yang=R[0].close>=R[0].open,sh=Infinity,wa=-Infinity;
   const seg=(t,from,to)=>{if(to>from&&to>sh)yang=true;if(to<from&&to<wa)yang=false;xPush(o,{...xBar(t,from,to),color:yang?CS.up:CS.dn})};
-  for(const c of R){const p=c.close;if(!dir){if(Math.abs(p-start)>=r){dir=p>start?1:-1;ext=p;et=c.time}continue}
-    if(dir===1){if(p>ext){ext=p;et=c.time}else if(ext-p>=r){seg(et,start,ext);sh=ext;start=ext;dir=-1;ext=p;et=c.time}}
-    else{if(p<ext){ext=p;et=c.time}else if(p-ext>=r){seg(et,start,ext);wa=ext;start=ext;dir=1;ext=p;et=c.time}}}
+  for(const c of R){const p=c.close;if(!dir){if(Math.abs(p-start)>=rv(start)){dir=p>start?1:-1;ext=p;et=c.time}continue}
+    if(dir===1){if(p>ext){ext=p;et=c.time}else if(ext-p>=rv(ext)){seg(et,start,ext);sh=ext;start=ext;dir=-1;ext=p;et=c.time}}
+    else{if(p<ext){ext=p;et=c.time}else if(p-ext>=rv(ext)){seg(et,start,ext);wa=ext;start=ext;dir=1;ext=p;et=c.time}}}
   if(dir)seg(et,start,ext);return o}
-function xPnF(R,b,rev=3){const o=[];if(!R.length)return o;let base=Math.round(R[0].close/b)*b,col={d:0,hi:base,lo:base,t:R[0].time,v:0};
+// Point & Figure: sursa maxim/minim (implicit în TradingView) sau închidere; coloana X continuă întâi pe maxim, O pe minim
+function xPnF(R,b,rev=3,src='hl'){const o=[];if(!R.length)return o;const E=1e-9;let base=Math.round(R[0].close/b)*b,col={d:0,hi:base,lo:base,t:R[0].time,v:0};
   const out=x=>xPush(o,{...xBar(x.t,x.d>0?x.lo:x.hi,x.d>0?x.hi:x.lo,x.v),pnf:x.d});
-  for(const c of R){const p=c.close;col.v+=c.volume||0;
-    if(col.d>=0&&p>=col.hi+b){col.hi+=Math.floor((p-col.hi)/b)*b;col.d=1}
-    else if(col.d<=0&&p<=col.lo-b){col.lo-=Math.floor((col.lo-p)/b)*b;col.d=-1}
-    else if(col.d===1&&p<=col.hi-rev*b){out(col);const hi=col.hi-b;col={d:-1,hi,lo:col.hi-Math.floor((col.hi-p)/b)*b,t:c.time,v:0}}
-    else if(col.d===-1&&p>=col.lo+rev*b){out(col);const lo=col.lo+b;col={d:1,lo,hi:col.lo+Math.floor((p-col.lo)/b)*b,t:c.time,v:0}}}
+  for(const c of R){const H=src==='hl'?c.high:c.close,L=src==='hl'?c.low:c.close;col.v+=c.volume||0;
+    if(col.d>=0){if(H>=col.hi+b-E*b){col.hi+=Math.floor((H-col.hi)/b+E)*b;col.d=1}
+      else if(col.d===1&&L<=col.hi-rev*b+E*b){out(col);col={d:-1,hi:col.hi-b,lo:col.hi-Math.floor((col.hi-L)/b+E)*b,t:c.time,v:0}}
+      else if(col.d===0&&L<=col.lo-b+E*b){col.lo-=Math.floor((col.lo-L)/b+E)*b;col.d=-1}}
+    else{if(L<=col.lo-b+E*b)col.lo-=Math.floor((col.lo-L)/b+E)*b;
+      else if(H>=col.lo+rev*b-E*b){out(col);col={d:1,lo:col.lo+b,hi:col.lo+Math.floor((H-col.lo)/b+E)*b,t:c.time,v:0}}}}
   if(col.d)out(col);return o}
 function xRange(R,r){const o=[];if(!R.length)return o;let cur={o:R[0].open,h:R[0].open,l:R[0].open,t:R[0].time,v:0};
-  const close=cl=>{xPush(o,{time:cur.t,open:cur.o,high:Math.max(cur.h,cl),low:Math.min(cur.l,cl),close:cl,volume:cur.v})};
+  const close=cl=>{xPush(o,{time:cur.t,open:xR(cur.o),high:xR(Math.max(cur.h,cl)),low:xR(Math.min(cur.l,cl)),close:xR(cl),volume:cur.v})};
   const step=(p,t)=>{for(let k=0;k<5000;k++){if(p>cur.h){if(p-cur.l>=r){const cl=cur.l+r;cur.h=cl;close(cl);cur={o:cl,h:cl,l:cl,t,v:0};continue}cur.h=p}
     if(p<cur.l){if(cur.h-p>=r){const cl=cur.h-r;cur.l=cl;close(cl);cur={o:cl,h:cl,l:cl,t,v:0};continue}cur.l=p}break}};
-  for(const c of R){cur.v+=c.volume||0;const path=c.close>=c.open?[c.open,c.low,c.high,c.close]:[c.open,c.high,c.low,c.close];path.forEach(p=>step(p,c.time))}
+  for(const c of R){cur.v+=c.volume||0;xPath(c,'ohlc').forEach(p=>step(p,c.time))}
   close(R.at(-1).close);return o}
-function xform(R){if(!R.length)return [];const b=xBox(R),t=state.ctype;return t==='renko'?xRenko(R,b):t==='lb'?xLB(R):t==='kagi'?xKagi(R,b):t==='pnf'?xPnF(R,b):t==='range'?xRange(R,b):R}
+function xform(R){if(!R.length)return [];const t=state.ctype,c=XS[t];
+  if(t==='renko')return xRenko(R,xSize(R,c.box),c.src,c.wick);
+  if(t==='lb')return xLB(R,Math.max(1,Math.min(10,c.n|0)));
+  if(t==='kagi'){if(c.m==='pct'){const k=Math.max(0.01,+c.pct||1)/100;return xKagi(R,p=>Math.abs(p)*k)}const b=xSize(R,c.rev);return xKagi(R,()=>b)}
+  if(t==='pnf')return xPnF(R,xSize(R,c.box),Math.max(1,c.rev|0),c.src);
+  if(t==='range')return xRange(R,xSize(R,c.r));return R}
+const XNAME={renko:'Renko',lb:'Line break',kagi:'Kagi',pnf:'Point & Figure',range:'Range'};
+var gHN=false;function xfBtn(){try{if(!EMBED&&GACT&&!gHN)return}catch(e){}const b=$('#xfSet');if(b){b.style.display=XF()?'':'none';b.title='Setări '+(XNAME[state.ctype]||'')}}
+// dialogul de setări, ca în TradingView (Setări → Simbol)
+function xfDialog(){if(!XF())return;const t=state.ctype,c={...XS[t]},m=$('#dsmodal');m.querySelector('.hd').firstChild.textContent='Setări '+XNAME[t]+' ';
+  const sel=(k,l,o)=>`<div class="ind"><label>${l}</label><select data-x="${k}">${o.map(([v,n])=>`<option value="${v}"${String(c[k])===v?' selected':''}>${n}</option>`).join('')}</select></div>`;
+  const num=(k,l,st='any',min=0)=>`<div class="ind" data-row="${k}"><label>${l}</label><input type="number" data-x="${k}" value="${c[k]}" step="${st}" min="${min}" style="width:110px;background:#2a2e39"></div>`;
+  const chk=(k,l)=>`<div class="ind"><input type="checkbox" id="x_${k}" data-x="${k}"${c[k]?' checked':''}><label for="x_${k}">${l}</label></div>`;
+  const meth=(extra=[])=>sel('m','Metodă mărime căsuță',[['atr','ATR'],['trad','Tradițională'],...extra])+num('len','Lungime ATR',1,2);
+  const atr=RAWD.length?xATR(RAWD,Math.max(2,c.len|0)):0;
+  let h='<h5>Intrări</h5>';
+  if(t==='renko')h+=meth()+num('box','Mărime căsuță')+sel('src','Sursă',[['close','Închidere'],['ohlc','OHLC']])+'<h5>Stil</h5>'+chk('wick','Fitil');
+  if(t==='lb')h+=num('n','Număr de linii',1,1);
+  if(t==='kagi')h+=meth([['pct','Procent']])+num('rev','Valoare inversare')+num('pct','Inversare (%)');
+  if(t==='pnf')h+=meth()+num('box','Mărime căsuță')+num('rev','Inversare (căsuțe)',1,1)+sel('src','Sursă',[['hl','Maxim/Minim'],['close','Închidere']]);
+  if(t==='range')h+=meth()+num('r','Interval (preț)');
+  if(c.m)h+=`<div style="padding:4px 10px;color:var(--mut);font-size:12px" id="x_info">ATR(${c.len}) acum: ${fmt(atr)}</div>`;
+  h+='<div style="display:flex;justify-content:space-between;padding:10px"><button id="x_def">Implicite</button><button id="x_ok" style="background:#2962ff;color:#fff;padding:7px 18px">OK</button></div>';
+  m.querySelector('.bd').innerHTML=h;m.style.display='flex';
+  const show=()=>{const mv=m.querySelector('[data-x="m"]')?.value;m.querySelectorAll('[data-row]').forEach(r=>{const k=r.dataset.row;r.style.display=k==='len'?(mv==='atr'?'':'none'):(['box','r'].includes(k)||(k==='rev'&&t==='kagi'))?(mv==='trad'?'':'none'):k==='pct'?(mv==='pct'?'':'none'):''});const i=$('#x_info');if(i)i.style.display=mv==='atr'?'':'none'};
+  m.querySelectorAll('[data-x="m"]').forEach(x=>x.onchange=()=>{if(x.value==='trad'&&atr)['box','r','rev'].forEach(k=>{const i=m.querySelector(`[data-row="${k}"] input`);if(i&&!(t==='pnf'&&k==='rev')&&+i.value===XSD[t][k])i.value=atr});show()});show();
+  const apply=v=>{XS[t]=v;store.set('mc_xfs',XS);data=xfD();buildMain();renderAll();const n=data.length;requestAnimationFrame(()=>chart.timeScale().setVisibleLogicalRange({from:n-Math.min(n,150),to:n+5}));m.style.display='none'};
+  $('#x_def').onclick=()=>apply({...XSD[t]});
+  $('#x_ok').onclick=()=>{const v={...c};m.querySelectorAll('[data-x]').forEach(x=>v[x.dataset.x]=x.type==='checkbox'?x.checked:x.type==='number'?+x.value:x.value);apply(v)}}
 const xfD=()=>XF()?xform(RAWD):RAWD;
 let xfT=0,xfQ=0;function xfLive(){const run=()=>{xfT=Date.now();const nd=xform(RAWD),ch=nd.length!==data.length;if(!ch&&JSON.stringify(nd.at(-1))===JSON.stringify(data.at(-1)))return;
   data=nd;setMainData();if(ch)renderAll();legend(data.length-1)};clearTimeout(xfQ);if(Date.now()-xfT>1000)run();else xfQ=setTimeout(run,1000)}
@@ -565,7 +607,8 @@ function mpt(c,pc){const t=state.ctype;
 // linia de bază: la mijlocul prețurilor vizibile (TradingView: nivelul de bază 50%)
 function baseMid(){const r=chart?.timeScale().getVisibleLogicalRange();const a=data.slice(Math.max(0,Math.floor(r?.from??0)),Math.ceil(r?.to??data.length)+1);if(!a.length)return 0;return (Math.max(...a.map(x=>x.high))+Math.min(...a.map(x=>x.low)))/2}
 let baseT=0;function baseUpd(){if(state.ctype!=='baseline'||!main)return;clearTimeout(baseT);baseT=setTimeout(()=>main.applyOptions({baseValue:{type:'price',price:baseMid()}}),150)}
-function setMainData(){
+$('#xfSet').onclick=xfDialog;
+function setMainData(){xfBtn();
   const d=state.ctype==='heikin'?heikin(data):data;
   main.applyOptions({priceFormat:pfmt(data.at(-1)?.close)});main.setData(d.map((c,i)=>mpt(c,d[i-1]?.close)));baseUpd();
 }
@@ -1102,7 +1145,7 @@ async function load(){const tok=++LOADTOK;gridSt();
       if(!r.ok){let m='Simbol invalid';try{m=(await r.json()).msg||m}catch(e){}throw new Error(m)}const j=await r.json();if(tok!==LOADTOK)return;if(!j.length)break;
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
-    RAWD=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));XB={};data=xfD();
+    RAWD=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));data=xfD();
     state.auto=true;try{applyAxis()}catch(e){warn('applyAxis',e)}
     if(RP.on){rpStop();RP.sub=null;RP.full=data;if(RP.pick){buildMain();renderAll()}else{const i=RP.t?data.findIndex(b=>b.time>RP.t):-1;RP.idx=Math.max(20,i<0?data.length:i);rpShow();rpFocus()}$('#status').textContent='';legend(data.length-1);return}
     // graficul apare imediat; LongShort PRO (istoric pe TF-uri mari) vine după
@@ -1411,7 +1454,7 @@ $('#price').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;e.pr
   ctxMenu(e,[{l:'Resetează vizualizarea graficului',k:'Alt+R',f:resetView},'-',{l:`Copiază prețul ${P}`,f:()=>navigator.clipboard?.writeText(String(+pr.toPrecision(8)))},{l:`Adaugă alertă la ${P}`,k:'Alt+A',f:()=>addAlert(pr)},{l:`Linie orizontală la ${P}`,k:'Alt+H',f:()=>hlineAt(pr)},'-',
    {l:'Compară simbol…',f:()=>openSearch('cmp')},{l:'Adaugă indicator…',k:'/',f:()=>$('#indBtn').click()},{l:'Șabloane indicatori…',f:()=>$('#tplBtn').click()},'-',
    {l:(hideDraw?'Arată':'Ascunde')+' toate desenele',f:()=>setTool('eye')},{l:`Elimină desenele (${list().length})`,red:1,f:()=>setTool('trash')},{l:`Elimină indicatorii (${ind.list.length})`,red:1,f:()=>{if(confirm('Elimini toți indicatorii?')){ind.list=[];saveI();renderAll()}}},'-',
-   {l:'Captură grafic',f:()=>$('#hShot').click()},{l:'Setări grafic…',f:()=>$('#csBtn').click()}])});
+   {l:'Captură grafic',f:()=>$('#hShot').click()},...(XF()?[{l:'Setări '+XNAME[state.ctype]+'…',f:xfDialog}]:[]),{l:'Setări grafic…',f:()=>$('#csBtn').click()}])});
 addEventListener('keydown',e=>{if(!e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase(),last=ctxPr??data.at(-1)?.close;
   if(k==='r'){e.preventDefault();resetView()}if(k==='a'){e.preventDefault();addAlert(last)}if(k==='h'){e.preventDefault();hlineAt(last)}
   // scurtături ca în TradingView: unelte de desen, scări, mergi la dată, adaugă în watchlist
@@ -1692,7 +1735,7 @@ function gridTools(){if(EMBED)return;const w=gWin();let s=null;if(w)try{s=w.gToo
   gTMark=true;try{markTools()}finally{gTMark=false;tool=o.tool;magnet=o.magnet;magMode=o.magMode;stay=o.stay;hideDraw=o.hideDraw;locked=o.locked}}
 // antetul arată simbolul, intervalul și tipul graficului activ
 function gridHdr(){if(EMBED)return;const w=gWin();let s=null;if(w)try{s=w.gState()}catch(e){}const o={sym:state.sym,tf:state.tf,ctype:state.ctype};if(s)Object.assign(state,s);
-  try{$('#sym').value=state.sym;$('#ctype').value=state.ctype;markTf();symIcon()}catch(e){}finally{Object.assign(state,o)}gridTools()}
+  try{$('#sym').value=state.sym;$('#ctype').value=state.ctype;markTf();symIcon();gHN=true;xfBtn()}catch(e){}finally{gHN=false;Object.assign(state,o)}gridTools()}
 if(!EMBED){
   $('header').addEventListener('click',e=>{const w=gWin();if(!w||!w.gState)return;const b=e.target.closest('button');if(!b||['gridBtn','layBtn','hFull','hSet'].includes(b.id))return;
     const t=b.dataset.tf?w.document.querySelector(`#tfs button[data-tf="${b.dataset.tf}"]`):b.id?w.document.getElementById(b.id):null;if(!t)return;
