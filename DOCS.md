@@ -72,7 +72,11 @@ Funcțiile cheie:
     - Live: `onK` actualizează `RAWD`, iar `xfLive` reconstruiește cel mult o dată pe secundă.
     - Kagi e o linie în trepte, verde (yang) sau roșie (yin). Point & Figure apare ca lumânări (coloane X verzi, O roșii), nu cu simbolurile X/O.
     - Replay e oprit pentru aceste tipuri.
-  - **Lipsesc:** Volume candles și HLC area. Biblioteca nu permite lățimi diferite de lumânare și nici umplerea între două linii.
+  - **Lumânări de volum și Arie HLC** (15.12.2026) sunt desenate de noi, prin seriile personalizate din lightweight-charts 4.1+ (`addCustomSeries`, clasele `VolCandles` și `HlcArea`).
+    - Lumânări de volum: lățimea corpului e proporțională cu volumul, față de cel mai mare volum din zona vizibilă, cu un minim de 12%. Fitilul respectă setarea „Fitil”.
+    - Arie HLC: linia maximului (verde), a minimului (roșu) și a închiderii (gri), cu umplere verde între maxim și închidere și roșie între închidere și minim.
+    - Scara automată folosește maximul și minimul, iar eticheta de preț arată închiderea (`priceValueBuilder`).
+  - Graficul are acum toate cele 18 tipuri din TradingView.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).
