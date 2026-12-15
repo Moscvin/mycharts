@@ -92,6 +92,11 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Scara de preț** (15.12.2026), ca în TradingView:
+  - Prețurile au separator de mii (`45,348.84`), cu zecimalele simbolului (DOGE 5).
+  - Scara are cel puțin 72px (înainte 80px). Graficul și panourile primesc la fiecare secundă aceeași lățime, ca axa timpului să rămână aliniată.
+  - Numărătoarea până la închiderea barei e lipită sub eticheta prețului, ca o singură etichetă cu colțurile de jos rotunjite.
+  - Ce era deja la fel: fontul de 12px, textul `#b8b8b8`, eticheta de 17px în culoarea lumânării, cu text alb.
 - **Legenda graficului** (15.12.2026), ca în TradingView:
   - Rândurile au 24px; textul e `#dbdbdb`, iar parametrii indicatorilor `#8c8c8c`.
   - Titlul are 16px, sigla monedei 18px și forma „BTC / TetherUS · 4h · Binance”. Intervalul și bursa au aceeași mărime și culoare ca titlul.
