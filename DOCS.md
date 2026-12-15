@@ -87,6 +87,7 @@ Funcțiile cheie:
   - comutator pornit (magnet etc.): `#dbdbdb`;
   - meniuri (context, unelte, meniul graficului): fundal `#131313`, iar elementul de sub mouse `#222`;
   - simbolul selectat din watchlist rămâne `#142e61` și la hover.
+- **Prețul nou din watchlist** (15.12.2026): la fiecare preț nou se colorează doar cifra, nu fundalul. Cifra devine verde `#22ab94` dacă prețul a urcat și roșie `#f23645` dacă a scăzut, cam 0,7 s, apoi revine la culoarea normală. Așa face și TradingView, cu clasele `highlightUp` și `highlightDown`.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).

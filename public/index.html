@@ -80,10 +80,10 @@
   .srow{display:flex!important;align-items:center;gap:10px}.srow .sn{display:flex;flex-direction:column;flex:1;min-width:0}.srow .sn .q{font-size:12px}.srow .sp{font-size:12px;color:#d1d4dc;text-align:right;min-width:120px}.srow .sp i{font-style:normal}.srow .tag{font-size:11px;background:#2a2e39;border-radius:3px;padding:2px 6px;color:var(--mut)}.srow .ex{font-size:11px;color:var(--mut);min-width:70px;text-align:right}
   .srow.kb{background:#2a2e39}.srow mark{background:none;color:#2962ff}.shd{padding:8px 16px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between}.shd b{font-weight:400;cursor:pointer;color:#2962ff}
   #wlh span{cursor:pointer;user-select:none;white-space:nowrap}.wl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wlh span:hover{color:#d1d4dc}#wlLists{font-size:12px;padding:3px 8px;background:#2a2e39;border-radius:4px;margin-right:4px}.wl .x{margin-left:auto}
-  .fu{animation:fu 1s}.fd{animation:fd 1s}@keyframes fu{from{background:#08998166}}@keyframes fd{from{background:#f2364566}}
+  /* ca în TradingView (highlightUp/Down): doar cifra se colorează la un preț nou, fundalul rămâne */.fu{animation:fu 1s}.fd{animation:fd 1s}@keyframes fu{0%,70%{color:#22ab94}}@keyframes fd{0%,70%{color:#f23645}}@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
   #detail .dh{margin:16px 0 8px;font-size:14px;color:#d1d4dc;font-weight:600;text-transform:none}.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.perf div{border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.perf span{color:var(--mut);font-size:12px}
   .ggs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.gg{text-align:center}.gg .gt{color:var(--mut);font-size:11px}.ggs .gg:nth-child(2) svg{transform:scale(1.1)}.gcnt{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.6}.gcnt b{font-weight:500}
-  .toast{position:fixed;right:70px;top:60px;z-index:99;background:#1e222d;border:1px solid #2962ff;border-radius:6px;padding:12px 16px;box-shadow:0 6px 20px #000a;max-width:320px;animation:fu 1s}
+  .toast{position:fixed;right:70px;top:60px;z-index:99;background:#1e222d;border:1px solid #2962ff;border-radius:6px;padding:12px 16px;box-shadow:0 6px 20px #000a;max-width:320px;animation:tin .25s}
   #legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none}
   #legend .t{font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center}
   #legend .t small{font-size:13px;color:var(--mut)}
