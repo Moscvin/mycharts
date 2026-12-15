@@ -17,8 +17,8 @@
   #sym{background:#303030;color:#b8b8b8;border-radius:14px;height:28px;box-sizing:border-box;padding:0 14px 0 36px;font-weight:600;width:190px;text-transform:uppercase}#symw{position:relative;display:inline-flex;align-items:center}#symico{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#d1d4dc}#symico .ci{border-radius:50%;background:#363a45}
   #sym:focus{background:#363a45}
   .tf button{padding:6px 7px;font-size:14px}
-  #main{flex:1;display:flex;min-height:0;gap:4px;background:#000}
-  #grid{flex:1;display:grid;gap:4px;min-width:0;min-height:0;background:#000}#grid>*{min-width:0;min-height:0;position:relative}
+  #main{flex:1;display:flex;min-height:0;gap:4px;background:#222}
+  #grid{flex:1;display:grid;gap:4px;min-width:0;min-height:0;background:#222}#grid>*{min-width:0;min-height:0;position:relative}
   .gcell iframe{border:0;width:100%;height:100%;display:block;background:var(--panel)}
   #grid.multi>.gact::after{content:'';position:absolute;inset:0;border:2px solid var(--acc);pointer-events:none;z-index:60}
   #gpop{position:fixed;z-index:200;background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px #000a;display:none;width:268px}
@@ -65,8 +65,8 @@
   #dsmodal h5{color:var(--mut);font-size:12px;margin:12px 10px 4px;text-transform:uppercase}#dsmodal input[type=number]{background:#2a2e39;padding:5px;width:90px;border:0}
   #rtBtn{position:absolute;right:92px;bottom:40px;z-index:7;background:#2a2e39;border-radius:50%;width:28px;height:28px;padding:0;display:none;font-size:16px}
   #axb{display:none!important}#axb button{font-size:14px;padding:0 6px}
-  #rbar{width:44px;background:var(--panel);border-left:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;flex-shrink:0}
-  #rbar button{width:38px;height:38px;font-size:17px;border-radius:8px}#rbar button:hover{background:#222}#rbar button.on{background:#303030;color:inherit}#rbar button.on:hover{background:#464646}
+  #rbar{width:45px;box-sizing:border-box;background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:2px;flex-shrink:0}#side:not([style*="none"])+#rbar{margin-left:-4px}#side{border-left:1px solid #222;box-sizing:border-box}
+  #rbar button{width:38px;height:38px;margin:3px;padding:0;flex-shrink:0;font-size:17px;border-radius:8px;color:#b8b8b8;display:flex;align-items:center;justify-content:center}#rbar svg{width:26px;height:26px;stroke-width:1.3}#rbar button:hover{background:#222}#rbar button.on{background:#303030;color:#b8b8b8}#rbar button.on:hover{background:#464646}
   .alr,.otr,.dwr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2e39}.alr.hit{opacity:.5}.alr b,.otr b{cursor:pointer;font-weight:400;margin-left:8px;color:var(--mut)}.alr b:hover,.otr b:hover{color:#fff}
   .otr{cursor:pointer}.otr.sel{background:#2962ff22}.otr.off{opacity:.45}.alnote{color:var(--mut);font-size:12px;padding:10px 12px}.dwr span:first-child{color:var(--mut)}.dwh{padding:8px 12px 2px;color:#d1d4dc;font-weight:600}
   header{flex-wrap:nowrap!important;overflow:hidden}header button{white-space:nowrap}#tfs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex-shrink:1;scrollbar-width:none}#tfs button{flex-shrink:0}#tfMore{flex-shrink:0;padding:4px 7px;color:#d1d4dc;font-size:18px;line-height:1}#indBtn i{margin-right:3px}#ctBtn{padding:0 6px;flex-shrink:0}#ctx .star{font-weight:400;color:#8c8c8c;padding:0 2px;margin-left:16px;cursor:pointer}#ctx .star:hover{color:#b8b8b8}#ctx .star.on{color:#f7a600}#ctx .cti{display:inline-flex;vertical-align:middle;margin-right:8px;font-style:normal}
@@ -262,12 +262,12 @@ const store = { get:(k,d)=>{try{const k2=ck2(k);return JSON.parse(localStorage.g
     document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}return false}} };
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
 const FONT='-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
-const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:true,gridc:'#1c1c1c',txt:'#b2b5be',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));
+const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:true,gridc:'#1c1c1c',txt:'#b8b8b8',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));if(CS.txt==='#b2b5be')CS.txt='#b8b8b8'; // textul scărilor ca în TradingView
 const tzD=t=>{const d=new Date(t*1000);return CS.tz==='utc'?new Date(d.getTime()+d.getTimezoneOffset()*60000):d};
 const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];const p2=n=>String(n).padStart(2,'0');
 const theme = { layout:{background:{color:CS.bg},textColor:CS.txt,fontSize:12,fontFamily:FONT}, grid:{vertLines:{color:CS.gridc,visible:CS.grid},horzLines:{color:CS.gridc,visible:CS.grid}},
   localization:{timeFormatter:t=>{const d=tzD(t);return `${['dum','lun','mar','mie','joi','vin','sâm'][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} '${String(d.getFullYear()).slice(2)}  ${p2(d.getHours())}:${p2(d.getMinutes())}`}},
-  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,minBarSpacing:0.05,rightBarStaysOnScroll:true,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
+  crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9c9c9c',labelBackgroundColor:'#303030'},horzLine:{color:'#9c9c9c',labelBackgroundColor:'#303030'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,minBarSpacing:0.05,rightBarStaysOnScroll:true,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
 
 let state = store.get('mc_state', { sym:'BTCUSDT', tf:'1h', ctype:'candle', log:false });
 let data = [], RAWD = [], ws = null; // RAWD = barele bursei; data = ce arată graficul (la Renko, Kagi… cărămizile)
@@ -331,7 +331,7 @@ const IND={
     data.forEach((d,i)=>{if(dir>=0&&d.high>pv){pv=d.high;piv[piv.length-1]=[i,pv]}if(dir<0&&d.low<pv){pv=d.low;piv[piv.length-1]=[i,pv]}
       if(dir>=0&&d.low<pv*(1-p[0]/100)){dir=-1;pv=d.low;piv.push([i,pv])}else if(dir<=0&&d.high>pv*(1+p[0]/100)){dir=1;pv=d.high;piv.push([i,pv])}});
     for(let k=1;k<piv.length;k++){const [i0,v0]=piv[k-1],[i1,v1]=piv[k];for(let i=i0;i<=i1;i++)o[i]=v0+(v1-v0)*(i-i0)/((i1-i0)||1)}return [L1(o)]}},
- vol:{name:'Volum',cat:'Volum',p:[],pn:[],cs:['#089981','#f23645'],special:'vol'},
+ vol:{name:'Volum',cat:'Volum',p:[],pn:[],cs:['#26a69a','#ef5350'],special:'vol'},
  rsi:{name:'Relative Strength Index (RSI)',cat:'Oscilatoare',pane:1,p:[14,14],pn:['Lungime','Lungime MA (RSI-based MA)'],cs:['#7e57c2','#fdd835'],lv:[70,50,30],range:[0,100],calc:p=>{const r=rsi(C(),p[0]);return [L1(r),L1(smaN(r,p[1]||14),null,1)]}},
  stochrsi:{name:'Stochastic RSI',cat:'Oscilatoare',pane:1,p:[3,3,14,14],pn:['K','D','RSI','Stoch'],cs:['#2962ff','#ff6d00'],lv:[80,20],range:[0,100],calc:p=>{const r=rsi(C(),p[2]);const {o,v}=nz(r);const h=highest(v,p[3]),l=lowest(v,p[3]);const st=v.map((x,i)=>h[i]==null?null:h[i]===l[i]?0:100*(x-l[i])/(h[i]-l[i]));const k=smaN(st,p[0]),d=smaN(k,p[1]);const pad=a=>r.map((_,i)=>i<o?null:a[i-o]);return [L1(pad(k)),L1(pad(d))]}},
  macd:{name:'MACD',cat:'Oscilatoare',pane:1,p:[12,26,9],pn:['Rapidă','Lentă','Semnal'],cs:['#2962ff','#ff6d00'],lv:[0],calc:p=>{const m=sub(ema(C(),p[0]),ema(C(),p[1])),sg=emaN(m,p[2]);
@@ -651,7 +651,7 @@ function renderOverlays(){
   Object.values(ovSeries).flat().forEach(s=>chart.removeSeries(s)); ovSeries={};ovVals={};
   for(const it of ind.list){const o=IND[it.k];if(o.pane||!data.length||tfOff(it))continue;
     if(o.special==='vol'){const v=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false,visible:!it.hide});chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
-      const vd=data.map(d=>({time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'66'}));v.setData(vd);ovSeries[it.id]=[v];ovVals[it.id]=[{d:vd,c:'#b2b5be',vol:1}];continue}
+      const vd=data.map(d=>({time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'80'}));v.setData(vd);ovSeries[it.id]=[v];ovVals[it.id]=[{d:vd,c:'#b2b5be',vol:1}];continue}
     const lines=icalc(it);
     ovSeries[it.id]=lines.map((l,j)=>{const s=chart.addLineSeries({color:icol(it,j),lineWidth:it.ws?.[j]||l.w||(o.dots?2:j?1:2),priceLineVisible:false,lastValueVisible:!!it.lbl,crosshairMarkerVisible:false,visible:!it.hide&&!it.lh?.[j],
       lineStyle:o.dots?LC.LineStyle.Dotted:(it.lst?.[j]||0),lineType:o.dots?2:0});s.setData(l.d);return s});
@@ -1214,7 +1214,7 @@ function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,v
 var XH=false,liveT=0;
 function liveInd(){if(!data.length||RP.on)return;const n=data.length,d=data[n-1];
   for(const it of ind.list){const o=IND[it.k];if(tfOff(it))continue;try{
-    if(o.special==='vol'){const S=ovSeries[it.id]?.[0],V=ovVals[it.id]?.[0];if(!S||!V)continue;const p={time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'66'};
+    if(o.special==='vol'){const S=ovSeries[it.id]?.[0],V=ovVals[it.id]?.[0];if(!S||!V)continue;const p={time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'80'};
       if(V.d.at(-1)?.time===p.time)V.d[V.d.length-1]=p;else V.d.push(p);S.update(p);continue}
     const P=o.pane?panes[it.id]:null,S=o.pane?P?.sers:ovSeries[it.id],V=o.pane?P?.vals:ovVals[it.id];if(!S||!V)continue;
     let q=0;for(const l of icalc(it)){if(o.pane&&l.type==='dots')continue;const s=S[q],v=V[q];q++;if(!s||!v)continue;v.d=l.d;const pt=l.d.at(-1);if(l.fut)s.setData(l.d);else if(pt&&pt.time===d.time)s.update(pt)}

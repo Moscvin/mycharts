@@ -92,6 +92,13 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Bara din dreapta și graficul** (15.12.2026), ca în TradingView:
+  - Bara din dreapta are 45px, lipită de panoul Watchlist, fără margine proprie; butoanele de 38px stau în rânduri de 44px.
+    - Iconițele au ~26px, culoarea `#b8b8b8`; butonul activ are `#303030`.
+  - Spațiile dintre panouri sunt `#222` (înainte `#000`), iar panoul din dreapta are o linie `#222` în stânga.
+  - Crucea (crosshair) are linii `#9c9c9c` și etichete `#303030`, iar textul scărilor e `#b8b8b8`.
+    - Setările vechi cu `#b2b5be` se mută singure pe `#b8b8b8`.
+  - Volumul are culorile `#26a69a` / `#ef5350` la 50% opacitate.
 - **Bara de jos** (15.12.2026), ca în TradingView:
   - 38px înălțime, cu o linie `#222` deasupra;
   - textul are 14px și culoarea `#b8b8b8`, iar butoanele au 34px și colțuri de 6px (hover `#222`);
