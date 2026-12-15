@@ -96,7 +96,9 @@ Funcțiile cheie:
   - 38px înălțime, cu o linie `#222` deasupra;
   - textul are 14px și culoarea `#b8b8b8`, iar butoanele au 34px și colțuri de 6px (hover `#222`);
   - separatoarele de 1×22px `#303030` sunt înainte de „Mergi la dată”, ceas și butoanele de scară; ceasul are și el hover.
-  - Butoanele %, log și auto au rămas, deși TradingView nu le mai arată în bara de jos.
+  - Ca în TradingView, bara de jos nu mai are butoanele %, log, auto și rotița de setări; ceasul e ultimul în dreapta.
+    - Scara se schimbă din meniul de click-dreapta pe scara de preț (Scalare automată, Inversează, Normală, Procentuală, Logaritmică) sau cu Alt+P / Alt+L, iar setările din rotița din bara de sus.
+    - `#axb` a rămas în pagină, ascuns, pentru scurtături.
 - **Bara de sus** (15.12.2026), ca în TradingView:
   - 38px înălțime, plus 4px spațiu până la grafic;
   - spațiile dintre panouri sunt `#222` (fundalul paginii), ca în TradingView;
