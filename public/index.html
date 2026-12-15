@@ -13,7 +13,7 @@
   .sep{width:1px;height:24px;background:var(--line);margin:0 6px}
   input,select,button{background:transparent;color:var(--txt);border:0;border-radius:4px;padding:6px 8px;font:inherit;outline:none}
   select option{background:#1e222d}
-  button{cursor:pointer}button:hover,select:hover{background:var(--hov)}button.on{background:var(--hov);color:#fff}
+  button{cursor:pointer}button:hover,select:hover{background:var(--hov)}button.on{background:#303030;color:#fff}
   #sym{background:#2a2e39;border-radius:18px;padding:7px 14px 7px 36px;font-weight:600;width:190px;text-transform:uppercase}#symw{position:relative;display:inline-flex;align-items:center}#symico{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#d1d4dc}#symico .ci{border-radius:50%;background:#363a45}
   #sym:focus{background:#363a45}
   .tf button{padding:6px 7px;font-size:14px}
@@ -32,7 +32,7 @@
   #grid{position:relative}#grid>.gfull{position:absolute;inset:0;z-index:100;grid-area:auto!important}
   #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:2px;padding:6px;flex-shrink:0}
   #tools button{height:36px;flex-shrink:0;font-size:18px;color:#b2b5be;padding:0}
-  #tools button.on{color:var(--acc);background:#2962ff22}
+  #tools button{border-radius:6px}#tools button.on{background:#303030;color:#b2b5be}#tools button.on.pr{background:#f2f2f2;color:#000}#tools button.on.pr .mg{color:#000}
   #tools svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   #tools{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative;z-index:20}
   #tools .tb{position:relative}#tools .tb .ar{position:absolute;right:1px;bottom:1px;font-size:8px;color:#787b86;padding:3px;line-height:1;opacity:0}#tools .tb:hover .ar{opacity:1}
@@ -66,7 +66,7 @@
   #rtBtn{position:absolute;right:92px;bottom:40px;z-index:7;background:#2a2e39;border-radius:50%;width:28px;height:28px;padding:0;display:none;font-size:16px}
   #axb{display:flex;gap:2px;margin-left:8px}#axb button{font-size:12px;padding:3px 7px}
   #rbar{width:44px;background:var(--panel);border-left:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;flex-shrink:0}
-  #rbar button{width:34px;height:34px;font-size:17px;border-radius:4px}#rbar button.on{background:#2a2e39;color:#2962ff}
+  #rbar button{width:38px;height:38px;font-size:17px;border-radius:8px}#rbar button.on{background:#303030;color:inherit}
   .alr,.otr,.dwr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2e39}.alr.hit{opacity:.5}.alr b,.otr b{cursor:pointer;font-weight:400;margin-left:8px;color:var(--mut)}.alr b:hover,.otr b:hover{color:#fff}
   .otr{cursor:pointer}.otr.sel{background:#2962ff22}.otr.off{opacity:.45}.alnote{color:var(--mut);font-size:12px;padding:10px 12px}.dwr span:first-child{color:var(--mut)}.dwh{padding:8px 12px 2px;color:#d1d4dc;font-weight:600}
   header{flex-wrap:nowrap!important;overflow:hidden}header button{white-space:nowrap}#tfs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex-shrink:1;scrollbar-width:none}#tfs button{flex-shrink:0}#tfMore{flex-shrink:0;padding:4px 7px;color:#d1d4dc;font-size:18px;line-height:1}#indBtn i{margin-right:3px}
@@ -1074,7 +1074,7 @@ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clie
 function setTool(t){if(gTFwd(t))return;if(t==='magnet'){magnet=magnet?0:magMode;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
   if(t==='trash'){if(list().length&&confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[state.sym]=[];saveD();sel=null;showProps()}return}
   tool=t;creating=null;sel=null;showProps();markTools();cv.style.pointerEvents=t==='none'?'none':'auto';cv.style.cursor=t==='none'?'':'crosshair'}
-function markTools(){if(EMBED&&gInit)gPost({t:'tools'});if(!EMBED&&gInit&&GACT&&!gTMark)return gridTools();const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=magMode===2?'P':'S',mg.style.opacity=magnet?1:.45;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
+function markTools(){if(EMBED&&gInit)gPost({t:'tools'});if(!EMBED&&gInit&&GACT&&!gTMark)return gridTools();const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=magMode===2?'P':'S',mg.style.opacity=magnet?1:.45;document.querySelectorAll('#tools button').forEach(b=>{const pr=(b.dataset.tool==='magnet'&&!!magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked);b.classList.toggle('on',b.dataset.tool===tool||pr);b.classList.toggle('pr',pr)})}
 buildTools();
 // hover: activează canvas-ul doar peste un desen
 $('#price').addEventListener('mousedown',e=>{if(e.target===cv||e.button!==0)return;if(tool==='none'&&!e.shiftKey&&!locked&&!hideDraw&&hit(...pos(e))){e.stopPropagation();e.preventDefault();cv.style.pointerEvents='auto';cv.dispatchEvent(new MouseEvent('mousedown',e));return}

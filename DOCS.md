@@ -77,6 +77,10 @@ Funcțiile cheie:
     - Arie HLC: linia maximului (verde), a minimului (roșu) și a închiderii (gri), cu umplere verde între maxim și închidere și roșie între închidere și minim.
     - Scara automată folosește maximul și minimul, iar eticheta de preț arată închiderea (`priceValueBuilder`).
   - Graficul are acum toate cele 18 tipuri din TradingView.
+- **Culori la starea activă** (15.12.2026), luate din stilurile TradingView pentru tema întunecată:
+  - Unealta de desen activă și butoanele active din bara din dreapta și din antet au fundal gri `#303030`, colțuri rotunjite de 6px, iar iconița își păstrează culoarea. Înainte erau albastre.
+  - Comutatoarele pornite (magnet, „rămâi în desen”, blocare, ascundere) au fundal alb `#f2f2f2` și iconiță neagră.
+  - Simbolul selectat din watchlist are fundal `#142e61`, ca în TradingView; acesta nu s-a schimbat.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).
