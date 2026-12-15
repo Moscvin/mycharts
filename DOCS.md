@@ -81,6 +81,12 @@ Funcțiile cheie:
   - Unealta de desen activă și butoanele active din bara din dreapta și din antet au fundal gri `#303030`, colțuri rotunjite de 6px, iar iconița își păstrează culoarea. Înainte erau albastre.
   - Comutatoarele pornite (magnet, „rămâi în desen”, blocare, ascundere) au fundal alb `#f2f2f2` și iconiță neagră.
   - Simbolul selectat din watchlist are fundal `#142e61`, ca în TradingView; acesta nu s-a schimbat.
+- **Hover ca în TradingView** (15.12.2026). Iconița nu își schimbă culoarea, doar fundalul:
+  - buton normal, rând din watchlist sau din lista de indicatori: `#222`;
+  - buton activ (unealtă, bara din dreapta, antet): `#464646`;
+  - comutator pornit (magnet etc.): `#dbdbdb`;
+  - meniuri (context, unelte, meniul graficului): fundal `#131313`, iar elementul de sub mouse `#222`;
+  - simbolul selectat din watchlist rămâne `#142e61` și la hover.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).
