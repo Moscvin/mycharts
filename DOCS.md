@@ -92,6 +92,15 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Legenda graficului** (15.12.2026), ca în TradingView:
+  - Rândurile au 24px; textul e `#dbdbdb`, iar parametrii indicatorilor `#8c8c8c`.
+  - Titlul are 16px, sigla monedei 18px și forma „BTC / TetherUS · 4h · Binance”. Intervalul și bursa au aceeași mărime și culoare ca titlul.
+  - Rândul OHLC: etichetele O, H, L, C sunt `#dbdbdb`, valorile sunt colorate după direcție, cu 6px între perechi.
+  - La hover, indicatorii (pe grafic și în panouri) primesc un chenar `#303030` și 4 butoane-iconiță de 28×22, cu hover `#222`:
+    - ochi (ascunde/arată, tăiat când e ascuns);
+    - setări;
+    - coș (elimină);
+    - „Mai multe” (⋯) — un meniu cu Mută panoul sus/jos, Ascunde, Setări și Elimină. Săgețile ↑↓ s-au mutat aici, ca în TradingView.
 - **Bara din dreapta și graficul** (15.12.2026), ca în TradingView:
   - Bara din dreapta are 45px, lipită de panoul Watchlist, fără margine proprie; butoanele de 38px stau în rânduri de 44px.
     - Iconițele au ~26px, culoarea `#b8b8b8`; butonul activ are `#303030`.
