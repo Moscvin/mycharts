@@ -55,7 +55,16 @@ Funcțiile cheie:
 ## 3. Funcționalități (ce e făcut)
 
 - **Graficul:**
-  - Tipuri, ca în TradingView: bare, lumânări, lumânări goale, Heikin Ashi, linie, linie cu marcaje, linie în trepte, arie, linie de bază (nivelul de bază la 50% din prețurile vizibile, `baseMid`), coloane (scara pornește de la prețurile vizibile, nu de la 0), maxim-minim. Transformarea barelor e în `mpt(c, închiderea anterioară)`. Lipsesc tipurile care nu depind de timp: Renko, Line break, Kagi, Point & Figure, Range, plus Volume candles și HLC area.
+  - Tipuri, ca în TradingView: bare, lumânări, lumânări goale, Heikin Ashi, linie, linie cu marcaje, linie în trepte, arie, linie de bază (nivelul de bază la 50% din prețurile vizibile, `baseMid`), coloane (scara pornește de la prețurile vizibile, nu de la 0), maxim-minim. Transformarea barelor e în `mpt(c, închiderea anterioară)`.
+  - **Tipuri care nu depind de timp** (adăugate pe 15.12.2026): Renko, Line break (3 linii), Kagi, Point & Figure (inversare la 3 căsuțe), Range.
+    - Se construiesc din barele bursei: `RAWD` sunt barele bursei, iar `data` e ce arată graficul (`xfD()`, `xform`).
+    - Indicatorii se calculează pe cărămizi, ca în TradingView.
+    - Mărimea căsuței e ATR(14) pe barele încărcate, rotunjită la pasul de preț și fixată pentru simbol și interval (`xBox`, `XB`).
+    - Fiecare cărămidă are ora barei care a format-o; cărămizile din aceeași bară primesc +1 s, ca timpul să crească.
+    - Live: `onK` actualizează `RAWD`, iar `xfLive` reconstruiește cel mult o dată pe secundă.
+    - Kagi e o linie în trepte, verde (yang) sau roșie (yin). Point & Figure apare ca lumânări (coloane X verzi, O roșii), nu cu simbolurile X/O.
+    - Replay e oprit pentru aceste tipuri.
+  - **Lipsesc:** Volume candles și HLC area. Biblioteca nu permite lățimi diferite de lumânare și nici umplerea între două linii.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).
@@ -100,7 +109,8 @@ Funcțiile cheie:
   - **Dialogurile** deschise într-un grafic în plus (indicatori, căutare, comparare, setări indicator, meniul de intervale) îl întind pe toată zona graficelor cât sunt deschise. Iframe-ul trimite `{t:'full'}`, iar celula primește clasa `.gfull`. Meniurile de click-dreapta pe grafic nu întind graficul.
   - **Alerte din orice grafic:** în iframe, `addAlert` (butonul de sus, Alt+A, „+” de lângă scară) trimite `{t:'alert', sym, price}`. Dialogul se deschide în pagina principală cu simbolul și prețul graficului respectiv. Alertele sunt citite din nou în toate graficele la evenimentul `storage` pe `mc_alerts`, deci liniile apar peste tot. O schimbare în `mc_cs` (setări grafic) reîncarcă graficele în plus.
   - **Mai ușor:** un grafic în plus nu mai descarcă `exchangeInfo` spot și futures (câțiva MB) și nici `ticker/price`. Lista de simboluri o ia de la pagina principală (`gPull`, `gAllSym`). Graficele în plus se încarcă pe rând (`gLoadQ`): primul după 0,8 s, apoi fiecare la 0,7 s după încărcarea celui dinainte. Watchlist-ul live, verificarea alertelor și serverul de alerte rulează doar în pagina principală.
-  - **Desene:** bara din stânga rămâne în fiecare grafic.
+  - **Bara de desene din stânga e una singură:** `setTool` trimite unealta la graficul activ (`gTFwd`), iar bara arată starea lui (`gridTools`, `gTools`): unealta aleasă, magnetul, blocarea, ascunderea. Când graficul revine la cursor după un desen, iframe-ul anunță `{t:'tools'}`. În iframe-uri bara e ascunsă.
+  - **Meniurile deschise din bara de sus** pentru un grafic în plus apar sub butonul apăsat (`gHdrPos`), după ce graficul s-a întins.
   - **Graficul activ** are chenar albastru și e cel pe care ai dat click ultima dată; click-ul în watchlist îi schimbă simbolul (`gridGo`).
   - **Sincronizarea** merge prin `BroadcastChannel('mc_grid')`, cu setările în `mc_grid`:
     - simbol și interval: fiecare `load()` anunță ce arată (`gridSt`);

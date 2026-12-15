@@ -27,7 +27,7 @@
   #gpop .gt{height:30px;display:grid;gap:2px;padding:4px;border-radius:4px;cursor:pointer;border:1px solid transparent}#gpop .gt:hover{background:var(--hov)}#gpop .gt.on{border-color:var(--acc)}
   #gpop .gt i{background:#787b86;border-radius:1px}#gpop .gt.on i{background:var(--acc)}
   #gpop label{display:flex;align-items:center;gap:8px;padding:5px 2px;cursor:pointer}
-  body.embed #side,body.embed #rbar,body.embed #gridBtn,body.embed #layBtn,body.embed #hFull{display:none!important}
+  body.embed #tools,body.embed #side,body.embed #rbar,body.embed #gridBtn,body.embed #layBtn,body.embed #hFull{display:none!important}
   body.embed header{height:0;min-height:0;padding-top:0;padding-bottom:0;border:0;overflow:hidden}
   #grid{position:relative}#grid>.gfull{position:absolute;inset:0;z-index:100;grid-area:auto!important}
   #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:2px;padding:6px;flex-shrink:0}
@@ -138,7 +138,7 @@
   <div class="sep"></div>
   <span class="tf" id="tfs"></span><button id="tfMore" title="Toate intervalele (o zi, o săptămână, o lună…)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="sep"></div>
-  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="bar">Bare</option><option value="hollow">Lumânări goale</option><option value="line">Linie</option><option value="linemk">Linie cu marcaje</option><option value="step">Linie în trepte</option><option value="area">Arie</option><option value="baseline">Linie de bază</option><option value="columns">Coloane</option><option value="hilo">Maxim-minim</option></select>
+  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="bar">Bare</option><option value="hollow">Lumânări goale</option><option value="line">Linie</option><option value="linemk">Linie cu marcaje</option><option value="step">Linie în trepte</option><option value="area">Arie</option><option value="baseline">Linie de bază</option><option value="columns">Coloane</option><option value="hilo">Maxim-minim</option><option value="renko">Renko</option><option value="lb">Line break</option><option value="kagi">Kagi</option><option value="pnf">Point &amp; Figure</option><option value="range">Range</option></select>
   <div class="sep"></div>
  <button id="cmpBtn" title="Compară simbol"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></button>
   <div class="sep"></div>
@@ -270,7 +270,7 @@ const theme = { layout:{background:{color:CS.bg},textColor:CS.txt,fontSize:12,fo
   crosshair:{mode:LC.CrosshairMode.Normal,vertLine:{color:'#9598a1',labelBackgroundColor:'#363a45'},horzLine:{color:'#9598a1',labelBackgroundColor:'#363a45'}}, rightPriceScale:{borderVisible:false,minimumWidth:80}, timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,minBarSpacing:0.05,rightBarStaysOnScroll:true,tickMarkFormatter:(t,ty)=>{const d=tzD(t);return ty===0?String(d.getFullYear()):ty===1?MON[d.getMonth()]:ty===2?String(d.getDate()):`${p2(d.getHours())}:${p2(d.getMinutes())}`}} };
 
 let state = store.get('mc_state', { sym:'BTCUSDT', tf:'1h', ctype:'candle', log:false });
-let data = [], ws = null;
+let data = [], RAWD = [], ws = null; // RAWD = barele bursei; data = ce arată graficul (la Renko, Kagi… cărămizile)
 
 // ---------- math ----------
 const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n);
@@ -498,12 +498,48 @@ if(!ind){const old=store.get('mc_ind',{on:{ema:true,ema2:true,vol:true,rsi:true,
 const saveI=()=>store.set('mc_ind2',ind);const has=k=>ind.list.some(x=>x.k===k&&!x.hide);
 const icol=(it,j)=>it.cs?.[j]||IND[it.k].cs?.[j]||['#2962ff','#ff6d00','#089981','#f23645','#7e57c2'][j%5];
 
-let PXD=null;function pxDec(){const a=data.slice(-300);for(let k=0;k<=8;k++){const m=10**k;if(a.every(d=>[d.open,d.high,d.low,d.close].every(v=>Math.abs(v*m-Math.round(v*m))<1e-6)))return k}return null}
+let PXD=null;function pxDec(){const a=(RAWD.length?RAWD:data).slice(-300);for(let k=0;k<=8;k++){const m=10**k;if(a.every(d=>[d.open,d.high,d.low,d.close].every(v=>Math.abs(v*m-Math.round(v*m))<1e-6)))return k}return null}
 function prec(v){v=Math.abs(v||0);return v>=1000?2:v>=10?3:v>=1?4:v>=0.01?5:8}
 function pfmt(v){const p=prec(v);return {type:'price',precision:p,minMove:1/10**p}}
 const fmt=(v,p)=>v==null||isNaN(v)?'—':(+v).toLocaleString('en-US',{minimumFractionDigits:p??prec(v),maximumFractionDigits:p??prec(v)});
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+' B':v>=1e6?(v/1e6).toFixed(2)+' M':v>=1e3?(v/1e3).toFixed(2)+' K':(+v).toFixed(2);
 function heikin(d){let po,pc;return d.map((c,i)=>{const cl=(c.open+c.high+c.low+c.close)/4,op=i?(po+pc)/2:(c.open+c.close)/2;po=op;pc=cl;return {...c,open:op,close:cl,high:Math.max(c.high,op,cl),low:Math.min(c.low,op,cl)}})}
+// ---- tipuri de grafic care nu depind de timp, ca în TradingView: Renko, Line break, Kagi, Point & Figure, Range
+// se construiesc din barele bursei (RAWD); indicatorii se calculează pe cărămizi, ca în TradingView. Mărimea căsuței: ATR(14), fixată la încărcare.
+const XFT=['renko','lb','kagi','pnf','range'],XF=()=>XFT.includes(state.ctype);let XB={};
+function xBox(R){let a=null;for(let i=1;i<R.length;i++){const c=R[i],p=R[i-1].close,tr=Math.max(c.high-c.low,Math.abs(c.high-p),Math.abs(c.low-p));a=a==null?tr:i<=14?a+(tr-a)/i:(a*13+tr)/14}
+  const k=XB.k,key=state.sym+'|'+state.tf;if(k===key&&XB.b)return XB.b;const st=10**-prec(R.at(-1)?.close);const b=Math.max(st,Math.round((a||st)/st)*st);XB={k:key,b};return b}
+const xPush=(o,b)=>{if(o.length&&b.time<=o.at(-1).time)b.time=o.at(-1).time+1;o.push(b)};
+const xR=x=>+x.toFixed(10),xBar=(time,op,cl,v)=>(op=xR(op),cl=xR(cl),{time,open:op,close:cl,high:Math.max(op,cl),low:Math.min(op,cl),volume:v||0});
+function xRenko(R,b){const o=[];if(!R.length)return o;let hi=Math.round(R[0].close/b)*b,lo=hi;
+  for(const c of R){let v=c.volume;for(;;){if(c.close>=hi+b){xPush(o,xBar(c.time,hi,hi+b,v));lo=hi;hi+=b}else if(c.close<=lo-b){xPush(o,xBar(c.time,lo,lo-b,v));hi=lo;lo-=b}else break;v=0}}return o}
+function xLB(R,n=3){const o=[];for(const c of R){const p=c.close;if(!o.length){if(p!==c.open)xPush(o,xBar(c.time,c.open,p,c.volume));continue}
+  const L=o.at(-1),up=L.close>L.open,N=o.slice(-n),hiN=Math.max(...N.map(x=>x.high)),loN=Math.min(...N.map(x=>x.low));
+  if(up?p>L.close:p<L.close)xPush(o,xBar(c.time,L.close,p,c.volume));else if(up?p<loN:p>hiN)xPush(o,xBar(c.time,L.open,p,c.volume))}return o}
+function xKagi(R,r){const o=[];if(!R.length)return o;let dir=0,ext=R[0].close,et=R[0].time,start=R[0].close,yang=R[0].close>=R[0].open,sh=Infinity,wa=-Infinity;
+  const seg=(t,from,to)=>{if(to>from&&to>sh)yang=true;if(to<from&&to<wa)yang=false;xPush(o,{...xBar(t,from,to),color:yang?CS.up:CS.dn})};
+  for(const c of R){const p=c.close;if(!dir){if(Math.abs(p-start)>=r){dir=p>start?1:-1;ext=p;et=c.time}continue}
+    if(dir===1){if(p>ext){ext=p;et=c.time}else if(ext-p>=r){seg(et,start,ext);sh=ext;start=ext;dir=-1;ext=p;et=c.time}}
+    else{if(p<ext){ext=p;et=c.time}else if(p-ext>=r){seg(et,start,ext);wa=ext;start=ext;dir=1;ext=p;et=c.time}}}
+  if(dir)seg(et,start,ext);return o}
+function xPnF(R,b,rev=3){const o=[];if(!R.length)return o;let base=Math.round(R[0].close/b)*b,col={d:0,hi:base,lo:base,t:R[0].time,v:0};
+  const out=x=>xPush(o,{...xBar(x.t,x.d>0?x.lo:x.hi,x.d>0?x.hi:x.lo,x.v),pnf:x.d});
+  for(const c of R){const p=c.close;col.v+=c.volume||0;
+    if(col.d>=0&&p>=col.hi+b){col.hi+=Math.floor((p-col.hi)/b)*b;col.d=1}
+    else if(col.d<=0&&p<=col.lo-b){col.lo-=Math.floor((col.lo-p)/b)*b;col.d=-1}
+    else if(col.d===1&&p<=col.hi-rev*b){out(col);const hi=col.hi-b;col={d:-1,hi,lo:col.hi-Math.floor((col.hi-p)/b)*b,t:c.time,v:0}}
+    else if(col.d===-1&&p>=col.lo+rev*b){out(col);const lo=col.lo+b;col={d:1,lo,hi:col.lo+Math.floor((p-col.lo)/b)*b,t:c.time,v:0}}}
+  if(col.d)out(col);return o}
+function xRange(R,r){const o=[];if(!R.length)return o;let cur={o:R[0].open,h:R[0].open,l:R[0].open,t:R[0].time,v:0};
+  const close=cl=>{xPush(o,{time:cur.t,open:cur.o,high:Math.max(cur.h,cl),low:Math.min(cur.l,cl),close:cl,volume:cur.v})};
+  const step=(p,t)=>{for(let k=0;k<5000;k++){if(p>cur.h){if(p-cur.l>=r){const cl=cur.l+r;cur.h=cl;close(cl);cur={o:cl,h:cl,l:cl,t,v:0};continue}cur.h=p}
+    if(p<cur.l){if(cur.h-p>=r){const cl=cur.h-r;cur.l=cl;close(cl);cur={o:cl,h:cl,l:cl,t,v:0};continue}cur.l=p}break}};
+  for(const c of R){cur.v+=c.volume||0;const path=c.close>=c.open?[c.open,c.low,c.high,c.close]:[c.open,c.high,c.low,c.close];path.forEach(p=>step(p,c.time))}
+  close(R.at(-1).close);return o}
+function xform(R){if(!R.length)return [];const b=xBox(R),t=state.ctype;return t==='renko'?xRenko(R,b):t==='lb'?xLB(R):t==='kagi'?xKagi(R,b):t==='pnf'?xPnF(R,b):t==='range'?xRange(R,b):R}
+const xfD=()=>XF()?xform(RAWD):RAWD;
+let xfT=0,xfQ=0;function xfLive(){const run=()=>{xfT=Date.now();const nd=xform(RAWD),ch=nd.length!==data.length;if(!ch&&JSON.stringify(nd.at(-1))===JSON.stringify(data.at(-1)))return;
+  data=nd;setMainData();if(ch)renderAll();legend(data.length-1)};clearTimeout(xfQ);if(Date.now()-xfT>1000)run();else xfQ=setTimeout(run,1000)}
 function buildMain(){
   if(main)chart.removeSeries(main);
   const t=state.ctype, o={upColor:CS.up,downColor:CS.dn,borderVisible:CS.border,borderUpColor:CS.up,borderDownColor:CS.dn,wickVisible:CS.wick,wickUpColor:CS.up,wickDownColor:CS.dn};
@@ -512,6 +548,7 @@ function buildMain(){
        : t==='baseline'?chart.addBaselineSeries({baseValue:{type:'price',price:baseMid()},topLineColor:CS.up,topFillColor1:CS.up+'47',topFillColor2:CS.up+'0d',bottomLineColor:CS.dn,bottomFillColor1:CS.dn+'0d',bottomFillColor2:CS.dn+'47',lineWidth:2})
        : t==='columns'?chart.addHistogramSeries({color:CS.up,base:0,autoscaleInfoProvider:()=>{const r=chart.timeScale().getVisibleLogicalRange(),a=data.slice(Math.max(0,Math.floor(r?.from??0)),Math.ceil(r?.to??data.length)+1).map(x=>x.close);if(!a.length)return null;const lo=Math.min(...a),hi=Math.max(...a);return {priceRange:{minValue:lo-(hi-lo)*.25,maxValue:hi}}}})
        : t==='hilo'?chart.addCandlestickSeries({upColor:'#2962ff',downColor:'#2962ff',borderVisible:false,wickVisible:false})
+       : t==='kagi'?chart.addLineSeries({color:CS.up,lineWidth:2,lineType:1,lastValueVisible:true})
        : t==='bar'?chart.addBarSeries({upColor:CS.up,downColor:CS.dn}) : chart.addCandlestickSeries(o);
   PXD=data.length?pxDec():null;setTimeout(()=>window.alLines&&alLines(),0);if(PXD!=null)main.applyOptions({priceFormat:{type:'price',precision:PXD,minMove:1/10**PXD}});
   setMainData(); redrawDrawings();
@@ -522,6 +559,7 @@ function mpt(c,pc){const t=state.ctype;
   if(VALT.includes(t))return {time:c.time,value:c.close};
   if(t==='columns')return {time:c.time,value:c.close,color:(pc==null||c.close>=pc?CS.up:CS.dn)+'b3'};
   if(t==='hilo')return {time:c.time,open:c.high,high:c.high,low:c.low,close:c.low};
+  if(t==='kagi')return {time:c.time,value:c.close,color:c.color};
   if(t==='hollow'){const col=pc==null||c.close>=pc?CS.up:CS.dn;return {...c,color:c.close>=c.open?'rgba(0,0,0,0)':col,borderColor:col,wickColor:col}}
   return c}
 // linia de bază: la mijlocul prețurilor vizibile (TradingView: nivelul de bază 50%)
@@ -955,10 +993,10 @@ document.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-tool
   const pick=m=>{magMode=m;magnet=m;store.set('mc_magm',m);store.set('mc_mag',m);markTools()};
   setTimeout(()=>ctxMenu({clientX:r.right+4,clientY:r.top},[{l:(magMode===1?'✓ ':'   ')+'Magnet slab',k:'',f:()=>pick(1)},{l:(magMode===2?'✓ ':'   ')+'Magnet puternic',k:'',f:()=>pick(2)},'-',{l:magnet?'Oprește magnetul':'Pornește magnetul',k:'',f:()=>setTool('magnet')}]),0)},true);
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-function setTool(t){if(t==='magnet'){magnet=magnet?0:magMode;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
+function setTool(t){if(gTFwd(t))return;if(t==='magnet'){magnet=magnet?0:magMode;store.set('mc_mag',magnet);return markTools()}if(t==='stay'){stay=!stay;return markTools()}if(t==='eye'){hideDraw=!hideDraw;return markTools()}if(t==='lock'){locked=!locked;sel=null;showProps();return markTools()}
   if(t==='trash'){if(list().length&&confirm('Ștergi toate desenele pentru '+state.sym+'?')){drawings[state.sym]=[];saveD();sel=null;showProps()}return}
   tool=t;creating=null;sel=null;showProps();markTools();cv.style.pointerEvents=t==='none'?'none':'auto';cv.style.cursor=t==='none'?'':'crosshair'}
-function markTools(){const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=magMode===2?'P':'S',mg.style.opacity=magnet?1:.45;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
+function markTools(){if(EMBED&&gInit)gPost({t:'tools'});if(!EMBED&&gInit&&GACT&&!gTMark)return gridTools();const mg=document.querySelector('#tools .mg');if(mg)mg.textContent=magMode===2?'P':'S',mg.style.opacity=magnet?1:.45;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool||(b.dataset.tool==='magnet'&&magnet)||(b.dataset.tool==='stay'&&stay)||(b.dataset.tool==='eye'&&hideDraw)||(b.dataset.tool==='lock'&&locked)))}
 buildTools();
 // hover: activează canvas-ul doar peste un desen
 $('#price').addEventListener('mousedown',e=>{if(e.target===cv||e.button!==0)return;if(tool==='none'&&!e.shiftKey&&!locked&&!hideDraw&&hit(...pos(e))){e.stopPropagation();e.preventDefault();cv.style.pointerEvents='auto';cv.dispatchEvent(new MouseEvent('mousedown',e));return}
@@ -1064,7 +1102,7 @@ async function load(){const tok=++LOADTOK;gridSt();
       if(!r.ok){let m='Simbol invalid';try{m=(await r.json()).msg||m}catch(e){}throw new Error(m)}const j=await r.json();if(tok!==LOADTOK)return;if(!j.length)break;
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
-    data=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+    RAWD=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));XB={};data=xfD();
     state.auto=true;try{applyAxis()}catch(e){warn('applyAxis',e)}
     if(RP.on){rpStop();RP.sub=null;RP.full=data;if(RP.pick){buildMain();renderAll()}else{const i=RP.t?data.findIndex(b=>b.time>RP.t):-1;RP.idx=Math.max(20,i<0?data.length:i);rpShow();rpFocus()}$('#status').textContent='';legend(data.length-1);return}
     // graficul apare imediat; LongShort PRO (istoric pe TF-uri mari) vine după
@@ -1085,8 +1123,9 @@ function live(){
   ws.onmessage=m=>{if(RP.on)return;const k=JSON.parse(m.data).k;if(!k||k.s!==wsSym||k.i!==wsTf||wsTf!==state.tf||wsSym!==rawS(state.sym).toUpperCase())return;onK(k)};
   ws.onclose=()=>setTimeout(live,3000);
 }
-function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(data.length&&c.time<data.at(-1).time)return;
-    if(data.at(-1)?.time===c.time)data[data.length-1]=c;else data.push(c);
+function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(RAWD.length&&c.time<RAWD.at(-1).time)return;
+    if(RAWD.at(-1)?.time===c.time)RAWD[RAWD.length-1]=c;else RAWD.push(c);
+    if(XF()){document.title=`${state.sym} ${c.close} · MyCharts`;xfLive();if(k.x)refreshLSP();return}
     const hd=state.ctype==='heikin'?heikin(data.slice(-200)).at(-1):c;
     main.update(mpt(hd,state.ctype==='heikin'?heikin(data.slice(-200)).at(-2)?.close:data.at(-2)?.close));
     document.title=`${state.sym} ${c.close} · MyCharts`;legend(data.length-1);
@@ -1118,7 +1157,7 @@ $('#tfs').addEventListener('wheel',e=>{if(e.deltaY&&$('#tfs').scrollWidth>$('#tf
 document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{state.tf=b.dataset.tf;store.set('mc_state',state);markTf();load()});
 $('#sym').value=state.sym;$('#ctype').value=state.ctype;
 $('#sym').onchange=()=>{state.sym=$('#sym').value.toUpperCase().trim();store.set('mc_state',state);load()};
-$('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',state);buildMain();renderOverlays()};
+$('#ctype').onchange=()=>{const was=XF();state.ctype=$('#ctype').value;store.set('mc_state',state);if(RP.on&&XF()){rpExit()}data=xfD();buildMain();if(was||XF()){renderAll();const n=data.length;requestAnimationFrame(()=>chart.timeScale().setVisibleLogicalRange({from:n-Math.min(n,150),to:n+5}))}else renderOverlays()};
 state.pm=state.pm??(state.log?1:0);state.auto=true;
 function applyAxis(){if(state.auto&&typeof PAN!=='undefined')PAN.on=false;chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto,invertScale:!!state.inv});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
 document.querySelectorAll('#axb [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='auto')state.auto=!state.auto;else{const v=m==='pct'?2:1;state.pm=state.pm===v?0:v}applyAxis()});applyAxis();
@@ -1256,9 +1295,9 @@ $('#isearch').oninput=filt;
 setTimeout(()=>{$('#gotoBtn').onclick=()=>{const v=prompt('Mergi la dată (AAAA-LL-ZZ sau AAAA-LL-ZZ HH:MM):',new Date().toISOString().slice(0,10));if(!v)return;const t=Date.parse(v.trim().replace(' ','T')+(CS.tz==='utc'&&!/Z$/.test(v)?(v.length>10?':00Z':'T00:00:00Z'):''));if(isNaN(t))return alert('Dată invalidă');goDate(t/1000)};
  $('#clock').style.cursor='pointer';$('#clock').title='Schimbă fusul orar (UTC / local)';$('#clock').onclick=()=>{CS.tz=CS.tz==='utc'?'local':'utc';localStorage.mc_cs=JSON.stringify(CS);location.reload()}},0);
 // mergi la dată
-window.goDate=async ts=>{if(!data.length)return;if(ts<data[0].time){$('#status').textContent='Se încarcă istoric…';let end=data[0].time*1000-1,more=[];
+window.goDate=async ts=>{if(!data.length)return;if(ts<data[0].time){$('#status').textContent='Se încarcă istoric…';let end=RAWD[0].time*1000-1,more=[];
   for(let k=0;k<20&&end/1000>ts-barSec()*100;k++){const j=await (await fetch(`${KLURL(state.sym)}&interval=${state.tf}&limit=1000&endTime=${end}`)).json();if(!j.length)break;more=j.concat(more);end=j[0][0]-1}
-  data=more.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]})).concat(data);buildMain();renderAll();$('#status').textContent=''}
+  RAWD=more.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]})).concat(RAWD);data=xfD();buildMain();renderAll();$('#status').textContent=''}
   const i=data.findIndex(d=>d.time>=ts);const c=i<0?data.length-1:i;const go=()=>chart.timeScale().setVisibleLogicalRange({from:c-60,to:c+60});go();setTimeout(go,300)};
 // intervale jos + ceas
 const RG=[['1D',86400,'1m'],['5D',432000,'5m'],['1M',2592000,'30m'],['3M',7776000,'1h'],['6M',15552000,'2h'],['YTD',0,'1d'],['1Y',31536000,'1d'],['5Y',157680000,'1w'],['All',-1,'1M']];
@@ -1333,8 +1372,8 @@ function rpTrade(side){if(RP.pick||!data.length)return;const px=data.at(-1).clos
   if(!p.q||Math.sign(p.q)===Math.sign(q)){p.avg=(p.avg*Math.abs(p.q)+px*Math.abs(q))/(Math.abs(p.q)+Math.abs(q));p.q+=q}
   else{const cl=Math.min(Math.abs(q),Math.abs(p.q));RP.real+=cl*(px-p.avg)*Math.sign(p.q);const rem=p.q+q;if(rem&&Math.sign(rem)!==Math.sign(p.q))p.avg=px;p.q=rem;if(!p.q)p.avg=0}
   rpShow(RP.sub?data.at(-1):undefined)}
-function rpStart(){if(RP.on)return rpExit();RP.on=true;RP.full=data.slice();RP.pick=true;RP.sub=null;RP.pos={q:0,avg:0};RP.real=0;$('#hReplay').classList.add('on');$('#rpbar').style.display='flex';$('#rpmsg').textContent='Click pe grafic pentru punctul de start';$('#price').style.cursor='col-resize';rpPnl()}
-function rpExit(){rpStop();$('#rpshade').style.display='none';if(RP.full){data=RP.full}RP.on=false;RP.full=null;RP.pick=false;RP.sub=null;RP.t=null;$('#rpbar').style.display='none';$('#hReplay').classList.remove('on');$('#price').style.cursor='';load()}
+function rpStart(){if(RP.on)return rpExit();if(XF())return gridToast('Replay nu e disponibil pentru Renko, Line break, Kagi, Point & Figure și Range');RP.on=true;RP.full=data.slice();RP.pick=true;RP.sub=null;RP.pos={q:0,avg:0};RP.real=0;$('#hReplay').classList.add('on');$('#rpbar').style.display='flex';$('#rpmsg').textContent='Click pe grafic pentru punctul de start';$('#price').style.cursor='col-resize';rpPnl()}
+function rpExit(){rpStop();$('#rpshade').style.display='none';if(RP.full){data=RP.full;RAWD=data}RP.on=false;RP.full=null;RP.pick=false;RP.sub=null;RP.t=null;$('#rpbar').style.display='none';$('#hReplay').classList.remove('on');$('#price').style.cursor='';load()}
 function rpAt(i){rpStop();$('#rpshade').style.display='none';RP.pick=false;RP.sub=null;$('#price').style.cursor='';RP.idx=Math.max(20,Math.min(RP.full.length,i));rpShow();rpFocus()}
 function rpFocus(){const f=()=>chart.timeScale().setVisibleLogicalRange({from:data.length-150,to:data.length+10});f();requestAnimationFrame(f);setTimeout(f,120)}
 $('#hReplay').onclick=rpStart;$('#rpExit').onclick=rpExit;$('#rpStep').onclick=()=>{rpStop();rpStep(1)};$('#rpBack').onclick=()=>{rpStop();rpStep(-1)};
@@ -1631,6 +1670,7 @@ if(GBC)GBC.onmessage=({data:m})=>{if(!m||m.c===CELL)return;
   else if(m.t==='hello'&&!EMBED){const s=gcfg().sync;if(s.sym||s.tf)gPost({t:'st',sym:state.sym,tf:state.tf})}
   else if(m.t==='st')gridRecv(m);
   else if(m.t==='hdr'&&!EMBED&&m.c===GACT)gridHdr();
+  else if(m.t==='tools'&&!EMBED&&m.c===GACT)gridTools();
   else if(m.t==='full'&&!EMBED)document.querySelector(`.gcell[data-cell="${m.c}"]`)?.classList.toggle('gfull',!!m.on);
   else if(m.t==='alert'&&!EMBED){const o=state.sym;state.sym=m.sym;try{alDialog(m.price)}finally{state.sym=o}}
   else if(m.t==='x'&&gcfg().sync.x)gridX(m.time);
@@ -1643,13 +1683,20 @@ function gPull(){try{if(parent.loadExchanges)parent.loadExchanges();const pull=(
 window.gState=()=>({sym:state.sym,tf:state.tf,ctype:state.ctype});
 const gWin=()=>{if(EMBED||!GACT)return null;return document.querySelector(`.gcell[data-cell="${GACT}"] iframe`)?.contentWindow||null};
 function gDo(f){const w=gWin();if(!w||!w.gState)return false;try{w.gHdrFlag=Date.now();f(w)}catch(e){warn('Grafic activ',e)}return true}
+
+// bara de desene din stânga e una singură: alegerea unei unelte merge la graficul activ, iar bara arată starea lui
+var gTMark=false;function gTFwd(t){return !EMBED&&typeof gInit!=='undefined'&&gInit&&gDo(w=>w.setTool(t))&&(setTimeout(gridTools,30),true)}
+window.gTools=()=>({tool,magnet,magMode,stay,hideDraw,locked});
+function gridTools(){if(EMBED)return;const w=gWin();let s=null;if(w)try{s=w.gTools()}catch(e){}const o={tool,magnet,magMode,stay,hideDraw,locked};
+  if(s){tool=s.tool;magnet=s.magnet;magMode=s.magMode;stay=s.stay;hideDraw=s.hideDraw;locked=s.locked}
+  gTMark=true;try{markTools()}finally{gTMark=false;tool=o.tool;magnet=o.magnet;magMode=o.magMode;stay=o.stay;hideDraw=o.hideDraw;locked=o.locked}}
 // antetul arată simbolul, intervalul și tipul graficului activ
 function gridHdr(){if(EMBED)return;const w=gWin();let s=null;if(w)try{s=w.gState()}catch(e){}const o={sym:state.sym,tf:state.tf,ctype:state.ctype};if(s)Object.assign(state,s);
-  try{$('#sym').value=state.sym;$('#ctype').value=state.ctype;markTf();symIcon()}catch(e){}finally{Object.assign(state,o)}}
+  try{$('#sym').value=state.sym;$('#ctype').value=state.ctype;markTf();symIcon()}catch(e){}finally{Object.assign(state,o)}gridTools()}
 if(!EMBED){
   $('header').addEventListener('click',e=>{const w=gWin();if(!w||!w.gState)return;const b=e.target.closest('button');if(!b||['gridBtn','layBtn','hFull','hSet'].includes(b.id))return;
     const t=b.dataset.tf?w.document.querySelector(`#tfs button[data-tf="${b.dataset.tf}"]`):b.id?w.document.getElementById(b.id):null;if(!t)return;
-    e.preventDefault();e.stopPropagation();w.gHdrFlag=Date.now();w.gHdrBtn=t;t.click();setTimeout(gridHdr,50)},true);
+    e.preventDefault();e.stopPropagation();const g=$('#grid').getBoundingClientRect(),br=b.getBoundingClientRect();w.gHdrFlag=Date.now();w.gHdrBtn=t;w.gHdrPos={x:br.left-g.left,y:0};t.click();setTimeout(gridHdr,50)},true);
   $('header').addEventListener('change',e=>{if(e.target.id!=='ctype')return;const w=gWin();if(!w||!w.gState)return;e.stopPropagation();const s=w.document.getElementById('ctype');s.value=e.target.value;s.onchange();gridHdr()},true);
 }else{
   // dialog deschis în graficul acesta -> cere pagina principală să-l întindă pe toată zona graficelor
@@ -1658,7 +1705,7 @@ if(!EMBED){
   let gM=false;setInterval(()=>{const mv=vis('#mnu')||vis('#ctx');if(!gM&&mv&&Date.now()-(window.gHdrFlag||0)<1500)gM=true;if(gM&&!mv){gM=false;window.gHdrFlag=0}
     const on=['#modal','#smodal','#dsmodal'].some(vis)||gM;if(on!==gF){gF=on;gPost({t:'full',on})}},120);
   // meniul deschis din bara de sus: sub butonul lui, după ce graficul s-a întins
-  addEventListener('resize',()=>{const b=window.gHdrBtn;if(!b||!gM)return;const r=b.getBoundingClientRect();['#mnu','#ctx'].forEach(q=>{const m=$(q);if(!vis(q))return;m.style.top='4px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'})});
+  addEventListener('resize',()=>{const P=window.gHdrPos;if(!P||!gM)return;['#mnu','#ctx'].forEach(q=>{const m=$(q);if(!vis(q))return;m.style.top=Math.max(4,Math.min(P.y+4,innerHeight-m.offsetHeight-8))+'px';m.style.left=Math.max(8,Math.min(P.x,innerWidth-m.offsetWidth-8))+'px'})});
 }
 // alertele și setările sunt comune: când alt grafic le schimbă, le recitesc
 addEventListener('storage',e=>{if(e.key==='mc_alerts'){ALS=store.get('mc_alerts',[]);try{alLines();if(!EMBED)alDraw()}catch(x){}}if(EMBED&&e.key==='mc_cs')location.reload()});
