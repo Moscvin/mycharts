@@ -89,6 +89,7 @@ Funcțiile cheie:
   - simbolul selectat din watchlist rămâne `#142e61` și la hover.
 - **Prețul nou din watchlist** (15.12.2026): la fiecare preț nou se colorează doar cifra, nu fundalul. Cifra devine verde `#22ab94` dacă prețul a urcat și roșie `#f23645` dacă a scăzut, cam 0,7 s, apoi revine la culoarea normală. Așa face și TradingView, cu clasele `highlightUp` și `highlightDown`.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Ultim din watchlist** (15.12.2026): textul e gri `#b8b8b8`, cu grosime normală, ca în TradingView. La un preț nou devine verde sau roșu, apoi revine la gri.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).

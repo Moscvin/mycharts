@@ -99,7 +99,7 @@
   .wsec{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 4px;font-size:11px;color:var(--mut);letter-spacing:.5px;cursor:pointer;user-select:none}.wsec.cur .wt{color:var(--txt)}
   .wsec .wa{display:none;gap:8px}.wsec:hover .wa{display:flex}.wsec .wa b{font-weight:400;padding:0 3px}.wsec .wa b:hover{color:var(--txt)}
   .wnew{padding:8px 14px;color:var(--mut);font-size:12px;cursor:pointer}.wnew:hover{color:var(--txt)}
-  .wl:hover{background:#222}.wl.act,.wl.act:hover{background:#142e61}.wl .up{color:#22ab94}.wl .dn{color:#f23645}
+  .wl:hover{background:#222}.wl.act,.wl.act:hover{background:#142e61}.wl .lp{color:#b8b8b8}.wl .up{color:#22ab94}.wl .dn{color:#f23645}
   .wl .s{display:flex;align-items:center;gap:8px;font-weight:500}.wl .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
   .up{color:var(--up)}.dn{color:var(--dn)}
   #detail{border-top:4px solid #000;padding:14px}
@@ -1336,7 +1336,7 @@ async function wl(){if(EMBED)return;try{liveWL();const isFresh=x=>LIVE[x]&&Date.
   document.querySelectorAll('#wlh [data-sc]').forEach(h=>h.onclick=()=>{const k=h.dataset.sc;WCFG.sort=!WCFG.sort||WCFG.sort.c!==k?{c:k,d:-1}:WCFG.sort.d<0?{c:k,d:1}:null;saveW();wl()});
   const val=(t,k)=>k==='sym'?t.symbol:k==='last'?+t.lastPrice:k==='chg'?+t.priceChange:k==='pct'?+t.priceChangePercent:+t.quoteVolume;
   const row=t=>{const dp=tdp(t),c=+t.priceChange>=0?'up':'dn',b=baseOf(t.symbol),pv=PREV[t.symbol],fl=pv&&pv!==+t.lastPrice?(+t.lastPrice>pv?'fu':'fd'):'';PREV[t.symbol]=+t.lastPrice;const F=WCFG.flags[t.symbol];
-    const cell={last:`<span class="${fl}">${fmt(t.lastPrice,dp)}</span>`,chg:`<span class="${c}">${fmt(t.priceChange,dp).replace(/^-/,'−')}</span>`,pct:`<span class="${c}">${(+t.priceChangePercent).toFixed(2).replace(/^-/,'−')}%</span>`,vol:`<span>${fmtV(+t.quoteVolume)}</span>`};
+    const cell={last:`<span class="lp ${fl}">${fmt(t.lastPrice,dp)}</span>`,chg:`<span class="${c}">${fmt(t.priceChange,dp).replace(/^-/,'−')}</span>`,pct:`<span class="${c}">${(+t.priceChangePercent).toFixed(2).replace(/^-/,'−')}%</span>`,vol:`<span>${fmtV(+t.quoteVolume)}</span>`};
     return `<div class="wl ${t.symbol===state.sym?'act':''}" draggable="true" data-s="${t.symbol}" style="${F?`box-shadow:inset 3px 0 ${F}`:''}"><span class="s" title="${t.symbol}">${coinImg(b)}${t.symbol.replace(/^[A-Z]+:/,'')}<span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span></span>${COLS.map(([k])=>cell[k]).join('')}</div>`};
   const ord=arr=>{if(!WCFG.sort)return arr;const {c:k,d}=WCFG.sort;return arr.slice().sort((a,b2)=>{const A=j.find(x=>x.symbol===a),B=j.find(x=>x.symbol===b2);if(!A||!B)return 0;const x=val(A,k),y=val(B,k);return (typeof x==='string'?x.localeCompare(y):x-y)*d})};
   const WLHTML=WLS.map((sec,si)=>`<div class="wsec ${si===curSec?'cur':''}" data-si="${si}"><span class="wt">${sec.o?'▾':'▸'} ${sec.n}</span><span class="wa"><b data-ren="${si}" title="Redenumește">✎</b><b data-del="${si}" title="Șterge secțiunea">✕</b></span></div>`+
