@@ -98,7 +98,12 @@ Funcțiile cheie:
   - textul și iconițele sunt `#b8b8b8`, iar butoanele au 34px și colțuri de 6px;
   - câmpul de simbol are 28px, fundal `#303030` și colțuri de 14px;
   - separatoarele au 1×22px și culoarea `#303030`.
-  - Diferențe rămase: lista completă de intervale (TradingView arată doar intervalul curent și favoritele) și tipul de grafic ca listă cu text (în TradingView e o iconiță).
+  - **Intervale** (ca în TradingView): în bară apar doar intervalul curent și intervalele favorite.
+    - Meniul ▾ are toate intervalele, fiecare cu o stea ☆/★; un click pe stea adaugă sau scoate intervalul din bară, iar meniul rămâne deschis.
+    - Favoritele sunt comune tuturor graficelor (`mc_tffav`). La început lista e goală, ca la un cont nou TradingView.
+    - În multi-chart, intervalul ales merge direct la graficul activ (`gSetTf`).
+  - **Tipul de grafic** (ca în TradingView): un buton cu iconița tipului curent deschide un meniu cu iconițe, pe grupuri (lumânări și bare / linii / arii / Renko și celelalte).
+    - Iconițele sunt desenate de noi (`CTI`). `<select id="ctype">` a rămas ascuns, pentru stare și pentru multi-chart.
 - **Bara de unelte din stânga** (15.12.2026), ca în TradingView:
   - 52px lățime, cu rânduri de 38px și buton de 34×34 centrat (margine 2px 9px);
   - iconițele sunt `#b8b8b8`;
