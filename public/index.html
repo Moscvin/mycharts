@@ -92,7 +92,7 @@
   #bottom button{padding:4px 8px;font-size:13px}
   #clock{margin-left:auto;color:var(--txt);padding-right:6px}
   #side{width:340px;background:var(--panel);overflow:auto;flex-shrink:0;font-size:14px}
-  .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:600;font-size:15px}
+  .sh{display:flex;align-items:center;justify-content:space-between;padding:2px 14px 2px 6px;min-height:38px;box-sizing:border-box;font-weight:600;font-size:14px}.sh .ct{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;border-radius:6px;color:#b8b8b8}.sh .ct:hover{background:#222}.sh .ca{font-style:normal;font-size:10px}
   .wlh,.wl{display:grid;grid-template-columns:var(--wcols,1.4fr .9fr .9fr .9fr);gap:6px;padding:0 14px;align-items:center}
   .wlh{color:#8c8c8c;font-size:14px;height:28px;box-sizing:border-box;border-bottom:1px solid #303030}
   .wl{height:31px;box-sizing:border-box;border-bottom:1px solid #222;cursor:pointer;font-variant-numeric:tabular-nums}.wl>span:not(:first-child),.wlh>span:not(:first-child){text-align:right}
@@ -1659,7 +1659,7 @@ window.otree=()=>{if(rpan!=='ot')return;const L=list();$('#otree').innerHTML=(L.
 $('#otDel').onclick=()=>setTool('trash');
 // secțiuni pliabile / ascunse
 const UI=store.get('mc_ui',{col:{},hid:{}});const NAMES={lsp:'LongShort PRO',sigs:'Ultimele semnale'};
-function applyUI(){document.querySelectorAll('.cbody').forEach(b=>{const c=b.dataset.c;b.style.display=UI.col[c]?'none':'';const h=document.querySelector(`[data-c="${c}"] .ct`);if(h)h.textContent=(UI.col[c]?'▸ ':'▾ ')+h.textContent.slice(2)});
+function applyUI(){document.querySelectorAll('.cbody').forEach(b=>{const c=b.dataset.c;b.style.display=UI.col[c]?'none':'';const h=document.querySelector(`[data-c="${c}"] .ct`);if(h){if(h.dataset.l==null)h.dataset.l=h.textContent.slice(2);const a=UI.col[c]?'▸':'▾';if(h.parentElement.classList.contains('sh'))h.innerHTML=h.dataset.l+`<i class="ca">${a}</i>`;else h.textContent=a+' '+h.dataset.l}});
   document.querySelectorAll('.hide').forEach(b=>b.closest('.sec').style.display=UI.hid[b.dataset.h]?'none':'');
   const H=Object.keys(UI.hid).filter(k=>UI.hid[k]);$('#hidden').innerHTML=H.map(k=>`<button data-show="${k}" style="color:var(--mut);font-size:12px">＋ Arată ${NAMES[k]}</button>`).join('');
   document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{delete UI.hid[b.dataset.show];store.set('mc_ui',UI);applyUI()})}
