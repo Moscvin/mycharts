@@ -55,7 +55,7 @@ Funcțiile cheie:
 ## 3. Funcționalități (ce e făcut)
 
 - **Graficul:**
-  - Tipuri: lumânări, Heikin Ashi, linie, arie.
+  - Tipuri, ca în TradingView: bare, lumânări, lumânări goale, Heikin Ashi, linie, linie cu marcaje, linie în trepte, arie, linie de bază (nivelul de bază la 50% din prețurile vizibile, `baseMid`), coloane (scara pornește de la prețurile vizibile, nu de la 0), maxim-minim. Transformarea barelor e în `mpt(c, închiderea anterioară)`. Lipsesc tipurile care nu depind de timp: Renko, Line break, Kagi, Point & Figure, Range, plus Volume candles și HLC area.
   - Toate intervalele, scară log / %, autoscale.
   - Zoom cu rotița ținând fixă ultima bară. Tastele ←/→ derulează, Ctrl+↑/↓ face zoom.
   - Tragerea verticală a scării de preț. Alt+R sau dublu-click pe scară revine la autoscale (`PAN`, `panProv`).

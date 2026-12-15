@@ -126,7 +126,7 @@
   <div class="sep"></div>
   <span class="tf" id="tfs"></span><button id="tfMore" title="Toate intervalele (o zi, o săptămână, o lună…)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="sep"></div>
-  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="line">Linie</option><option value="area">Arie</option><option value="bar">Bare</option></select>
+  <select id="ctype" title="Tip grafic"><option value="candle">🕯 Lumânări</option><option value="heikin">Heikin Ashi</option><option value="bar">Bare</option><option value="hollow">Lumânări goale</option><option value="line">Linie</option><option value="linemk">Linie cu marcaje</option><option value="step">Linie în trepte</option><option value="area">Arie</option><option value="baseline">Linie de bază</option><option value="columns">Coloane</option><option value="hilo">Maxim-minim</option></select>
   <div class="sep"></div>
  <button id="cmpBtn" title="Compară simbol"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></button>
   <div class="sep"></div>
@@ -491,14 +491,29 @@ function heikin(d){let po,pc;return d.map((c,i)=>{const cl=(c.open+c.high+c.low+
 function buildMain(){
   if(main)chart.removeSeries(main);
   const t=state.ctype, o={upColor:CS.up,downColor:CS.dn,borderVisible:CS.border,borderUpColor:CS.up,borderDownColor:CS.dn,wickVisible:CS.wick,wickUpColor:CS.up,wickDownColor:CS.dn};
-  main = t==='line'?chart.addLineSeries({color:'#2962ff',lineWidth:2}) : t==='area'?chart.addAreaSeries({lineColor:'#3b82f6',topColor:'#3b82f655',bottomColor:'#3b82f600'})
+  main = t==='line'?chart.addLineSeries({color:'#2962ff',lineWidth:2}) : t==='linemk'?chart.addLineSeries({color:'#2962ff',lineWidth:2,pointMarkersVisible:true,pointMarkersRadius:3})
+       : t==='step'?chart.addLineSeries({color:'#2962ff',lineWidth:2,lineType:1}) : t==='area'?chart.addAreaSeries({lineColor:'#2962ff',topColor:'#2962ff55',bottomColor:'#2962ff00',lineWidth:2})
+       : t==='baseline'?chart.addBaselineSeries({baseValue:{type:'price',price:baseMid()},topLineColor:CS.up,topFillColor1:CS.up+'47',topFillColor2:CS.up+'0d',bottomLineColor:CS.dn,bottomFillColor1:CS.dn+'0d',bottomFillColor2:CS.dn+'47',lineWidth:2})
+       : t==='columns'?chart.addHistogramSeries({color:CS.up,base:0,autoscaleInfoProvider:()=>{const r=chart.timeScale().getVisibleLogicalRange(),a=data.slice(Math.max(0,Math.floor(r?.from??0)),Math.ceil(r?.to??data.length)+1).map(x=>x.close);if(!a.length)return null;const lo=Math.min(...a),hi=Math.max(...a);return {priceRange:{minValue:lo-(hi-lo)*.25,maxValue:hi}}}})
+       : t==='hilo'?chart.addCandlestickSeries({upColor:'#2962ff',downColor:'#2962ff',borderVisible:false,wickVisible:false})
        : t==='bar'?chart.addBarSeries({upColor:CS.up,downColor:CS.dn}) : chart.addCandlestickSeries(o);
   PXD=data.length?pxDec():null;setTimeout(()=>window.alLines&&alLines(),0);if(PXD!=null)main.applyOptions({priceFormat:{type:'price',precision:PXD,minMove:1/10**PXD}});
   setMainData(); redrawDrawings();
 }
+// tipurile de grafic ca în TradingView: transformă bara c (cu închiderea anterioară pc) în punctul seriei principale
+const VALT=['line','linemk','step','area','baseline'];
+function mpt(c,pc){const t=state.ctype;
+  if(VALT.includes(t))return {time:c.time,value:c.close};
+  if(t==='columns')return {time:c.time,value:c.close,color:(pc==null||c.close>=pc?CS.up:CS.dn)+'b3'};
+  if(t==='hilo')return {time:c.time,open:c.high,high:c.high,low:c.low,close:c.low};
+  if(t==='hollow'){const col=pc==null||c.close>=pc?CS.up:CS.dn;return {...c,color:c.close>=c.open?'rgba(0,0,0,0)':col,borderColor:col,wickColor:col}}
+  return c}
+// linia de bază: la mijlocul prețurilor vizibile (TradingView: nivelul de bază 50%)
+function baseMid(){const r=chart?.timeScale().getVisibleLogicalRange();const a=data.slice(Math.max(0,Math.floor(r?.from??0)),Math.ceil(r?.to??data.length)+1);if(!a.length)return 0;return (Math.max(...a.map(x=>x.high))+Math.min(...a.map(x=>x.low)))/2}
+let baseT=0;function baseUpd(){if(state.ctype!=='baseline'||!main)return;clearTimeout(baseT);baseT=setTimeout(()=>main.applyOptions({baseValue:{type:'price',price:baseMid()}}),150)}
 function setMainData(){
   const d=state.ctype==='heikin'?heikin(data):data;
-  main.applyOptions({priceFormat:pfmt(data.at(-1)?.close)});main.setData(['line','area'].includes(state.ctype)?d.map(x=>({time:x.time,value:x.close})):d);
+  main.applyOptions({priceFormat:pfmt(data.at(-1)?.close)});main.setData(d.map((c,i)=>mpt(c,d[i-1]?.close)));baseUpd();
 }
 function renderOverlays(){
   Object.values(ovSeries).flat().forEach(s=>chart.removeSeries(s)); ovSeries={};ovVals={};
@@ -1057,7 +1072,7 @@ function live(){
 function onK(k){const c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(data.length&&c.time<data.at(-1).time)return;
     if(data.at(-1)?.time===c.time)data[data.length-1]=c;else data.push(c);
     const hd=state.ctype==='heikin'?heikin(data.slice(-200)).at(-1):c;
-    main.update(['line','area'].includes(state.ctype)?{time:c.time,value:c.close}:hd);
+    main.update(mpt(hd,state.ctype==='heikin'?heikin(data.slice(-200)).at(-2)?.close:data.at(-2)?.close));
     document.title=`${state.sym} ${c.close} · MyCharts`;legend(data.length-1);
     if(k.x||Date.now()-tick>30000){tick=Date.now();renderOverlays()}
     if(k.x)refreshLSP();else if(Date.now()-liveT>500){liveT=Date.now();liveInd()}
@@ -1091,7 +1106,7 @@ $('#ctype').onchange=()=>{state.ctype=$('#ctype').value;store.set('mc_state',sta
 state.pm=state.pm??(state.log?1:0);state.auto=true;
 function applyAxis(){if(state.auto&&typeof PAN!=='undefined')PAN.on=false;chart.priceScale('right').applyOptions({mode:state.pm,autoScale:state.auto,invertScale:!!state.inv});document.querySelectorAll('#axb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='pct'?state.pm===2:b.dataset.m==='log'?state.pm===1:state.auto));store.set('mc_state',state)}
 document.querySelectorAll('#axb [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='auto')state.auto=!state.auto;else{const v=m==='pct'?2:1;state.pm=state.pm===v?0:v}applyAxis()});applyAxis();
-chart.priceScale('right').applyOptions({});chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{$('#rtBtn').style.display=r&&r.to<data.length-3?'block':'none'});
+chart.priceScale('right').applyOptions({});chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{baseUpd();$('#rtBtn').style.display=r&&r.to<data.length-3?'block':'none'});
 $('#rtBtn').onclick=()=>chart.timeScale().scrollToRealTime();
 // dezactivează auto când utilizatorul trage de axa de preț (ca în TV)
 $('#price').addEventListener('mousedown',e=>{const r=$('#price').getBoundingClientRect();if(e.clientX>r.right-chart.priceScale('right').width()){state.auto=false;setTimeout(applyAxis,0)}},true);
