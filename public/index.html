@@ -8,13 +8,13 @@
 <style>
   :root{--bg:#0f0f0f;--panel:#0f0f0f;--line:#2a2e39;--hov:#222;--txt:#d1d4dc;--mut:#787b86;--acc:#2962ff;--up:#089981;--dn:#f23645}
   *{box-sizing:border-box}
-  body{margin:0;background:#000;color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-  header{display:flex;gap:2px;align-items:center;height:48px;padding:0 6px;background:var(--panel);border-bottom:4px solid #000}
-  .sep{width:1px;height:24px;background:var(--line);margin:0 6px}
+  body{margin:0;background:#222;color:var(--txt);font:14px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;gap:2px;align-items:center;height:38px;box-sizing:content-box;padding:0 6px;background:var(--panel);border-bottom:4px solid #222}header button,header select{color:#b8b8b8;border-radius:6px}header button{height:34px;box-sizing:border-box}header button.on{color:#fff}
+  .sep{width:1px;height:22px;background:#303030;margin:0 4px}
   input,select,button{background:transparent;color:var(--txt);border:0;border-radius:4px;padding:6px 8px;font:inherit;outline:none}
   select option{background:#1e222d}
   button{cursor:pointer}button:hover,select:hover{background:var(--hov)}button.on{background:#303030;color:#fff}button.on:hover{background:#464646}
-  #sym{background:#2a2e39;border-radius:18px;padding:7px 14px 7px 36px;font-weight:600;width:190px;text-transform:uppercase}#symw{position:relative;display:inline-flex;align-items:center}#symico{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#d1d4dc}#symico .ci{border-radius:50%;background:#363a45}
+  #sym{background:#303030;color:#b8b8b8;border-radius:14px;height:28px;box-sizing:border-box;padding:0 14px 0 36px;font-weight:600;width:190px;text-transform:uppercase}#symw{position:relative;display:inline-flex;align-items:center}#symico{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#d1d4dc}#symico .ci{border-radius:50%;background:#363a45}
   #sym:focus{background:#363a45}
   .tf button{padding:6px 7px;font-size:14px}
   #main{flex:1;display:flex;min-height:0;gap:4px;background:#000}
