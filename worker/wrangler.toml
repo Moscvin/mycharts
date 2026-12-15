@@ -2,9 +2,15 @@ name = "mycharts-alerts"
 main = "alerts.js"
 compatibility_date = "2024-09-01"
 
+# vechea stocare; folosită doar o dată, la mutarea datelor în D1
 [[kv_namespaces]]
 binding = "KV"
 id = "7bd3ddb23878409184f7bd95bdc1f02e"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mycharts-alerts"
+database_id = "e1052ff4-bed8-44e4-9cd8-b8d5c0032737"
 
 [triggers]
 crons = ["* * * * *"]

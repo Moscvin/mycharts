@@ -195,8 +195,10 @@ Funcțiile cheie:
 - **Testare automată:** tragerea simulată în browserul de test nu mișcă graficul orizontal. E o limită a uneltei de test, nu un bug.
 
 - **Alerte pe server (cu pagina închisă), adăugate pe 15.12.2026:**
-  - **Unde rulează:** un Worker Cloudflare, `mycharts-alerts`, la https://mycharts-alerts.moscvin-2002.workers.dev. Codul e în `worker/alerts.js`, configurarea în `worker/wrangler.toml` (KV `7bd3ddb23878409184f7bd95bdc1f02e`, cron în fiecare minut).
-  - **Publicare:** din `worker/` rulezi `npx wrangler@3 deploy`, cu contul Cloudflare logat.
+  - **Unde rulează:** un Worker Cloudflare, `mycharts-alerts`, la https://mycharts-alerts.moscvin-2002.workers.dev. Codul e în `worker/alerts.js`, configurarea în `worker/wrangler.toml` (cron în fiecare minut).
+  - **Stocare:** baza D1 `mycharts-alerts` (`e1052ff4-bed8-44e4-9cd8-b8d5c0032737`), cu tabelele din `worker/schema.sql`: `users`, `alerts`, `syms`, `log`, `meta`. KV-ul vechi (`7bd3ddb23878409184f7bd95bdc1f02e`) e folosit doar o dată, de `migrate()`; pe 15.12.2026 era gol.
+  - **Publicare:** din `worker/` rulezi `npx wrangler@3 deploy`, cu contul Cloudflare logat. O schimbare de schemă: `npx wrangler@3 d1 execute mycharts-alerts --remote --file=schema.sql`.
+  - **Test local:** `npx wrangler@3 d1 execute mycharts-alerts --local --file=schema.sql`, apoi `npx wrangler@3 dev --local --test-scheduled --var ADMIN:cheie`. `/run?key=cheie` rulează verificarea imediat.
   - **Ce verifică:** în fiecare minut ia bara de 1m tocmai închisă și testează condiția. La „traversează” folosește maximul și minimul barei, deci nu pierde atingerile din interiorul minutului.
     - **Condiții suportate:** cross, xup, xdn, gte, lte, enter, exit, inside, outside. Mișcările up/dn/mup/mdn se calculează pe intervalul alertei.
     - **Declanșare:** once, every, bar, close, min.
@@ -211,7 +213,13 @@ Funcțiile cheie:
     - Alertele de preț se sincronizează automat (`cloudSync`, cu `uid` aleator în `mc_uid`). Setările sunt în `mc_cloud`.
     - Cât timp serverul e pornit, browserul nu mai declanșează el aceste alerte. Întreabă serverul la 15 s (`cloudPoll`), pune evenimentele în Jurnal cu ☁, cântă sunetul și oprește alertele „o singură dată” declanșate.
     - Alertele pe indicatori, LongShort PRO, desene sau „față de un indicator” merg în continuare doar cu pagina deschisă.
-  - **Limite gratuite Cloudflare:** KV are 1000 de scrieri pe zi. Serverul scrie doar la sincronizare și la declanșare, nu în fiecare minut. Lista de utilizatori e o singură cheie, `users`, ca să nu folosească `list`.
+  - **Limite gratuite Cloudflare și cum le respectă serverul (reparat pe 15.12.2026):**
+    - **Scrieri:** prima versiune ținea totul în KV (1000 de scrieri pe zi). O singură alertă „De fiecare dată” care rămânea adevărată scria în fiecare minut (1440 pe zi). Acum starea e în D1 (100.000 de rânduri scrise pe zi): un rând pe simbol pe minut, plus declanșările. La sincronizare se scriu doar alertele schimbate.
+    - **Cereri externe (50 pe rulare):** lumânările folosesc cel mult 34, restul rămân pentru notificări. Simbolurile care nu încap sunt verificate la rularea următoare; cele verificate cel mai demult au prioritate. Serverul aduce 16 bare de 1m și verifică toate barele închise de la ultima verificare (`syms.lb`), deci o atingere a prețului nu se pierde, doar întârzie. Ține minte bursa care a răspuns pentru fiecare simbol (`syms.ex`), ca să nu irosească cereri pe Binance când refuză. Verificat local cu 45 de simboluri: 34 într-o rulare, 11 la următoarea.
+    - **Suprascrieri:** cron-ul modifică doar starea (`act`, `lf`, `fb`), iar `/sync` doar setările, fiecare prin instrucțiuni SQL separate, deci una nu mai șterge schimbările celeilalte.
+    - **Declanșări duble:** D1 e consistent, iar starea se salvează înainte de trimiterea notificării. Pagina trimite `lastFire` la sincronizare: o alertă „o singură dată” oprită de server nu e repornită de o sincronizare a paginii care n-a aflat încă de declanșare.
+    - **Protecție:** `/run` cere cheia de administrator (`npx wrangler@3 secret put ADMIN`; fără ea răspunde 404). `/test` merge o dată la 30 s pe utilizator. Webhook-urile trebuie să fie `https` spre un nume public (nu IP, localhost sau rețea internă), fără redirecționări. ntfy, Telegram, simbolul și textele sunt validate. Cel mult 300 de utilizatori și 200 de alerte pe utilizator.
+    - **Intervale nesuportate de o bursă** (de ex. 2h pe Bitget și Gate, 3m pe Gate și Coinbase): bursa e sărită și se folosește următoarea.
 - **Simbolurile TradingView adăugate în watchlist (migrarea `mc_tv_imp4`):**
   - `CRYPTOCAP:BTC.D`, `CRYPTOCAP:USDT.D`, `CRYPTOCAP:TOTAL2`;
   - `BITSTAMP:BTCUSD`, `BYBIT:MNTUSDT`;

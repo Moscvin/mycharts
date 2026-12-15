@@ -1367,7 +1367,7 @@ let CLOUD=store.get('mc_cloud',{on:false,ntfy:'mycharts-'+UID.slice(0,12)});
 const SRV_C=['cross','xup','xdn','gte','lte','enter','exit','inside','outside','up','dn','mup','mdn'];
 const onSrv=a=>CLOUD.on&&a.src==='price'&&!a.vs&&SRV_C.includes(a.c);
 let cloudT=0,cloudErr='';function cloudSync(now){if(!CLOUD.on&&!CLOUD.was)return;clearTimeout(cloudT);cloudT=setTimeout(async()=>{
-  const alerts=CLOUD.on?ALS.filter(onSrv).map(a=>({id:a.id,s:a.s,c:a.c,p:a.p,p2:a.p2,n:a.n,tf:a.tf,trig:a.trig,on:a.on,exp:a.exp,name:a.name,msg:a.msg,wh:a.wh})):[];
+  const alerts=CLOUD.on?ALS.filter(onSrv).map(a=>({id:a.id,s:a.s,c:a.c,p:a.p,p2:a.p2,n:a.n,tf:a.tf,trig:a.trig,on:a.on,exp:a.exp,name:a.name,msg:a.msg,wh:a.wh,lastFire:a.lastFire})):[];
   try{const r=await fetch(CLOUD_URL+'/sync?uid='+UID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alerts,notify:{ntfy:CLOUD.ntfy,tg:CLOUD.tg,tgc:CLOUD.tgc,wh:CLOUD.wh}})});if(!r.ok)throw new Error('HTTP '+r.status);cloudErr='';if(!CLOUD.on){CLOUD.was=false;store.set('mc_cloud',CLOUD)}}catch(e){cloudErr=e.message;warn('Sincronizare alerte server',e)}},now?0:1500)}
 let cloudSeen=store.get('mc_cloudseen',Date.now());
 async function cloudPoll(){if(!CLOUD.on)return;try{const j=await (await fetch(CLOUD_URL+'/state?uid='+UID)).json();let ch=0;
@@ -1388,7 +1388,7 @@ function cloudDialog(){const m=$('#dsmodal');m.querySelector('.hd').firstChild.t
    <div style="display:flex;justify-content:space-between;padding:10px"><button id="cl_test">Trimite test</button><button id="cl_ok" style="background:#2962ff;color:#fff;padding:7px 18px">Salvează</button></div>`;
   m.style.display='flex';const rd=()=>{const was=CLOUD.on;CLOUD={on:$('#cl_on').checked,ntfy:$('#cl_ntfy').value.trim(),tg:$('#cl_tg').value.trim(),tgc:$('#cl_tgc').value.trim(),wh:$('#cl_wh').value.trim()};if(was&&!CLOUD.on)CLOUD.was=true;store.set('mc_cloud',CLOUD)};
   $('#cl_ok').onclick=()=>{rd();saveAl();cloudSync(true);m.style.display='none';alDraw()};
-  $('#cl_test').onclick=async()=>{rd();const wasOn=CLOUD.on;CLOUD.on=true;cloudSync(true);await new Promise(r=>setTimeout(r,800));CLOUD.on=wasOn;try{await fetch(CLOUD_URL+'/test?uid='+UID,{method:'POST'});$('#cl_test').textContent='Trimis ✓'}catch(e){$('#cl_test').textContent='Eroare';warn('Test server',e)}if(!wasOn)cloudSync(true)}}
+  $('#cl_test').onclick=async()=>{rd();const wasOn=CLOUD.on;CLOUD.on=true;cloudSync(true);await new Promise(r=>setTimeout(r,800));CLOUD.on=wasOn;try{const r=await fetch(CLOUD_URL+'/test?uid='+UID,{method:'POST'}),j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.error||(j.errors||[]).join(', ')||'HTTP '+r.status);$('#cl_test').textContent='Trimis ✓'}catch(e){$('#cl_test').textContent='Eroare: '+e.message;warn('Test server',e)}if(!wasOn)cloudSync(true)}}
 
 const CONDS={cross:'Traversează',xup:'Traversează în sus',xdn:'Traversează în jos',gte:'Mai mare ca',lte:'Mai mic ca',enter:'Intră în canal',exit:'Iese din canal',inside:'În interiorul canalului',outside:'În afara canalului',up:'Crește cu %',dn:'Scade cu %',mup:'Crește cu (valoare)',mdn:'Scade cu (valoare)'};
 const CH2=['enter','exit','inside','outside'],MOV=['up','dn','mup','mdn'];
