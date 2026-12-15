@@ -96,7 +96,7 @@
   .wlh,.wl{display:grid;grid-template-columns:var(--wcols,1.4fr .9fr .9fr .9fr);gap:6px;padding:0 14px;align-items:center}
   .wlh{color:var(--mut);font-size:12px;height:26px}
   .wl{height:32px;cursor:pointer;font-variant-numeric:tabular-nums}.wl>span:not(:first-child),.wlh>span:not(:first-child){text-align:right}
-  .wsec{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 4px;font-size:11px;color:var(--mut);letter-spacing:.5px;cursor:pointer;user-select:none}.wsec.cur .wt{color:var(--txt)}
+  .wsec{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 4px;font-size:11px;line-height:16px;color:#8c8c8c;cursor:pointer;user-select:none}.wsec .wt{display:flex;align-items:center}.wsec .wv{display:inline-block;width:26px;color:#808080}
   .wsec .wa{display:none;gap:8px}.wsec:hover .wa{display:flex}.wsec .wa b{font-weight:400;padding:0 3px}.wsec .wa b:hover{color:var(--txt)}
   .wnew{padding:8px 14px;color:var(--mut);font-size:12px;cursor:pointer}.wnew:hover{color:var(--txt)}
   .wl:hover{background:#222}.wl.act,.wl.act:hover{background:#142e61}.wl .lp{color:#b8b8b8}.wl .up{color:#22ab94}.wl .dn{color:#f23645}
@@ -1339,7 +1339,7 @@ async function wl(){if(EMBED)return;try{liveWL();const isFresh=x=>LIVE[x]&&Date.
     const cell={last:`<span class="lp"${hl}>${hc&&H.i<ls.length?`${ls.slice(0,H.i)}<span class="${hc}">${ls.slice(H.i)}</span>`:ls}</span>`,chg:`<span class="${c}">${fmt(t.priceChange,dp).replace(/^-/,'−')}</span>`,pct:`<span class="${c}">${(+t.priceChangePercent).toFixed(2).replace(/^-/,'−')}%</span>`,vol:`<span>${fmtV(+t.quoteVolume)}</span>`};
     return `<div class="wl ${t.symbol===state.sym?'act':''}" draggable="true" data-s="${t.symbol}" style="${F?`box-shadow:inset 3px 0 ${F}`:''}"><span class="s" title="${t.symbol}">${coinImg(b)}${t.symbol.replace(/^[A-Z]+:/,'')}<span class="x" data-rm="${t.symbol}" title="Scoate din listă">✕</span></span>${COLS.map(([k])=>cell[k]).join('')}</div>`};
   const ord=arr=>{if(!WCFG.sort)return arr;const {c:k,d}=WCFG.sort;return arr.slice().sort((a,b2)=>{const A=j.find(x=>x.symbol===a),B=j.find(x=>x.symbol===b2);if(!A||!B)return 0;const x=val(A,k),y=val(B,k);return (typeof x==='string'?x.localeCompare(y):x-y)*d})};
-  const WLHTML=WLS.map((sec,si)=>`<div class="wsec ${si===curSec?'cur':''}" data-si="${si}"><span class="wt">${sec.o?'▾':'▸'} ${sec.n}</span><span class="wa"><b data-ren="${si}" title="Redenumește">✎</b><b data-del="${si}" title="Șterge secțiunea">✕</b></span></div>`+
+  const WLHTML=WLS.map((sec,si)=>`<div class="wsec ${si===curSec?'cur':''}" data-si="${si}"><span class="wt"><span class="wv">${sec.o?'▾':'▸'}</span>${sec.n}</span><span class="wa"><b data-ren="${si}" title="Redenumește">✎</b><b data-del="${si}" title="Șterge secțiunea">✕</b></span></div>`+
     (sec.o?ord(sec.s).map(sy=>{const t=j.find(x=>x.symbol===sy);return t?row(t).replace('data-s=',`data-si="${si}" data-s=`):''}).join(''):'')).join('')+'<div class="wnew" id="wnew">＋ Secțiune nouă</div>';if(WLHTML!==window.__wlh){window.__wlh=WLHTML;$('#wl').innerHTML=WLHTML}
   document.querySelectorAll('.wsec').forEach(h=>h.onclick=ev=>{const si=+h.dataset.si;if(ev.target.dataset.ren!=null){const n=prompt('Nume secțiune:',WLS[si].n);if(n){WLS[si].n=n.toUpperCase();syncWL();wl()}return}
     if(ev.target.dataset.del!=null){if(confirm('Ștergi secțiunea '+WLS[si].n+' și simbolurile din ea?')){WLS.splice(si,1);if(!WLS.length)WLS.push({n:'CRYPTO',o:true,s:[]});curSec=0;syncWL();wl()}return}
