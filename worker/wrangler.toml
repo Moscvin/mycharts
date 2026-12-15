@@ -1,0 +1,10 @@
+name = "mycharts-alerts"
+main = "alerts.js"
+compatibility_date = "2024-09-01"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "7bd3ddb23878409184f7bd95bdc1f02e"
+
+[triggers]
+crons = ["* * * * *"]

@@ -194,13 +194,50 @@ Funcțiile cheie:
   - setări grafic.
 - **Testare automată:** tragerea simulată în browserul de test nu mișcă graficul orizontal. E o limită a uneltei de test, nu un bug.
 
+- **Alerte pe server (cu pagina închisă), adăugate pe 15.12.2026:**
+  - **Unde rulează:** un Worker Cloudflare, `mycharts-alerts`, la https://mycharts-alerts.moscvin-2002.workers.dev. Codul e în `worker/alerts.js`, configurarea în `worker/wrangler.toml` (KV `7bd3ddb23878409184f7bd95bdc1f02e`, cron în fiecare minut).
+  - **Publicare:** din `worker/` rulezi `npx wrangler@3 deploy`, cu contul Cloudflare logat.
+  - **Ce verifică:** în fiecare minut ia bara de 1m tocmai închisă și testează condiția. La „traversează” folosește maximul și minimul barei, deci nu pierde atingerile din interiorul minutului.
+    - **Condiții suportate:** cross, xup, xdn, gte, lte, enter, exit, inside, outside. Mișcările up/dn/mup/mdn se calculează pe intervalul alertei.
+    - **Declanșare:** once, every, bar, close, min.
+    - **Dacă o bursă refuză serverul:** Binance spot, Bitget și OKX răspund 403/429 de pe IP-urile Cloudflare. Atunci serverul ia aceeași monedă de pe Bybit, Gate etc.
+  - **Notificări:**
+    - **ntfy.sh:** aplicație gratuită pe telefon; te abonezi la un subiect, care e ca o parolă.
+    - **Telegram:** token de bot și chat ID.
+    - **Webhook.**
+    - Mai multe alerte în același minut vin într-o singură notificare.
+  - **În pagină:**
+    - Butonul ☁ din panoul Alerte pornește serverul și setează notificările; „Trimite test” verifică livrarea.
+    - Alertele de preț se sincronizează automat (`cloudSync`, cu `uid` aleator în `mc_uid`). Setările sunt în `mc_cloud`.
+    - Cât timp serverul e pornit, browserul nu mai declanșează el aceste alerte. Întreabă serverul la 15 s (`cloudPoll`), pune evenimentele în Jurnal cu ☁, cântă sunetul și oprește alertele „o singură dată” declanșate.
+    - Alertele pe indicatori, LongShort PRO, desene sau „față de un indicator” merg în continuare doar cu pagina deschisă.
+  - **Limite gratuite Cloudflare:** KV are 1000 de scrieri pe zi. Serverul scrie doar la sincronizare și la declanșare, nu în fiecare minut. Lista de utilizatori e o singură cheie, `users`, ca să nu folosească `list`.
+- **Simbolurile TradingView adăugate în watchlist (migrarea `mc_tv_imp4`):**
+  - `CRYPTOCAP:BTC.D`, `CRYPTOCAP:USDT.D`, `CRYPTOCAP:TOTAL2`;
+  - `BITSTAMP:BTCUSD`, `BYBIT:MNTUSDT`;
+  - `COPPERUSDT.P`, în locul HG1!.
+  
+  SILVER și XAUUSD erau deja acoperite de XAGUSDT.P și XAUUSDT.P.
+- **Indicii de piață** (`CRYPTOCAP:` BTC.D, ETH.D, USDT.D, TOTAL, TOTAL2, TOTAL3):
+  - **Sursa:** CoinGecko `/global`, cerut cel mult o dată pe minut; altfel CoinGecko blochează cererile.
+  - **Doar valoarea curentă:** nu există istoric gratuit, deci graficul arată un mesaj. Schimbarea la dominanțe e 0.
+- **Bitstamp:** bursă nouă (`BITSTAMP:`). Endpoint-ul ticker nu permite cereri din browser, așa că prețul vine din lumânarea zilnică.
+- **Prețurile din watchlist** (`tcache`): dacă o sursă eșuează, rămâne ultima valoare bună, iar cererea se reîncearcă după 10 s.
+- **Căutare după numele monedei:** „bitcoin”, „chainlink”, „hyperliquid” etc. folosesc CoinGecko `/search`. Numele apare lângă simbol și se ține minte în `mc_cgn`.
+- **Ichimoku și Alligator în viitor:**
+  - Norul Ichimoku (Senkou A/B) continuă 25 de bare după ultima bară, Alligator 8/5/3 bare, ca pe TradingView (`futL`, câmpul `fut` pe linie).
+  - Alertele și „față de indicator” ignoră punctele din viitor.
+  - Panourile rămân aliniate.
+- **Cei 8 indicatori necomparați înainte** (OBV, PVT, Volume Osc., EFI, Std Dev, Williams %R, Fractals, MA Channel): formulele sunt verificate față de Pine (`ta.obv`, `ta.ema(change*volume)`, `ta.stdev` populațional etc.).
+  - OBV și PVT sunt cumulative, ca A/D, deci diferă printr-o constantă.
+  - Fractals folosește comparații stricte pe ambele părți, așa că la maxime egale poate da alt rezultat decât TradingView.
+
 ## 6. Ce urmează (idei)
 
-- **Watchlist ca în TradingView:** secțiunile „TRADINGVIEW” folosesc aceleași burse ca lista de pe TradingView (Bybit pentru CL, SOL, LINK, HYPE, AAVE, LDO, UNI, PONS, NEAR, NVDA, INTC, AMDSTOCK, SNDK). Mutarea s-a făcut o singură dată, prin migrarea `mc_tv_imp3`. Rămân fără echivalent: dominanțele, TOTAL2, SILVER, HG1!, XAUUSD (OANDA), BTCUSD (Bitstamp) și MNTUSD.
-- **Alerte cu pagina închisă:** ar cere un server sau un Cloudflare Worker. Fișierul `wrangler.toml` există deja în repo.
-- **MEXC / KuCoin:** prin proxy.
-- **Căutare după numele monedei** („bitcoin”).
-- **Setări suplimentare** pentru alți indicatori, după cum le ai în TradingView (de ex. LongShort PRO).
+- **Alerte pe server pentru indicatori și LongShort PRO:** ar trebui portate calculele în `worker/alerts.js`.
+- **Istoric pentru dominanțe și TOTAL:** nu există gratuit; ar cere date plătite sau colectare proprie în timp (cron + KV/D1).
+- **MEXC / KuCoin:** prin proxy. Worker-ul de alerte ar putea servi și ca proxy.
+- **Valorile celor 8 indicatori** din lista de mai sus, comparate direct cu TradingView.
 
 ## 7. Reguli de lucru stabilite
 

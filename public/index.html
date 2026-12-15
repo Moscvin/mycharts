@@ -160,7 +160,7 @@
     <div class="sec"><h4 class="sh2" data-c="sigs"><span class="ct">▾ Ultimele semnale</span><button class="hide" data-h="sigs" title="Ascunde">✕</button></h4><div class="cbody" data-c="sigs"><div id="sigs"></div></div></div>
     <div id="hidden" style="padding:10px 14px"></div>
   </div>
-  <div id="p_al" class="rp" style="display:none"><div class="sh"><span class="ct">Alerte</span><button id="alAdd" title="Alertă nouă"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 5v14M5 12h14"/></svg></button></div><div id="alList"></div><div class="alnote">Alertele merg cât timp pagina e deschisă (sunet + notificare).</div></div>
+  <div id="p_al" class="rp" style="display:none"><div class="sh"><span class="ct">Alerte</span><button id="alCloud" title="Alerte pe server (merg cu pagina închisă)" style="font-size:15px">☁</button><button id="alAdd" title="Alertă nouă"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 5v14M5 12h14"/></svg></button></div><div id="alList"></div><div class="alnote">Alertele merg cât timp pagina e deschisă (sunet + notificare).</div></div>
   <div id="p_dw" class="rp" style="display:none"><div class="sh"><span class="ct">Fereastră de date</span></div><div id="dwin"></div></div>
   <div id="p_ot" class="rp" style="display:none"><div class="sh"><span class="ct">Arbore obiecte</span><button id="otDel" title="Șterge toate">🗑</button></div><div id="otree"></div></div>
   </div>
@@ -181,7 +181,7 @@ const _fetch=window.fetch.bind(window);const J=u=>_fetch(u).then(r=>r.json());
 const TFM={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'2h':72e5,'4h':144e5,'6h':216e5,'8h':288e5,'12h':432e5,'1d':864e5,'3d':2592e5,'1w':6048e5,'1M':2592e6};
 const exPair=(x,sep)=>baseOf(x)+sep+quoteOf(x);
 async function pageBack(fn,lim,end,start,per){let out=[],e=end??Date.now();const max=Math.min(60,Math.ceil(lim/per)+2);for(let k=0;k<max&&out.length<lim;k++){const r=(await fn(e)).filter(x=>x[0]<=e&&(start==null||x[0]>=start));if(!r.length)break;out=r.concat(out);e=r[0][0]-1;if(start!=null&&r[0][0]<=start)break}return out.slice(-lim)}
-const TC={};async function tcache(k,f){if(TC[k]&&Date.now()-TC[k].t<3000)return TC[k].p;const p=f().catch(()=>[]);TC[k]={t:Date.now(),p};return p}
+const TC={},TCOK={};async function tcache(k,f,ttl=3000){if(TC[k]&&Date.now()-TC[k].t<ttl)return TC[k].p;const p=f().then(v=>(TCOK[k]=v,v)).catch(e=>{warn('Prețuri '+k,e);if(TC[k])TC[k].t=Date.now()-ttl+Math.min(ttl,10000);return TCOK[k]||[]});TC[k]={t:Date.now(),p};return p}
 const nt=(symbol,last,open,hi,lo,qv)=>({symbol,lastPrice:String(last),openPrice:String(open),priceChange:String(last-open),priceChangePercent:String(open?(last/open-1)*100:0),highPrice:String(hi),lowPrice:String(lo),quoteVolume:String(qv||0)});
 const EXS={
  BYBIT:{iv:{'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','6h':'360','12h':'720','1d':'D','1w':'W','1M':'M'},
@@ -220,6 +220,18 @@ const EXS={
   async tick(L){const out=[];const sp=L.filter(x=>!isF(x)),fu=L.filter(isF);
     if(sp.length){const all=await tcache('bgs',()=>J('https://api.bitget.com/api/v2/spot/market/tickers').then(j=>j.data));sp.forEach(x=>{const t=all.find(y=>y.symbol===rawS(x));if(t)out.push(nt(x,+t.lastPr,+t.open,+t.high24h,+t.low24h,+t.quoteVolume))})}
     if(fu.length){const all=await tcache('bgf',()=>J('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES').then(j=>j.data));fu.forEach(x=>{const t=all.find(y=>y.symbol===rawS(x));if(t){const l=+t.lastPr;out.push(nt(x,l,l/(1+(+t.change24h)),+t.high24h,+t.low24h,+t.quoteVolume))}})}return out}}};
+EXS.BITSTAMP={iv:{'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'12h':43200,'1d':86400,'3d':259200},
+  kl(x,tf,lim,st,en){const g=this.iv[tf];if(!g)throw new Error('Interval indisponibil pe Bitstamp');const id=rawS(x).toLowerCase();
+    return pageBack(async e=>((await J(`https://www.bitstamp.net/api/v2/ohlc/${id}/?step=${g}&limit=1000&end=${Math.floor(e/1000)}`)).data?.ohlc||[]).map(k=>[k.timestamp*1000,k.open,k.high,k.low,k.close,k.volume,k.timestamp*1000+g*1000-1,k.volume*k.close]),lim,en,st,1000)},
+  async list(){return (await J('https://www.bitstamp.net/api/v2/trading-pairs-info/')).filter(x=>x.trading==='Enabled').map(x=>{const [b,q]=x.name.split('/');return {s:'BITSTAMP:'+b+q,b,q,ex:'BITSTAMP'}})},
+  async tick(L){return (await Promise.all(L.map(x=>tcache('bst'+x,()=>J(`https://www.bitstamp.net/api/v2/ohlc/${rawS(x).toLowerCase()}/?step=86400&limit=1`).then(j=>{const k=j.data.ohlc.at(-1);return [nt(x,+k.close,+k.open,+k.high,+k.low,+k.volume*+k.close)]}),5000)))).flat()}};
+// indici de piață (CoinGecko): doar valoarea curentă, fără istoric gratuit pentru grafic
+const CGI={'BTC.D':'Dominanța Bitcoin (%)','ETH.D':'Dominanța Ethereum (%)','USDT.D':'Dominanța USDT (%)',TOTAL:'Capitalizarea totală crypto',TOTAL2:'Capitalizare fără BTC',TOTAL3:'Capitalizare fără BTC și ETH'};
+EXS.CRYPTOCAP={kl(){throw new Error('Pentru indicii de piață (dominanțe, TOTAL) nu există istoric gratuit: se vede doar valoarea curentă în watchlist')},
+  async list(){return Object.keys(CGI).map(k=>({s:'CRYPTOCAP:'+k,b:k,q:k.endsWith('.D')?'%':'USD',ex:'CRYPTOCAP',idx:1}))},
+  async tick(L){const g=(await tcache('cg',()=>J('https://api.coingecko.com/api/v3/global').then(j=>{if(!j.data)throw new Error('CoinGecko');return [j.data]}),60000))[0];if(!g)return [];const T=g.total_market_cap.usd,P=g.market_cap_percentage,ch=g.market_cap_change_percentage_24h_usd||0;
+    const V={'BTC.D':P.btc,'ETH.D':P.eth,'USDT.D':P.usdt,TOTAL:T,TOTAL2:T*(1-P.btc/100),TOTAL3:T*(1-(P.btc+P.eth)/100)};
+    return L.map(x=>{const k=rawS(x),v=V[k];if(v==null)return null;const isD=k.endsWith('.D'),r=+v.toFixed(isD?2:0),o=isD?r:+(v/(1+ch/100)).toFixed(0);return nt(x,r,o,r,r,0)}).filter(Boolean)}};
 window.fetch=(u,o)=>typeof u==='string'&&u.startsWith('mckl:')?mcKl(u):_fetch(u,o);
 async function mcKl(u){const [sym,qs]=u.slice(5).split('?'),P=new URLSearchParams(qs),tf=P.get('interval'),lim=+P.get('limit')||500;let en=P.get('endTime')?+P.get('endTime'):null;const st=P.get('startTime')?+P.get('startTime'):null;if(st!=null&&en==null)en=Math.min(Date.now(),st+lim*TFM[tf]);
   const ex=EXS[exOf(sym)];if(!ex)return new Response('[]',{status:400});try{const rows=await ex.kl(sym,tf,lim,st,en);return new Response(JSON.stringify(rows))}catch(e){return new Response(JSON.stringify({msg:e.message}),{status:400})}}
@@ -268,6 +280,8 @@ const sub=(a,b)=>a.map((x,i)=>x==null||b[i]==null?null:x-b[i]);
 const hma=(a,n)=>wmaN(sub(wma(a,Math.floor(n/2)).map(x=>x==null?null:2*x),wma(a,n)),Math.floor(Math.sqrt(n)));
 const linreg=(a,n)=>a.map((_,i)=>{if(i<n-1)return null;let sx=0,sy=0,sxy=0,sxx=0;for(let j=0;j<n;j++){const y=a[i-n+1+j];sx+=j;sy+=y;sxy+=j*y;sxx+=j*j}const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return (sy-m*sx)/n+m*(n-1)});
 const L1=(a,c,w)=>({d:ser(a),c,w});
+// linie decalată k bare înainte, care continuă după ultima bară (ca norul Ichimoku și Alligator pe TradingView)
+const futL=(a,k,c,w)=>{const L=L1(a.map((_,i)=>i>=k?a[i-k]:null),c,w),n=data.length;if(n<2||!k)return L;const bs=data[n-1].time-data[n-2].time;for(let j=1;j<=k;j++){const v=a[n-1-k+j];L.d.push(v==null?{time:data[n-1].time+j*bs}:{time:data[n-1].time+j*bs,value:v})}L.fut=k;return L};
 const IND={
  sma:{name:'Medie mobilă simplă (SMA)',cat:'Medii mobile',p:[9],pn:['Lungime'],cs:['#2962ff'],calc:p=>[L1(sma(C(),p[0]))]},
  ema:{name:'Medie mobilă exponențială (EMA)',cat:'Medii mobile',p:[9],pn:['Lungime'],cs:['#06b6d4'],calc:p=>[L1(ema(C(),p[0]))]},
@@ -287,7 +301,7 @@ const IND={
  vwap:{name:'VWAP',cat:'Volum',p:[],pn:[],cs:['#2962ff'],calc:()=>{let pv=0,v=0,day=-1;return [L1(data.map(d=>{const dd=Math.floor(d.time/86400);if(dd!==day){day=dd;pv=0;v=0}pv+=(d.high+d.low+d.close)/3*d.volume;v+=d.volume;return v?pv/v:null}))]}},
  st:{name:'Supertrend',cat:'Trend',p:[10,3],pn:['ATR','Factor'],cs:['#089981','#f23645'],calc:p=>{const x=supertrend(data,p[0],p[1]);return [L1(x.map(z=>z&&z.dir===1?z.v:null)),L1(x.map(z=>z&&z.dir===-1?z.v:null))]}},
  ichi:{name:'Ichimoku Cloud',cat:'Trend',p:[9,26,52],pn:['Tenkan','Kijun','Senkou B'],cs:['#2962ff','#b71c1c','#43a047','#ff5252','#43a047'],calc:p=>{const mid=n=>{const lo=lowest(L_(),n);return highest(H_(),n).map((h,i)=>h==null?null:(h+lo[i])/2)}; // minimul calculat o dată (înainte: o dată pe bară, 12 s la 3000 bare)
-    const t=mid(p[0]),k=mid(p[1]),b=mid(p[2]),a=t.map((v,i)=>v!=null&&k[i]!=null?(v+k[i])/2:null),sh=(arr,n)=>arr.map((_,i)=>i-n>=0?arr[i-n]:null);const D=p[1]-1,c=C(),lag=c.map((_,i)=>i+D<c.length?c[i+D]:null);return [L1(t,null,1),L1(k,null,1),L1(sh(a,D),null,1),L1(sh(b,D),null,1),L1(lag,null,1)]}},
+    const t=mid(p[0]),k=mid(p[1]),b=mid(p[2]),a=t.map((v,i)=>v!=null&&k[i]!=null?(v+k[i])/2:null),sh=(arr,n)=>arr.map((_,i)=>i-n>=0?arr[i-n]:null);const D=p[1]-1,c=C(),lag=c.map((_,i)=>i+D<c.length?c[i+D]:null);return [L1(t,null,1),L1(k,null,1),futL(a,D,null,1),futL(b,D,null,1),L1(lag,null,1)]}},
  psar:{name:'Parabolic SAR',cat:'Trend',p:[0.02,0.2],pn:['Pas','Maxim'],cs:['#2962ff'],dots:true,calc:p=>{const st=p[0],mx=p[1];let up,af,ep,sar;return [L1(data.map((c,i)=>{if(!i)return null;let first=false;
     if(i===1){up=c.close>data[0].close;ep=up?c.high:c.low;sar=up?data[0].low:data[0].high;first=true;af=st}
     sar=sar+af*(ep-sar);
@@ -314,7 +328,7 @@ const IND={
  mcg:{name:'McGinley Dynamic',cat:'Medii mobile',p:[14],pn:['Lungime'],cs:['#2962ff'],calc:p=>{let md=null;return [L1(C().map(c=>{md=md==null?c:md+(c-md)/(p[0]*Math.pow(c/md,4));return md}))]}},
  gmma:{name:'Guppy Multiple Moving Average',cat:'Medii mobile',p:[],pn:[],cs:['#00bcd4','#00acc1','#0097a7','#00838f','#006064','#004d40','#ef5350','#e53935','#d32f2f','#c62828','#b71c1c','#880e4f'],calc:()=>[3,5,8,10,12,15,30,35,40,45,50,60].map(n=>L1(ema(C(),n),null,1))},
  mac:{name:'Moving Average Channel',cat:'Medii mobile',p:[20,20],pn:['Lungime sus','Lungime jos'],cs:['#2962ff','#f23645'],calc:p=>[L1(sma(H_(),p[0])),L1(sma(L_(),p[1]))]},
- alli:{name:'Williams Alligator',cat:'Trend',p:[13,8,5],pn:['Fălci','Dinți','Buze'],cs:['#2962ff','#e91e63','#66bb6a'],calc:p=>{const sh=(a,k)=>a.map((_,i)=>i>=k?a[i-k]:null);return [L1(sh(rma(HL2(),p[0]),8)),L1(sh(rma(HL2(),p[1]),5)),L1(sh(rma(HL2(),p[2]),3))]}},
+ alli:{name:'Williams Alligator',cat:'Trend',p:[13,8,5],pn:['Fălci','Dinți','Buze'],cs:['#2962ff','#e91e63','#66bb6a'],calc:p=>{const sh=(a,k)=>a.map((_,i)=>i>=k?a[i-k]:null);return [futL(rma(HL2(),p[0]),8),futL(rma(HL2(),p[1]),5),futL(rma(HL2(),p[2]),3)]}},
  fract:{name:'Williams Fractals',cat:'Trend',p:[2],pn:['Perioade'],cs:['#f23645','#089981'],dots:true,calc:p=>{const n=p[0],h=H_(),l=L_();const up=h.map((v,i)=>{if(i<n||i>=h.length-n)return null;for(let j=1;j<=n;j++)if(h[i-j]>=v||h[i+j]>=v)return null;return v}),dn=l.map((v,i)=>{if(i<n||i>=l.length-n)return null;for(let j=1;j<=n;j++)if(l[i-j]<=v||l[i+j]<=v)return null;return v});return [L1(up),L1(dn)]}},
  cks:{name:'Chande Kroll Stop',cat:'Trend',p:[10,1,9],pn:['P','X','Q'],cs:['#f23645','#089981'],calc:p=>{const a=rma(tr(data),p[0]),hs=highest(H_(),p[0]).map((v,i)=>v==null||a[i]==null?null:v-p[1]*a[i]),ls=lowest(L_(),p[0]).map((v,i)=>v==null||a[i]==null?null:v+p[1]*a[i]);return [L1(lift(hs,v=>highest(v,p[2]))),L1(lift(ls,v=>lowest(v,p[2])))]}},
  tsix:{name:'Trend Strength Index',cat:'Trend',pane:1,p:[14],pn:['Lungime'],cs:['#2962ff'],lv:[0],range:[-1,1],calc:p=>{const n=p[0],c=C();return [L1(c.map((_,i)=>{if(i<n-1)return null;let sx=0,sy=0,sxy=0,sxx=0,syy=0;for(let j=0;j<n;j++){const y=c[i-n+1+j];sx+=j;sy+=y;sxy+=j*y;sxx+=j*j;syy+=y*y}const d=Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy));return d?(n*sxy-sx*sy)/d:0}))]}},
@@ -391,7 +405,7 @@ async function fetchTf(tf){
   const key=state.sym+'|'+tf;const c=LSP.cache[key];if(c&&Date.now()-c.at<30000)return c.d;
   let bin=BIN[tf],grp=1;
   if(!bin){const m=tf.match(/^(\d+)([DWM])$/);if(m){bin={D:'1d',W:'1w',M:'1M'}[m[2]];grp=+m[1]}}
-  const kl=async q=>{const r=await fetch(`${KLURL(state.sym)}&interval=${bin}${q}`);const j=await r.json();if(!Array.isArray(j))throw new Error('Lumânări '+tf);return j.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}))};
+  const kl=async q=>{const r=await fetch(`${KLURL(state.sym)}&interval=${bin}${q}`);const j=await r.json();if(!Array.isArray(j))throw new Error(j?.msg||('Lumânări '+tf));return j.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],end:k[6]/1000+0.001}))};
   // istoric HTF pentru TOATE barele graficului (ca TradingView), nu doar ultimele 1000: altfel semnalele vechi lipsesc
   const need=data.length?data[0].time:0;let raw;
   if(c?.raw?.length&&c.need<=need){const nw=await kl('&limit=100');const t0=nw[0]?.time??Infinity;raw=c.raw.filter(x=>x.time<t0).concat(nw)}
@@ -1016,7 +1030,7 @@ async function load(){const tok=++LOADTOK;
     let all=[],end;if(RP.on&&RP.t)end=Math.min(Date.now(),(RP.t+1000*(TSEC[state.tf]||3600))*1000);
     for(let k=0;k<3;k++){ // ~3000 lumânări
       const r=await fetch(`${KLURL(state.sym)}&interval=${state.tf}&limit=1000${end?`&endTime=${end}`:''}`);
-      if(!r.ok)throw new Error('Simbol invalid');const j=await r.json();if(tok!==LOADTOK)return;if(!j.length)break;
+      if(!r.ok){let m='Simbol invalid';try{m=(await r.json()).msg||m}catch(e){}throw new Error(m)}const j=await r.json();if(tok!==LOADTOK)return;if(!j.length)break;
       all=j.concat(all);end=j[0][0]-1;if(j.length<1000)break;
     }
     data=all.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
@@ -1055,7 +1069,7 @@ function liveInd(){if(!data.length||RP.on)return;const n=data.length,d=data[n-1]
     if(o.special==='vol'){const S=ovSeries[it.id]?.[0],V=ovVals[it.id]?.[0];if(!S||!V)continue;const p={time:d.time,value:d.volume,color:(d.close>=d.open?icol(it,0):icol(it,1)).slice(0,7)+'66'};
       if(V.d.at(-1)?.time===p.time)V.d[V.d.length-1]=p;else V.d.push(p);S.update(p);continue}
     const P=o.pane?panes[it.id]:null,S=o.pane?P?.sers:ovSeries[it.id],V=o.pane?P?.vals:ovVals[it.id];if(!S||!V)continue;
-    let q=0;for(const l of icalc(it)){if(o.pane&&l.type==='dots')continue;const s=S[q],v=V[q];q++;if(!s||!v)continue;v.d=l.d;const pt=l.d.at(-1);if(pt&&pt.time===d.time)s.update(pt)}
+    let q=0;for(const l of icalc(it)){if(o.pane&&l.type==='dots')continue;const s=S[q],v=V[q];q++;if(!s||!v)continue;v.d=l.d;const pt=l.d.at(-1);if(l.fut)s.setData(l.d);else if(pt&&pt.time===d.time)s.update(pt)}
     const R=P?.rsiF,r=P?.vals[0]?.d.at(-1);if(R&&r?.value!=null&&r.time===d.time){R.ob.update({time:r.time,value:Math.max(r.value,R.H)});R.os.update({time:r.time,value:Math.min(r.value,R.Lo)});R.band.update({time:r.time,value:R.H})}
   }catch(e){warn('Indicator live '+it.k,e)}}
   if(!XH){ovLegend(n-1);for(const k in panes)panes[k].upd(n-1)}
@@ -1103,6 +1117,8 @@ if(!store.get('mc_tv_imp2',0)){store.set('mc_tv_imp2',1);
    ['TRADINGVIEW · ACȚIUNI / MĂRFURI',['BYBIT:NVDAUSDT.P','BYBIT:INTCUSDT.P','BYBIT:AMDSTOCKUSDT.P','BYBIT:SNDKUSDT.P','XAUUSDT.P','XAGUSDT.P']]].forEach(([n,sy])=>{if(!WLS.some(x=>x.n===n))WLS.push({n,o:true,s:sy})});
   LSTS.all[LSTS.cur]=WLS;syncWL();wl()}
 // migrare: în secțiunile TRADINGVIEW, aceeași bursă ca în lista de pe TradingView (Bybit unde TradingView folosește Bybit)
+setTimeout(()=>{if(!store.get('mc_tv_imp4',0)){store.set('mc_tv_imp4',1);const cr=WLS.find(x=>/TRADINGVIEW.*CRIPTO/.test(x.n)),ac=WLS.find(x=>/TRADINGVIEW.*ACȚIUNI/.test(x.n));
+  if(cr){['CRYPTOCAP:BTC.D','CRYPTOCAP:USDT.D','CRYPTOCAP:TOTAL2','BITSTAMP:BTCUSD','BYBIT:MNTUSDT'].forEach(x=>cr.s.includes(x)||cr.s.push(x))}if(ac&&!ac.s.includes('COPPERUSDT.P'))ac.s.push('COPPERUSDT.P');if(cr||ac){syncWL();wl()}}},0);
 if(!store.get('mc_tv_imp3',0)){store.set('mc_tv_imp3',1);
   const MV={'CLUSDT.P':'BYBIT:CLUSDT.P',SOLUSDT:'BYBIT:SOLUSDT',LINKUSDT:'BYBIT:LINKUSDT',HYPEUSDT:'BYBIT:HYPEUSDT','AAVEUSDT.P':'BYBIT:AAVEUSDT.P',LDOUSDT:'BYBIT:LDOUSDT',UNIUSDT:'BYBIT:UNIUSDT','PONSUSDT.P':'BYBIT:PONSUSDT.P',NEARUSDT:'BYBIT:NEARUSDT',
     'NVDAUSDT.P':'BYBIT:NVDAUSDT.P','INTCUSDT.P':'BYBIT:INTCUSDT.P','AMDUSDT.P':'BYBIT:AMDSTOCKUSDT.P','SNDKUSDT.P':'BYBIT:SNDKUSDT.P'};
@@ -1343,19 +1359,49 @@ let rpan=store.get('mc_rp','wl');const showRP=p=>{rpan=p;store.set('mc_rp',p);do
 document.querySelectorAll('#rbar button').forEach(b=>b.onclick=()=>{if(b.dataset.p===rpan&&$('#side').style.display!=='none'){$('#side').style.display='none';b.classList.remove('on')}else showRP(b.dataset.p);setTimeout(()=>chart.applyOptions({}),50)});setTimeout(()=>{showRP(rpan);if(innerWidth<=900){$('#side').style.display='none';document.querySelectorAll('#rbar button').forEach(b=>b.classList.remove('on'))}},0);
 // ---------- alerte (ca în TV: sursă, condiție, declanșare, expirare, mesaj, jurnal)
 let ALS=store.get('mc_alerts',[]).map(a=>a.c?a:{...a,c:a.dir>0?'gte':'lte',src:'price',trig:'once',on:!a.done});let ALOG=store.get('mc_alog',[]);let alTab='list';
-const saveAl=()=>{store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200))};
+const saveAl=()=>{ALS.forEach((a,i)=>{if(!a.id)a.id=Date.now()*100+i});store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200));cloudSync()};
+// ---- alerte pe server (Cloudflare Worker, folderul worker/): alertele de preț merg și cu pagina închisă, notificare prin ntfy / Telegram / webhook
+const CLOUD_URL='https://mycharts-alerts.moscvin-2002.workers.dev';
+const UID=store.get('mc_uid',null)||(()=>{const u=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(36).padStart(2,'0')).join('').replace(/[^a-z0-9]/g,'').slice(0,24).padEnd(20,'x');store.set('mc_uid',u);return u})();
+let CLOUD=store.get('mc_cloud',{on:false,ntfy:'mycharts-'+UID.slice(0,12)});
+const SRV_C=['cross','xup','xdn','gte','lte','enter','exit','inside','outside','up','dn','mup','mdn'];
+const onSrv=a=>CLOUD.on&&a.src==='price'&&!a.vs&&SRV_C.includes(a.c);
+let cloudT=0,cloudErr='';function cloudSync(now){if(!CLOUD.on&&!CLOUD.was)return;clearTimeout(cloudT);cloudT=setTimeout(async()=>{
+  const alerts=CLOUD.on?ALS.filter(onSrv).map(a=>({id:a.id,s:a.s,c:a.c,p:a.p,p2:a.p2,n:a.n,tf:a.tf,trig:a.trig,on:a.on,exp:a.exp,name:a.name,msg:a.msg,wh:a.wh})):[];
+  try{const r=await fetch(CLOUD_URL+'/sync?uid='+UID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alerts,notify:{ntfy:CLOUD.ntfy,tg:CLOUD.tg,tgc:CLOUD.tgc,wh:CLOUD.wh}})});if(!r.ok)throw new Error('HTTP '+r.status);cloudErr='';if(!CLOUD.on){CLOUD.was=false;store.set('mc_cloud',CLOUD)}}catch(e){cloudErr=e.message;warn('Sincronizare alerte server',e)}},now?0:1500)}
+let cloudSeen=store.get('mc_cloudseen',Date.now());
+async function cloudPoll(){if(!CLOUD.on)return;try{const j=await (await fetch(CLOUD_URL+'/state?uid='+UID)).json();let ch=0;
+  (j.alerts||[]).forEach(x=>{const a=ALS.find(y=>y.id===x.id);if(a&&a.on&&!x.on){a.on=false;ch=1}if(a&&x.lf)a.lastFire=Math.max(a.lastFire||0,x.lf)});
+  (j.log||[]).filter(l=>l.t>cloudSeen).reverse().forEach(l=>{const a=ALS.find(y=>y.id===l.id);ALOG.unshift({s:l.s,m:'☁ '+(l.n?l.n+': ':'')+l.m,t:l.t});ch=1;
+    if(document.visibilityState==='visible'){if(!a||a.snd!==false)beep(a?.sndt,a?.rep||1);const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>⏰ ${esc((l.n?l.n+' · ':'')+l.s)}</b><br>${esc(l.m)}`;document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}});
+  const mx=Math.max(cloudSeen,...(j.log||[]).map(l=>l.t));if(mx!==cloudSeen){cloudSeen=mx;store.set('mc_cloudseen',mx)}
+  if(ch){store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200));alDraw()}}catch(e){warn('Stare alerte server',e)}}
+setInterval(cloudPoll,15000);setTimeout(cloudPoll,3000);
+function cloudDialog(){const m=$('#dsmodal');m.querySelector('.hd').firstChild.textContent='Alerte pe server ';const n=ALS.filter(a=>a.src==='price'&&!a.vs&&SRV_C.includes(a.c)).length;
+  m.querySelector('.bd').innerHTML=`<div style="padding:4px 10px 10px;color:var(--mut);line-height:1.5;max-width:440px">Cu serverul pornit, alertele de <b>preț</b> sunt verificate în fiecare minut pe Cloudflare, <b>chiar dacă pagina sau calculatorul sunt închise</b>. Alertele pe indicatori, LongShort PRO și desene merg doar cât e pagina deschisă.<br>Alerte de preț acum: <b style="color:#d1d4dc">${n}</b>${cloudErr?`<br><span style="color:#f23645">Ultima sincronizare a eșuat: ${esc(cloudErr)}</span>`:''}</div>
+   <div class="ind"><label><input type="checkbox" id="cl_on" ${CLOUD.on?'checked':''}> Pornește alertele pe server</label></div>
+   <h5>Notificare pe telefon (ntfy, gratuit)</h5><div style="padding:0 10px;color:var(--mut);font-size:12px">Instalează aplicația <b>ntfy</b> (Android / iPhone), apasă ＋ și abonează-te la subiectul de mai jos. Subiectul e ca o parolă: nu-l da altora.</div>
+   <div class="ind"><label>Subiect ntfy</label><input id="cl_ntfy" value="${esc(CLOUD.ntfy||'')}" style="width:220px"></div>
+   <div style="padding:0 10px"><a href="https://ntfy.sh/${encodeURIComponent(CLOUD.ntfy||'')}" target="_blank" style="color:#2962ff;font-size:12px">sau deschide ntfy.sh/${esc(CLOUD.ntfy||'')} în browser</a></div>
+   <h5>Telegram (opțional)</h5><div class="ind"><label>Token bot</label><input id="cl_tg" value="${esc(CLOUD.tg||'')}" placeholder="123456:ABC..." style="width:220px"></div><div class="ind"><label>Chat ID</label><input id="cl_tgc" value="${esc(CLOUD.tgc||'')}" style="width:220px"></div>
+   <h5>Webhook pentru toate (opțional)</h5><div class="ind"><input id="cl_wh" value="${esc(CLOUD.wh||'')}" placeholder="https://..." style="width:100%"></div>
+   <div style="display:flex;justify-content:space-between;padding:10px"><button id="cl_test">Trimite test</button><button id="cl_ok" style="background:#2962ff;color:#fff;padding:7px 18px">Salvează</button></div>`;
+  m.style.display='flex';const rd=()=>{const was=CLOUD.on;CLOUD={on:$('#cl_on').checked,ntfy:$('#cl_ntfy').value.trim(),tg:$('#cl_tg').value.trim(),tgc:$('#cl_tgc').value.trim(),wh:$('#cl_wh').value.trim()};if(was&&!CLOUD.on)CLOUD.was=true;store.set('mc_cloud',CLOUD)};
+  $('#cl_ok').onclick=()=>{rd();saveAl();cloudSync(true);m.style.display='none';alDraw()};
+  $('#cl_test').onclick=async()=>{rd();const wasOn=CLOUD.on;CLOUD.on=true;cloudSync(true);await new Promise(r=>setTimeout(r,800));CLOUD.on=wasOn;try{await fetch(CLOUD_URL+'/test?uid='+UID,{method:'POST'});$('#cl_test').textContent='Trimis ✓'}catch(e){$('#cl_test').textContent='Eroare';warn('Test server',e)}if(!wasOn)cloudSync(true)}}
+
 const CONDS={cross:'Traversează',xup:'Traversează în sus',xdn:'Traversează în jos',gte:'Mai mare ca',lte:'Mai mic ca',enter:'Intră în canal',exit:'Iese din canal',inside:'În interiorul canalului',outside:'În afara canalului',up:'Crește cu %',dn:'Scade cu %',mup:'Crește cu (valoare)',mdn:'Scade cu (valoare)'};
 const CH2=['enter','exit','inside','outside'],MOV=['up','dn','mup','mdn'];
 const TRIG={once:'O singură dată',bar:'O dată pe bară',close:'O dată la închiderea barei',min:'O dată pe minut',every:'De fiecare dată'};
 const vsName=v=>v==='price'?'Preț':(()=>{const [,id,ln]=v.split(':');const it=ind.list.find(x=>x.id===+id);return it?iname(it).replace(/<[^>]+>/g,'')+(+ln?' #'+(+ln+1):''):'?'})();
-function serVal(v,back=0){if(!data.length)return null;if(v==='price')return data.at(-1-back)?.close;const [,id,ln]=v.split(':'),it=ind.list.find(x=>x.id===+id);if(!it)return null;const L=icalc(it).filter(l=>l.type!=='dots'&&l.type!=='hist')[+ln||0];return L?.d.at(-1-back)?.value}
+function serVal(v,back=0){if(!data.length)return null;if(v==='price')return data.at(-1-back)?.close;const [,id,ln]=v.split(':'),it=ind.list.find(x=>x.id===+id);if(!it)return null;const L=icalc(it).filter(l=>l.type!=='dots'&&l.type!=='hist')[+ln||0];return L?.d.at(-1-(L.fut||0)-back)?.value}
 const srcName=a=>a.src==='price'?'Preț':a.src==='lsp'?'LongShort PRO semnal':a.src==='draw'?'Desen: '+(dname(a.dt)):(()=>{const it=ind.list.find(x=>x.id===a.iid);return it?iname(it).replace(/<[^>]+>/g,'')+(a.line?' #'+(a.line+1):''):'Indicator (eliminat)'})();
 const alDesc=a=>a.src==='lsp'?`${state.tf!==a.tf?'':''}${a.c==='long'?'LONG':a.c==='short'?'SHORT':'LONG sau SHORT'}`:`${CONDS[a.c]} ${CH2.includes(a.c)?fmt(a.p)+' – '+fmt(a.p2):MOV.includes(a.c)?a.p+(a.c==='up'||a.c==='dn'?'%':'')+' în '+(a.n||1)+' bare':a.src==='draw'?'linia desenată':a.vs?vsName(a.vs):fmt(a.p)}`;
 let alQ='',alF='all';
 function alDraw(){if(!$('#alList'))return;window.alLines&&alLines();const shown=ALS.map((a,i)=>[a,i]).filter(([a])=>(alF==='all'||(alF==='on'?a.on:!a.on))&&(!alQ||(a.s+' '+(a.name||'')+' '+srcName(a)+' '+(a.msg||'')).toLowerCase().includes(alQ)));
   $('#alList').innerHTML=`<div class="dtabs" style="padding:4px 12px 0"><span data-at="list" class="${alTab==='list'?'on':''}">Alerte (${ALS.length})</span><span data-at="log" class="${alTab==='log'?'on':''}">Jurnal (${ALOG.length})</span></div>`+(alTab==='list'&&ALS.length?`<div style="display:flex;gap:4px;padding:6px 10px"><input id="alQ" placeholder="Caută" value="${esc(alQ)}" style="flex:1;min-width:0;background:#2a2e39;border:0;color:#d1d4dc;padding:5px;border-radius:4px"><select id="alF" style="background:#2a2e39;border:0;color:#d1d4dc"><option value="all">Toate</option><option value="on" ${alF==='on'?'selected':''}>Active</option><option value="off" ${alF==='off'?'selected':''}>Oprite</option></select><button id="alMore" title="Acțiuni">⋯</button></div>`:'')+
   (alTab==='log'?(ALOG.length?`<div class="shd"><span></span><b id="alClr">Golește</b></div>`+ALOG.map(l=>`<div class="alr"><span>${coinImg(baseOf(l.s))}<b style="color:#d1d4dc;margin:0">${l.s}</b> ${esc(l.m)}<br><small style="color:var(--mut)">${new Date(l.t).toLocaleString('ro')}</small></span></div>`).join(''):'<div class="alnote">Nicio alertă declanșată încă.</div>'):
-  (shown.length?shown.map(([a,i])=>`<div class="alr ${a.on?'':'hit'}"><span style="flex:1;min-width:0">${coinImg(baseOf(a.s))}<b style="color:#d1d4dc;margin:0">${a.name?esc(a.name):a.s}</b>${a.name?` <small>${a.s}</small>`:''}${a.tf?` <small>${a.tf}</small>`:''}<br><small style="color:var(--mut)">${esc(srcName(a))} · ${esc(alDesc(a))}</small><br><small style="color:var(--mut)">${TRIG[a.trig]}${a.exp?' · expiră '+new Date(a.exp).toLocaleDateString('ro'):''}${a.on?'':' · <span style="color:#ff9800">oprită</span>'}</small></span>
+  (shown.length?shown.map(([a,i])=>`<div class="alr ${a.on?'':'hit'}"><span style="flex:1;min-width:0">${coinImg(baseOf(a.s))}<b style="color:#d1d4dc;margin:0">${a.name?esc(a.name):a.s}</b>${a.name?` <small>${a.s}</small>`:''}${a.tf?` <small>${a.tf}</small>`:''}<br><small style="color:var(--mut)">${esc(srcName(a))} · ${esc(alDesc(a))}</small><br><small style="color:var(--mut)">${onSrv(a)?'<span title="Pe server: merge și cu pagina închisă" style="color:#2962ff">☁ server</span> · ':''}${TRIG[a.trig]}${a.exp?' · expiră '+new Date(a.exp).toLocaleDateString('ro'):''}${a.on?'':' · <span style="color:#ff9800">oprită</span>'}</small></span>
     <span style="white-space:nowrap"><b data-ap="${i}" title="${a.on?'Oprește':'Pornește'}">${a.on?'⏸':'▶'}</b><b data-ae="${i}" title="Editează">✎</b><b data-acl="${i}" title="Clonează">⧉</b><b data-ad="${i}" title="Șterge">✕</b></span></div>`).join(''):(ALS.length?'<div class="alnote">Nicio alertă pentru filtrul ales.</div>':'<div class="alnote">Nicio alertă. Apasă ＋, Alt+A, ＋ de lângă scara de preț sau click-dreapta pe grafic.</div>')));
   if($('#alQ')){$('#alQ').oninput=e=>{alQ=e.target.value.toLowerCase();const p=e.target.selectionStart;alDraw();$('#alQ').focus();$('#alQ').setSelectionRange(p,p)};$('#alF').onchange=e=>{alF=e.target.value;alDraw()};
     $('#alMore').onclick=e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();setTimeout(()=>ctxMenu({clientX:r.left-150,clientY:r.bottom+2},[{l:'Oprește toate',f:()=>{ALS.forEach(a=>a.on=false);saveAl();alDraw()}},{l:'Pornește toate',f:()=>{ALS.forEach(a=>{if(!a.exp||a.exp>Date.now()){a.on=true;a.last=undefined}});saveAl();alDraw()}},'-',{l:'Șterge alertele oprite',red:1,f:()=>{ALS=ALS.filter(a=>a.on);saveAl();alDraw()}},{l:'Șterge toate alertele',red:1,f:()=>{if(confirm('Ștergi toate alertele?')){ALS=[];saveAl();alDraw()}}}]),0)}}
@@ -1385,7 +1431,7 @@ function alDialog(price,idx,pre){const ed=idx!=null?ALS[idx]:null,cur=data.at(-1
   m.style.display='flex';$('#al_cancel').onclick=()=>m.style.display='none';
   $('#al_ok').onclick=()=>{const v=$('#al_src').value;a.src=v==='price'?'price':v==='lsp'?'lsp':v.startsWith('i:')?'ind':'draw';delete a.iid;delete a.line;delete a.di;
     if(a.src==='ind'){const [,id,ln]=v.split(':');a.iid=+id;a.line=+ln}if(a.src==='draw'){a.di=+v.split(':')[1];a.dt=list()[a.di]?.t}
-    a.tf=a.src==='price'?undefined:state.tf;a.c=$('#al_c').value;if($('#al_p'))a.p=+$('#al_p').value;if($('#al_p2'))a.p2=+$('#al_p2').value;if($('#al_n'))a.n=+$('#al_n').value;a.vs=$('#al_vs')&&$('#al_vs').value!=='num'?$('#al_vs').value:undefined;if(a.vs&&a.src==='price')a.tf=state.tf;a.name=$('#al_name').value.trim()||undefined;a.sndt=$('#al_sndt').value;a.rep=+$('#al_rep').value;a.wh=$('#al_wh').value.trim()||undefined;
+    a.tf=a.src==='price'&&!MOV.includes($('#al_c').value)?undefined:state.tf;a.c=$('#al_c').value;if($('#al_p'))a.p=+$('#al_p').value;if($('#al_p2'))a.p2=+$('#al_p2').value;if($('#al_n'))a.n=+$('#al_n').value;a.vs=$('#al_vs')&&$('#al_vs').value!=='num'?$('#al_vs').value:undefined;if(a.vs&&a.src==='price')a.tf=state.tf;a.name=$('#al_name').value.trim()||undefined;a.sndt=$('#al_sndt').value;a.rep=+$('#al_rep').value;a.wh=$('#al_wh').value.trim()||undefined;
     a.trig=$('#al_trig').value;a.exp=$('#al_exp').value?Date.parse($('#al_exp').value):undefined;a.msg=$('#al_msg').value;a.snd=$('#al_snd').checked;a.pop=$('#al_pop').checked;a.on=true;a.last=undefined;a.lastBar=undefined;
     if(ed)ALS[idx]=a;else ALS.push(a);saveAl();alDraw();m.style.display='none';if(a.pop&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')}}
 window.addAlert=(price)=>alDialog(price);
@@ -1400,7 +1446,7 @@ window.alLines=function(){AL_PL.forEach(x=>{try{x.m.removePriceLine(x.pl)}catch(
   chart.subscribeCrosshairMove(p=>{if(p.point&&main){py=main.coordinateToPrice(p.point.y);clearTimeout(ht);pb.style.display='flex';pb.style.top=(p.point.y-9)+'px';pb.style.left=(tsW()-20)+'px';pb.dataset.p=py}else{ht=setTimeout(()=>{if(!pb.matches(':hover'))pb.style.display='none'},700)}});
   pb.onmousedown=e=>e.stopPropagation();pb.onclick=e=>{e.stopPropagation();const pr=+(+pb.dataset.p).toPrecision(8),P=fmt(pr,PXD??undefined);setTimeout(()=>ctxMenu(e,[{l:`Adaugă alertă la ${P}`,k:'Alt+A',f:()=>addAlert(pr)},{l:`Linie orizontală la ${P}`,k:'Alt+H',f:()=>hlineAt(pr)},{l:`Copiază prețul ${P}`,f:()=>navigator.clipboard?.writeText(String(pr))}]),0)};
   pb.onmouseleave=()=>{ht=setTimeout(()=>pb.style.display='none',400)}})();
-$('#alAdd').onclick=()=>addAlert();
+$('#alAdd').onclick=()=>addAlert();$('#alCloud').onclick=cloudDialog;
 const SNDS={Bip:[[880,.15],[1175,.3]],Clopoțel:[[1319,.5],[1568,.6]],Alarmă:[[740,.12],[988,.12],[740,.12],[988,.12]],Ding:[[2093,.35]],Grav:[[330,.25],[262,.35]]};
 const beep=(t='Bip',rep=1)=>{try{const ac=new AudioContext();let at=ac.currentTime;for(let r=0;r<rep;r++){(SNDS[t]||SNDS.Bip).forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.start(at);o.stop(at+d);at+=d});at+=.25}}catch(e){warn('Sunet alertă',e)}};
 const alFill=(m,a,val)=>{const d=a.s===state.sym?data.at(-1):null;const V={ticker:a.s,close:val??d?.close,open:d?.open,high:d?.high,low:d?.low,volume:d?.volume,interval:a.tf||state.tf,exchange:'BINANCE',time:d?new Date(d.time*1000).toISOString():'',timenow:new Date().toISOString(),plot_0:a.vs?a.p:val};return m.replace(/\{\{(\w+)\}\}/g,(x,k)=>V[k]==null?x:(typeof V[k]==='number'?String(+V[k].toPrecision(10)):V[k]))};
@@ -1414,13 +1460,13 @@ const testC=(a,prev,v,v0)=>{const p=a.p;switch(a.c){case 'gte':return v>=p;case 
   case 'up':return v0!=null&&(v/v0-1)*100>=p;case 'dn':return v0!=null&&(1-v/v0)*100>=p;case 'mup':return v0!=null&&v-v0>=p;case 'mdn':return v0!=null&&v0-v>=p}return false};
 async function alCheck(){const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&a.exp&&now>a.exp){a.on=false;ch=1;ALOG.unshift({s:a.s,m:'Alertă expirată: '+srcName(a),t:now})}});
   const act=ALS.filter(a=>a.on);if(!act.length){if(ch){saveAl();alDraw()}return}
-  let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){warn('Prețuri alerte',e)}
+  let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym&&!onSrv(a)).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){warn('Prețuri alerte',e)}
   const onChart=a=>a.s===state.sym&&((a.src==='price'&&!a.vs)||a.tf===state.tf)&&data.length&&!RP.on;
-  for(const a of act){let v,v0,bar=data.at(-1)?.time,closed=false;
+  for(const a of act){if(onSrv(a))continue;let v,v0,bar=data.at(-1)?.time,closed=false;
     if(a.src==='price'){if(a.s===state.sym&&data.length&&!RP.on){v=data.at(-1).close;v0=data.at(-1-(a.n||1))?.close}else{v=P[a.s];v0=undefined}}
     else{if(!onChart(a))continue;
       if(a.src==='lsp'){const sg=longShortSignals().at(-1);if(!sg)continue;if(a.lastSig===undefined){a.lastSig=sg.time;continue}if(sg.time>a.lastSig&&(a.c==='any'||sg.text.toLowerCase()===a.c)){a.lastSig=sg.time;fire(a,data.at(-1).close);ch=1}continue}
-      if(a.src==='ind'){const it=ind.list.find(x=>x.id===a.iid);if(!it)continue;const L=icalc(it).filter(l=>l.type!=='dots'&&l.type!=='hist')[a.line||0];if(!L)continue;v=L.d.at(-1)?.value;v0=L.d.at(-1-(a.n||1))?.value}
+      if(a.src==='ind'){const it=ind.list.find(x=>x.id===a.iid);if(!it)continue;const L=icalc(it).filter(l=>l.type!=='dots'&&l.type!=='hist')[a.line||0];if(!L)continue;v=L.d.at(-1-(L.fut||0))?.value;v0=L.d.at(-1-(L.fut||0)-(a.n||1))?.value}
       if(a.src==='draw'){const d=list()[a.di];if(!d||d.t!==a.dt)continue;const t=data.at(-1).time;let lp;if(d.t==='hline'||d.t==='hray')lp=d.pts[0].price;else{const [p1,p2]=d.pts;lp=p1.price+(p2.price-p1.price)*(t-p1.time)/((p2.time-p1.time)||1)}a.p=lp;v=data.at(-1).close}}
     if(a.vs){if(!onChart(a))continue;const sv=serVal(a.vs);if(sv==null)continue;a.p=sv}
     if(a.trig==='min'&&a.lastFire&&now-a.lastFire<60000){if(v!=null)a.last=v;continue}
@@ -1480,16 +1526,18 @@ let SCAT='all',SIDX=0,REC=store.get('mc_recent',[]),VOLS={};
 const loadVols=()=>{if(loadVols.d)return;loadVols.d=1;fetch('https://api.binance.com/api/v3/ticker/24hr?type=MINI').then(r=>r.json()).then(j=>j.forEach(t=>VOLS[t.symbol]={v:+t.quoteVolume,p:+t.lastPrice,c:+t.openPrice?(t.lastPrice/t.openPrice-1)*100:0})).then(sfill).catch(()=>{});
   fetch('https://fapi.binance.com/fapi/v1/ticker/24hr').then(r=>r.json()).then(j=>j.forEach(t=>VOLS[t.symbol+'.P']={v:+t.quoteVolume,p:+t.lastPrice,c:+t.priceChangePercent})).then(sfill).catch(()=>{})};
 const SCATS=[['all','Toate'],['spot','Spot'],['perp','Perpetual'],['USDT','USDT'],['USDC','USDC'],['FDUSD','FDUSD'],['BTC','BTC'],['ETH','ETH'],['EUR','EUR'],['USD','USD'],['fav','În watchlist']];let SEX='all';
-function sfill(){loadVols();const raw=$('#ssearch').value.toUpperCase().trim(),q=raw.replace(/[^A-Z0-9.]/g,'');const inWL=new Set(WLS.flatMap(x=>x.s));
+const CGS={},CGN=store.get('mc_cgn',{});let cgT=0;
+function cgSearch(q){q=q.toLowerCase();if(q.length<3||CGS[q]||!/[a-z]/.test(q))return;clearTimeout(cgT);cgT=setTimeout(async()=>{try{const j=await (await fetch('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(q))).json();CGS[q]=(j.coins||[]).slice(0,25).map((c,i)=>{const b=c.symbol.toUpperCase();if(!CGN[b])CGN[b]=c.name;return [b,i]});store.set('mc_cgn',CGN);if($('#smodal').style.display==='flex')sfill()}catch(e){warn('Căutare după nume',e)}},300)}
+function sfill(){loadVols();const raw=$('#ssearch').value.toUpperCase().trim(),q=raw.replace(/[^A-Z0-9.]/g,'');cgSearch(raw.replace(/[^A-Za-z0-9 ]/g,'').trim());const NM=new Map(CGS[raw.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim()]||[]);const inWL=new Set(WLS.flatMap(x=>x.s));
   $('#scats').innerHTML=SCATS.map(([k,l])=>`<span data-cat="${k}" class="${SCAT===k?'on':''}">${l}</span>`).join('')+`<select id="sex" style="margin-left:auto;background:#2a2e39;border:0;color:#d1d4dc;padding:3px"><option value="all">Toate sursele</option>${['BINANCE',...EXLIST].map(k=>`<option ${SEX===k?'selected':''}>${k}</option>`).join('')}</select>`;$('#sex').onchange=e=>{SEX=e.target.value;SIDX=0;sfill()};
   document.querySelectorAll('#scats span').forEach(x=>x.onclick=()=>{SCAT=x.dataset.cat;SIDX=0;sfill();$('#ssearch').focus()});
   const exOk=x=>SEX==='all'||(x.ex||'BINANCE')===SEX;const catOk=x=>exOk(x)&&(SCAT==='all'||(SCAT==='spot'?!x.f:SCAT==='perp'?x.f:SCAT==='fav'?inWL.has(x.s):x.q===SCAT));
-  const sc=x=>{let r=0;if(x.ex&&x.ex!=='BINANCE')r+=60;const xs=rawS(x.s)+(x.f?'.P':'');if(q){if(xs===q||xs===q+'USDT')r-=1e3;else if(x.b===q)r-=500;else if(x.b.startsWith(q))r-=200;else if(x.s.startsWith(q))r-=100}if(!['USDT','USDC','FDUSD'].includes(x.q))r+=150;if(x.f)r+=5;return r-Math.log10((VOLS[x.s]?.v||0)+1)*10};
+  const sc=x=>{let r=0;if(x.ex&&x.ex!=='BINANCE')r+=60;const xs=rawS(x.s)+(x.f?'.P':'');if(NM.has(x.b)&&!x.b.includes(q))r-=150-NM.get(x.b)*5;if(q){if(xs===q||xs===q+'USDT')r-=1e3;else if(x.b===q)r-=500;else if(x.b.startsWith(q))r-=200;else if(x.s.startsWith(q))r-=100}if(!['USDT','USDC','FDUSD'].includes(x.q))r+=150;if(x.f)r+=5;return r-Math.log10((VOLS[x.s]?.v||0)+1)*10};
   let L;const recent=!q&&SCAT==='all'&&REC.length;
-  if(recent)L=REC.map(s2=>ALLSYM.find(x=>x.s===s2)).filter(Boolean);else L=ALLSYM.filter(x=>catOk(x)&&(!q||x.s.includes(q)||x.b.includes(q)||(x.ex+':').startsWith(q.split(':')[0]+':')&&x.s.includes(q))).sort((a,b)=>sc(a)-sc(b)).slice(0,80);
+  if(recent)L=REC.map(s2=>ALLSYM.find(x=>x.s===s2)).filter(Boolean);else L=ALLSYM.filter(x=>catOk(x)&&(!q||x.s.includes(q)||x.b.includes(q)||NM.has(x.b)||(x.ex+':').startsWith(q.split(':')[0]+':')&&x.s.includes(q))).sort((a,b)=>sc(a)-sc(b)).slice(0,80);
   SIDX=Math.min(SIDX,Math.max(0,L.length-1));
   const hl=t=>q&&t.includes(q)?t.replace(q,`<mark>${q}</mark>`):t;
-  $('#slist').innerHTML=(recent?'<div class="shd">Căutări recente <b id="sclr">Șterge</b></div>':'')+(L.map((x,i)=>{const v=VOLS[x.s];return `<div class="srow ${i===SIDX?'kb':''}" data-s="${x.s}">${coinImg(x.b,24)}<div class="sn"><b>${hl(rawS(x.s)+(x.f?'.P':''))}</b><span class="q">${x.b} / ${x.q}</span></div>
+  $('#slist').innerHTML=(recent?'<div class="shd">Căutări recente <b id="sclr">Șterge</b></div>':'')+(L.map((x,i)=>{const v=VOLS[x.s];return `<div class="srow ${i===SIDX?'kb':''}" data-s="${x.s}">${coinImg(x.b,24)}<div class="sn"><b>${hl(rawS(x.s)+(x.f?'.P':''))}</b><span class="q">${CGN[x.b]?esc(CGN[x.b])+' · ':''}${x.b} / ${x.q}</span></div>
     <span class="sp">${v?fmt(v.p):''}${v?` <i class="${v.c>=0?'up':'dn'}">${v.c>=0?'+':''}${v.c.toFixed(2)}%</i>`:''}</span><span class="tag">${x.f?'perpetual':'spot'}</span><span class="ex">${x.ex||'BINANCE'}${inWL.has(x.s)?' <span style="color:#2962ff">★</span>':''}</span></div>`}).join('')||'<div style="padding:16px;color:var(--mut)">Niciun simbol găsit. Caut pe Binance, Bybit, OKX, Gate, Coinbase și Bitget (spot și perpetual).</div>');
   $('#sclr')&&($('#sclr').onclick=()=>{REC=[];store.set('mc_recent',REC);sfill()});
   document.querySelectorAll('.srow').forEach(r=>r.onclick=()=>{const sy=r.dataset.s;REC=[sy,...REC.filter(x=>x!==sy)].slice(0,12);store.set('mc_recent',REC);
