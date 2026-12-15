@@ -92,6 +92,18 @@ Funcțiile cheie:
   - Import / export.
 - **Căutare:** `openSearch` și `sfill`, cu filtre pe categorie și pe bursă, plus căutări recente.
 - **Altele:** layout-uri, șabloane de indicatori, comparare simboluri (`CMP`).
+- **Mai multe grafice în aceeași fereastră, ca în TradingView (15.12.2026):**
+  - **Butonul** cu 4 pătrate din antet (`gridPop`) are 18 așezări, de la 1 la 8 grafice (`GLAY`), plus sincronizarea.
+  - **Cum e făcut:** graficul 0 e pagina principală, mutată într-un `#grid` CSS. Celelalte sunt iframe-uri `?cell=N` ale aceleiași pagini (`CELL`, `EMBED`).
+  - **Ce are fiecare grafic:** simbol, interval, tip de grafic, indicatori, desene, comparații, LongShort PRO și replay proprii. Cheile `mc_state`, `mc_ind2`, `mc_draw2`, `mc_cmp`, `mc_lsp` și `mc_rp` primesc sufixul `@N`; un grafic nou pornește cu setările graficului principal.
+  - **În iframe-uri** sunt ascunse watchlist-ul, bara din dreapta, butoanele de layout, ecran complet și alertă. Nu rulează watchlist-ul live, verificarea alertelor sau serverul de alerte, pentru că le face pagina principală. Alt+A afișează un mesaj.
+  - **Graficul activ** are chenar albastru și e cel pe care ai dat click ultima dată; click-ul în watchlist îi schimbă simbolul (`gridGo`).
+  - **Sincronizarea** merge prin `BroadcastChannel('mc_grid')`, cu setările în `mc_grid`:
+    - simbol și interval: fiecare `load()` anunță ce arată (`gridSt`);
+    - cursor: linia verticală la aceeași oră, iar legendele arată bara de sub cursor (`gridX`);
+    - timp: aceeași zonă vizibilă. Trimite doar graficul mișcat de tine (`gMine`), ca să nu se plimbe zona între grafice la nesfârșit.
+  - **Layout-urile salvate** țin minte și așezarea graficelor.
+  - **Verificat în browser:** așezarea 2×2, intervalul, simbolul, cursorul, timpul, watchlist-ul pe graficul activ și starea păstrată la reîncărcare. Consola nu a avut erori.
 
 ## 4. Chei localStorage
 `mc_state` (simbol, TF, tip grafic, auto), `mc_ind2` (indicatori), `mc_draw2` (desene), `mc_wls` / `mc_wcfg` (watchlist), `mc_alerts` / `mc_alog` (alerte), `mc_rp` (replay), `mc_lay` / `mc_laycur` (layout-uri), `mc_tpl` (șabloane), `mc_mag` / `mc_magm` (magnet), `mc_recent` (căutări recente), `mc_cmp` (comparare), `mc_lsp` (LongShort PRO), `mc_ui`.

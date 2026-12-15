@@ -18,6 +18,17 @@
   #sym:focus{background:#363a45}
   .tf button{padding:6px 7px;font-size:14px}
   #main{flex:1;display:flex;min-height:0;gap:4px;background:#000}
+  #grid{flex:1;display:grid;gap:4px;min-width:0;min-height:0;background:#000}#grid>*{min-width:0;min-height:0;position:relative}
+  .gcell iframe{border:0;width:100%;height:100%;display:block;background:var(--panel)}
+  #grid.multi>.gact::after{content:'';position:absolute;inset:0;border:2px solid var(--acc);pointer-events:none;z-index:60}
+  #gpop{position:fixed;z-index:200;background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px #000a;display:none;width:268px}
+  #gpop h4{margin:4px 0 8px;font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  #gpop .gts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+  #gpop .gt{height:30px;display:grid;gap:2px;padding:4px;border-radius:4px;cursor:pointer;border:1px solid transparent}#gpop .gt:hover{background:var(--hov)}#gpop .gt.on{border-color:var(--acc)}
+  #gpop .gt i{background:#787b86;border-radius:1px}#gpop .gt.on i{background:var(--acc)}
+  #gpop label{display:flex;align-items:center;gap:8px;padding:5px 2px;cursor:pointer}
+  body.embed #side,body.embed #rbar,body.embed #gridBtn,body.embed #layBtn,body.embed #hFull,body.embed #hAlert{display:none!important}
+  body.embed header{overflow-x:auto;scrollbar-width:none}
   #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:2px;padding:6px;flex-shrink:0}
   #tools button{height:36px;flex-shrink:0;font-size:18px;color:#b2b5be;padding:0}
   #tools button.on{color:var(--acc);background:#2962ff22}
@@ -139,6 +150,7 @@
   <div class="sep"></div>
   <button id="hUndo" title="Anulează (Ctrl+Z)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="hRedo" title="Refă (Ctrl+Y)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <span style="flex:1"></span>
+  <button id="gridBtn" title="Mai multe grafice (layout și sincronizare)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>
   <button id="layBtn" title="Layout-uri salvate"><span id="layName">Layout</span> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
   <button id="hShot" title="Captură grafic (descarcă PNG)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="hFull" title="Ecran complet (Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="hSet" title="Setări grafic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
   
@@ -240,7 +252,10 @@ function loadExchanges(){if(EXLOADED)return;EXLOADED=1;EXLIST.forEach(k=>EXS[k].
 const $ = s => document.querySelector(s);
 let LIVE={},lwsKey='',lwsSocks=[],wlT=0; // watchlist live (declarat devreme: wl() rulează înainte de liveWL)
 const WARNT={};const warn=(w,e)=>{const n=Date.now();if(n-(WARNT[w]||0)<10000)return;WARNT[w]=n;console.warn('[MyCharts] '+w,e)}; // avertizare în consolă, max o dată la 10 s pe tip
-const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
+// mai multe grafice: celula 0 e pagina principală, celelalte sunt iframe-uri ?cell=N; fiecare are graficul ei (simbol, interval, indicatori, desene)
+const CELL=Math.max(0,Math.min(7,+new URLSearchParams(location.search).get('cell')||0)),EMBED=CELL>0;
+const PERCELL=['mc_state','mc_ind2','mc_draw2','mc_cmp','mc_lsp','mc_rp'],ck2=k=>CELL&&PERCELL.includes(k)?k+'@'+CELL:k;
+const store = { get:(k,d)=>{try{const k2=ck2(k);return JSON.parse(localStorage.getItem(k2)??localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>{k=ck2(k);try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Salvare eșuată',k,e);
   if(Date.now()-(store._w||0)>30000&&document.body){store._w=Date.now();const t=document.createElement('div');t.className='toast';t.style.borderColor='#f23645';
     t.innerHTML='<b>⚠ Nu s-a putut salva</b><br>';t.append(e&&e.name==='QuotaExceededError'?'Memoria browserului e plină. Șterge desene, layout-uri sau șabloane vechi.':'Browserul a refuzat salvarea ('+(e&&e.name||'eroare')+').');
     document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}return false}} };
@@ -1038,7 +1053,7 @@ chart.subscribeCrosshairMove(e=>{if(e.sourceEvent||!xSrc||xSrc===chart)xLeg(e);i
 
 // ---------- data (Binance public, fără cheie, fără limite de cont) ----------
 let LOADTOK=0; // doar ultima încărcare contează (clickuri rapide pe intervale nu mai amestecă datele)
-async function load(){const tok=++LOADTOK;
+async function load(){const tok=++LOADTOK;gridSt();
   $('#status').textContent='Se încarcă…';
   if(ws){ws.onclose=null;ws.onmessage=null;ws.close();ws=null}
   try{
@@ -1196,7 +1211,7 @@ function dayChg(t){if(!t)return t;const D=DOPEN[t.symbol],z=utc0();
 // zecimale ca în TradingView (după pasul de preț): maximul de zecimale semnificative văzute la preț, max, min, deschidere
 const TICKD={};function tdp(t){const dec=v=>{if(v==null||v==='')return -1;const m=String(v).match(/\.(\d*?)0*$/);return m?m[1].length:0};
   const d=Math.min(8,Math.max(TICKD[t.symbol]??-1,...[t.lastPrice,t.highPrice,t.lowPrice,t.openPrice].map(dec)));if(d<0)return undefined;TICKD[t.symbol]=d;return d}
-async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t<6000,miss=WL.filter(x=>!isFresh(x));const got=miss.length?await tickers(miss):[];const j=WL.map(x=>isFresh(x)?LIVE[x]:got.find(t=>t.symbol===x)).filter(Boolean).map(dayChg);const C=WCFG.cols,COLS=[['last','Ultim'],['chg','Schimb.'],['pct','Schimb.%'],['vol','Volum']].filter(x=>C[x[0]]);
+async function wl(){if(EMBED)return;try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t<6000,miss=WL.filter(x=>!isFresh(x));const got=miss.length?await tickers(miss):[];const j=WL.map(x=>isFresh(x)?LIVE[x]:got.find(t=>t.symbol===x)).filter(Boolean).map(dayChg);const C=WCFG.cols,COLS=[['last','Ultim'],['chg','Schimb.'],['pct','Schimb.%'],['vol','Volum']].filter(x=>C[x[0]]);
   document.querySelectorAll('.wlh,#wl').forEach(e=>e.style.setProperty('--wcols',`1.4fr ${COLS.map(()=>'.9fr').join(' ')}`));
   const ar=k=>WCFG.sort&&WCFG.sort.c===k?(WCFG.sort.d>0?' ▴':' ▾'):'';
   $('#wlh').innerHTML=`<span data-sc="sym">Simbol${ar('sym')}</span>`+COLS.map(([k,l])=>`<span data-sc="${k}">${l}${ar(k)}</span>`).join('');
@@ -1215,7 +1230,7 @@ async function wl(){try{liveWL();const isFresh=x=>LIVE[x]&&Date.now()-LIVE[x]._t
   document.querySelectorAll('.wl').forEach(e=>{e.ondragstart=ev=>ev.dataTransfer.setData('text',e.dataset.si+'|'+e.dataset.s);e.ondragover=ev=>ev.preventDefault();
     e.ondrop=ev=>{ev.preventDefault();const [fs,sy]=ev.dataTransfer.getData('text').split('|'),ts=+e.dataset.si;if(sy===e.dataset.s)return;WLS[+fs].s=WLS[+fs].s.filter(x=>x!==sy);const arr=WLS[ts].s.filter(x=>x!==sy);arr.splice(arr.indexOf(e.dataset.s),0,sy);WLS[ts].s=arr;syncWL();wl()}});
   $('#wnew').onclick=()=>{const n=prompt('Nume secțiune nouă:','ALTCOIN');if(n){WLS.push({n:n.toUpperCase(),o:true,s:[]});curSec=WLS.length-1;syncWL();wl()}};
-  document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){const si=+e.dataset.si;WLS[si].s=WLS[si].s.filter(x=>x!==ev.target.dataset.rm);syncWL();return wl()}state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
+  document.querySelectorAll('.wl').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.rm){const si=+e.dataset.si;WLS[si].s=WLS[si].s.filter(x=>x!==ev.target.dataset.rm);syncWL();return wl()}if(gridGo(e.dataset.s))return;state.sym=e.dataset.s;$('#sym').value=state.sym;store.set('mc_state',state);load();wl()});
   const t=j.find(x=>x.symbol===state.sym)||dayChg((await tickers([state.sym]))[0]);
   const c=+t.priceChange>=0?'up':'dn',pos=(t.lastPrice-t.lowPrice)/((t.highPrice-t.lowPrice)||1)*100;
   detailCard(t,c,pos);
@@ -1285,9 +1300,9 @@ $('#tplBtn').onclick=e=>{e.stopPropagation();const m=mnu($('#tplBtn'),'<div data
   m.querySelectorAll('[data-n]').forEach(d=>d.onclick=ev=>{if(ev.target.dataset.rm!=null){delete TPL[ev.target.dataset.rm];store.set('mc_tpl',TPL);return $('#tplBtn').click()}applyList(TPL[d.dataset.n]);m.style.display='none'});
   m.querySelectorAll('[data-b]').forEach(d=>d.onclick=()=>{applyList(BUILTIN[d.dataset.b].map(([k,p])=>({k,p})));m.style.display='none'})};
 let LAY=store.get('mc_lay',{}),curLay=store.get('mc_laycur','');$('#layName').textContent=curLay||'Layout';
-const snapLay=()=>({sym:state.sym,tf:state.tf,ctype:state.ctype,ind:JSON.parse(JSON.stringify(ind.list)),cmp:[...CMP],lsp:JSON.parse(JSON.stringify(LSP.cfg)),cs:{...CS}});
+const snapLay=()=>({grid:store.get('mc_grid',null),sym:state.sym,tf:state.tf,ctype:state.ctype,ind:JSON.parse(JSON.stringify(ind.list)),cmp:[...CMP],lsp:JSON.parse(JSON.stringify(LSP.cfg)),cs:{...CS}});
 const saveLay=n=>{LAY[n]=snapLay();store.set('mc_lay',LAY);curLay=n;store.set('mc_laycur',n);$('#layName').textContent=n};
-function openLay(n){const L=LAY[n];if(!L)return;state.sym=L.sym;state.tf=L.tf;state.ctype=L.ctype;store.set('mc_state',state);ind.list=L.ind;saveI();store.set('mc_cmp',L.cmp||[]);if(L.lsp)store.set('mc_lsp',L.lsp);if(L.cs)localStorage.mc_cs=JSON.stringify(L.cs);store.set('mc_laycur',n);location.reload()}
+function openLay(n){const L=LAY[n];if(!L)return;if(L.grid)store.set('mc_grid',L.grid);state.sym=L.sym;state.tf=L.tf;state.ctype=L.ctype;store.set('mc_state',state);ind.list=L.ind;saveI();store.set('mc_cmp',L.cmp||[]);if(L.lsp)store.set('mc_lsp',L.lsp);if(L.cs)localStorage.mc_cs=JSON.stringify(L.cs);store.set('mc_laycur',n);location.reload()}
 $('#layBtn').onclick=e=>{e.stopPropagation();const m=mnu($('#layBtn'),(curLay?`<div data-a="save">💾 Salvează „${esc(curLay)}”</div>`:'')+'<div data-a="new">＋ Salvează ca layout nou…</div>'+(curLay?'<div data-a="ren">✎ Redenumește…</div>':'')+'<div data-a="exp">⤓ Exportă toate (fișier JSON)</div><div data-a="imp">⤒ Importă din fișier…</div><hr><div class="h">Layout-uri salvate</div>'+
    (Object.keys(LAY).map(n=>`<div data-n="${esc(n)}" class="${n===curLay?'cur':''}"><span>${esc(n)} <b>${LAY[n].sym} · ${LAY[n].tf}</b></span><b data-rm="${esc(n)}" title="Șterge">✕</b></div>`).join('')||'<div class="h" style="text-transform:none">Niciun layout salvat</div>'));
   const A=a=>m.querySelector(`[data-a=${a}]`);
@@ -1381,11 +1396,11 @@ const UID=store.get('mc_uid',null)||(()=>{const u=[...crypto.getRandomValues(new
 let CLOUD=store.get('mc_cloud',{on:false,ntfy:'mycharts-'+UID.slice(0,12)});
 const SRV_C=['cross','xup','xdn','gte','lte','enter','exit','inside','outside','up','dn','mup','mdn'];
 const onSrv=a=>CLOUD.on&&a.src==='price'&&!a.vs&&SRV_C.includes(a.c);
-let cloudT=0,cloudErr='';function cloudSync(now){if(!CLOUD.on&&!CLOUD.was)return;clearTimeout(cloudT);cloudT=setTimeout(async()=>{
+let cloudT=0,cloudErr='';function cloudSync(now){if(EMBED||!CLOUD.on&&!CLOUD.was)return;clearTimeout(cloudT);cloudT=setTimeout(async()=>{
   const alerts=CLOUD.on?ALS.filter(onSrv).map(a=>({id:a.id,s:a.s,c:a.c,p:a.p,p2:a.p2,n:a.n,tf:a.tf,trig:a.trig,on:a.on,exp:a.exp,name:a.name,msg:a.msg,wh:a.wh,lastFire:a.lastFire})):[];
   try{const r=await fetch(CLOUD_URL+'/sync?uid='+UID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alerts,notify:{ntfy:CLOUD.ntfy,tg:CLOUD.tg,tgc:CLOUD.tgc,wh:CLOUD.wh}})});if(!r.ok)throw new Error('HTTP '+r.status);cloudErr='';if(!CLOUD.on){CLOUD.was=false;store.set('mc_cloud',CLOUD)}}catch(e){cloudErr=e.message;warn('Sincronizare alerte server',e)}},now?0:1500)}
 let cloudSeen=store.get('mc_cloudseen',Date.now());
-async function cloudPoll(){if(!CLOUD.on)return;try{const j=await (await fetch(CLOUD_URL+'/state?uid='+UID)).json();let ch=0;
+async function cloudPoll(){if(EMBED||!CLOUD.on)return;try{const j=await (await fetch(CLOUD_URL+'/state?uid='+UID)).json();let ch=0;
   (j.alerts||[]).forEach(x=>{const a=ALS.find(y=>y.id===x.id);if(a&&a.on&&!x.on){a.on=false;ch=1}if(a&&x.lf)a.lastFire=Math.max(a.lastFire||0,x.lf)});
   (j.log||[]).filter(l=>l.t>cloudSeen).reverse().forEach(l=>{const a=ALS.find(y=>y.id===l.id);ALOG.unshift({s:l.s,m:'☁ '+(l.n?l.n+': ':'')+l.m,t:l.t});ch=1;
     if(document.visibilityState==='visible'){if(!a||a.snd!==false)beep(a?.sndt,a?.rep||1);const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>⏰ ${esc((l.n?l.n+' · ':'')+l.s)}</b><br>${esc(l.m)}`;document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}});
@@ -1449,7 +1464,7 @@ function alDialog(price,idx,pre){const ed=idx!=null?ALS[idx]:null,cur=data.at(-1
     a.tf=a.src==='price'&&!MOV.includes($('#al_c').value)?undefined:state.tf;a.c=$('#al_c').value;if($('#al_p'))a.p=+$('#al_p').value;if($('#al_p2'))a.p2=+$('#al_p2').value;if($('#al_n'))a.n=+$('#al_n').value;a.vs=$('#al_vs')&&$('#al_vs').value!=='num'?$('#al_vs').value:undefined;if(a.vs&&a.src==='price')a.tf=state.tf;a.name=$('#al_name').value.trim()||undefined;a.sndt=$('#al_sndt').value;a.rep=+$('#al_rep').value;a.wh=$('#al_wh').value.trim()||undefined;
     a.trig=$('#al_trig').value;a.exp=$('#al_exp').value?Date.parse($('#al_exp').value):undefined;a.msg=$('#al_msg').value;a.snd=$('#al_snd').checked;a.pop=$('#al_pop').checked;a.on=true;a.last=undefined;a.lastBar=undefined;
     if(ed)ALS[idx]=a;else ALS.push(a);saveAl();alDraw();m.style.display='none';if(a.pop&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();showRP('al')}}
-window.addAlert=(price)=>alDialog(price);
+window.addAlert=(price)=>EMBED?gridToast('Alertele se creează din graficul principal (stânga sus)'):alDialog(price);
 let AL_PL=[];
 window.alLines=function(){AL_PL.forEach(x=>{try{x.m.removePriceLine(x.pl)}catch(e){/* linia era deja eliminată */}});AL_PL=[];if(!main||RP.on)return;
   ALS.filter(a=>a.on&&a.s===state.sym&&a.src==='price'&&!a.vs&&!MOV.includes(a.c)).forEach(a=>{[0,...(CH2.includes(a.c)?[1]:[])].forEach(k=>{const p=k?a.p2:a.p;if(p==null||isNaN(p))return;AL_PL.push({m:main,a,k,pl:main.createPriceLine({price:p,color:'#ff9800',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'⏰'+(a.name?' '+a.name:'')})})})})};
@@ -1473,7 +1488,7 @@ const testC=(a,prev,v,v0)=>{const p=a.p;switch(a.c){case 'gte':return v>=p;case 
   case 'enter':{const ins=x=>x>=Math.min(p,a.p2)&&x<=Math.max(p,a.p2);return prev!=null&&!ins(prev)&&ins(v)}case 'exit':{const ins=x=>x>=Math.min(p,a.p2)&&x<=Math.max(p,a.p2);return prev!=null&&ins(prev)&&!ins(v)}
   case 'inside':return v>=Math.min(p,a.p2)&&v<=Math.max(p,a.p2);case 'outside':return v<Math.min(p,a.p2)||v>Math.max(p,a.p2);
   case 'up':return v0!=null&&(v/v0-1)*100>=p;case 'dn':return v0!=null&&(1-v/v0)*100>=p;case 'mup':return v0!=null&&v-v0>=p;case 'mdn':return v0!=null&&v0-v>=p}return false};
-async function alCheck(){const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&a.exp&&now>a.exp){a.on=false;ch=1;ALOG.unshift({s:a.s,m:'Alertă expirată: '+srcName(a),t:now})}});
+async function alCheck(){if(EMBED)return;const now=Date.now();let ch=0;ALS.forEach(a=>{if(a.on&&a.exp&&now>a.exp){a.on=false;ch=1;ALOG.unshift({s:a.s,m:'Alertă expirată: '+srcName(a),t:now})}});
   const act=ALS.filter(a=>a.on);if(!act.length){if(ch){saveAl();alDraw()}return}
   let P={};const ps=[...new Set(act.filter(a=>a.src==='price'&&a.s!==state.sym&&!onSrv(a)).map(a=>a.s))];if(ps.length)try{(await tickers(ps)).forEach(x=>P[x.symbol]=+x.lastPrice)}catch(e){warn('Prețuri alerte',e)}
   const onChart=a=>a.s===state.sym&&((a.src==='price'&&!a.vs)||a.tf===state.tf)&&data.length&&!RP.on;
@@ -1565,6 +1580,58 @@ $('#sclose').onclick=()=>$('#smodal').style.display='none';$('#smodal').onclick=
 $('#sym').onfocus=e=>{e.target.blur();openSearch('go')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#smodal').style.display='none'});
 markTf();buildSide();load();
+// ---- mai multe grafice în aceeași fereastră, ca în TradingView: layout (1–8 grafice) și sincronizare simbol / interval / cursor / timp
+const GLAY={'1':['"a"','1fr','1fr'],'2v':['"a b"','1fr 1fr','1fr'],'2h':['"a" "b"','1fr','1fr 1fr'],'3v':['"a b c"','1fr 1fr 1fr','1fr'],'3h':['"a" "b" "c"','1fr','1fr 1fr 1fr'],
+  '3l':['"a b" "a c"','1fr 1fr','1fr 1fr'],'3t':['"a a" "b c"','1fr 1fr','1fr 1fr'],'3r':['"a c" "b c"','1fr 1fr','1fr 1fr'],'3b':['"a b" "c c"','1fr 1fr','1fr 1fr'],'4':['"a b" "c d"','1fr 1fr','1fr 1fr'],
+  '4v':['"a b c d"','1fr 1fr 1fr 1fr','1fr'],'4h':['"a" "b" "c" "d"','1fr','1fr 1fr 1fr 1fr'],'4l':['"a b" "a c" "a d"','2fr 1fr','1fr 1fr 1fr'],'4t':['"a a a" "b c d"','1fr 1fr 1fr','2fr 1fr'],'5':['"a a b b c c" "d d d e e e"','repeat(6,1fr)','1fr 1fr'],
+  '6':['"a b c" "d e f"','1fr 1fr 1fr','1fr 1fr'],'6h':['"a b" "c d" "e f"','1fr 1fr','1fr 1fr 1fr'],'8':['"a b c d" "e f g h"','repeat(4,1fr)','1fr 1fr']};
+const gN=l=>new Set(GLAY[l][0].replace(/["\s]/g,'')).size;
+const GDEF={l:'1',sync:{sym:false,tf:false,x:true,t:false}};
+const gcfg=()=>{const g=store.get('mc_grid',GDEF);return {...GDEF,...g,sync:{...GDEF.sync,...(g.sync||{})}}};
+let GACT=0;const GBC='BroadcastChannel' in window?new BroadcastChannel('mc_grid'):null;
+const gPost=m=>{try{GBC?.postMessage({...m,c:CELL})}catch(e){}};
+function gridToast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
+let gUser=0;['pointerdown','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{gUser=performance.now()},true));
+addEventListener('pointermove',e=>{if(e.buttons)gUser=performance.now()},true);
+const gMine=()=>performance.now()-gUser<1500;
+// graficul activ: cel pe care ai dat click ultima dată (chenar albastru); watchlist-ul îi schimbă simbolul
+addEventListener('pointerdown',e=>{if(EMBED)gPost({t:'act'});else if($('#center').contains(e.target))gridAct(0)},true);
+function gridAct(i){GACT=i;document.querySelectorAll('#grid>*').forEach(x=>x.classList.toggle('gact',+(x.dataset.cell||0)===i))}
+function gridGo(sym){if(EMBED||!GACT)return false;gPost({t:'go',to:GACT,sym});return true}
+function gridApply(){if(EMBED)return;const G=gcfg(),L=GLAY[G.l]||GLAY['1'],n=gN(G.l in GLAY?G.l:'1');let g=$('#grid');
+  if(!g){g=document.createElement('div');g.id='grid';$('#center').before(g);g.appendChild($('#center'));$('#center').dataset.cell=0}
+  g.style.gridTemplateAreas=L[0];g.style.gridTemplateColumns=L[1];g.style.gridTemplateRows=L[2];$('#center').style.gridArea='a';
+  const cells=[...g.querySelectorAll('.gcell')];
+  for(let i=1;i<n;i++){let c=cells.find(x=>+x.dataset.cell===i);if(!c){c=document.createElement('div');c.className='gcell';c.dataset.cell=i;c.innerHTML=`<iframe src="?cell=${i}" title="Grafic ${i+1}"></iframe>`;g.appendChild(c)}c.style.gridArea='abcdefgh'[i]}
+  cells.filter(x=>+x.dataset.cell>=n).forEach(x=>x.remove());
+  g.classList.toggle('multi',n>1);if(GACT>=n)GACT=0;gridAct(GACT)}
+function gridPop(){const P=$('#gpop')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gpop'}));if(P.style.display==='block'){P.style.display='none';return}
+  const G=gcfg(),S=[['sym','Simbol'],['tf','Interval'],['x','Cursor (crosshair)'],['t','Timp (zona vizibilă)']];
+  P.innerHTML=`<h4>Layout</h4><div class="gts">${Object.entries(GLAY).map(([k,L])=>`<div class="gt${k===G.l?' on':''}" data-l="${k}" title="${gN(k)} ${gN(k)>1?'grafice':'grafic'}" style="grid-template-areas:${L[0].replace(/"/g,"'")};grid-template-columns:${L[1]};grid-template-rows:${L[2]}">${[...new Set(L[0].replace(/["\s]/g,''))].map(a=>`<i style="grid-area:${a}"></i>`).join('')}</div>`).join('')}</div>
+    <h4>Sincronizare în layout</h4>${S.map(([k,l])=>`<label><input type="checkbox" data-s="${k}"${G.sync[k]?' checked':''}> ${l}</label>`).join('')}`;
+  const r=$('#gridBtn').getBoundingClientRect();P.style.display='block';P.style.top=r.bottom+4+'px';P.style.left=Math.max(8,Math.min(r.left,innerWidth-P.offsetWidth-8))+'px';
+  P.querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>{store.set('mc_grid',{...gcfg(),l:d.dataset.l});gridApply();P.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===d))});
+  P.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{const g=gcfg();g.sync[c.dataset.s]=c.checked;store.set('mc_grid',g);if(c.checked&&(c.dataset.s==='sym'||c.dataset.s==='tf'))gPost({t:'st',sym:state.sym,tf:state.tf})})}
+if(!EMBED){$('#gridBtn').onclick=e=>{e.stopPropagation();gridPop()};addEventListener('mousedown',e=>{const P=$('#gpop');if(P&&P.style.display==='block'&&!P.contains(e.target)&&!$('#gridBtn').contains(e.target))P.style.display='none'})}
+else document.body.classList.add('embed');
+// simbol / interval: fiecare încărcare anunță ce arată; celelalte grafice o urmează dacă sincronizarea e pornită
+var gInit;function gridSt(){if(!gInit)return;const s=gcfg().sync;if(s.sym||s.tf)gPost({t:'st',sym:state.sym,tf:state.tf})}
+function gridRecv(m){const s=gcfg().sync;let ch=0;if(s.sym&&m.sym&&m.sym!==state.sym){state.sym=m.sym;$('#sym').value=m.sym;ch=1}if(s.tf&&m.tf&&m.tf!==state.tf&&SAFE_TF.includes(m.tf)){state.tf=m.tf;markTf();ch=1}if(ch){store.set('mc_state',state);load()}}
+// cursor: linia verticală la aceeași oră în toate graficele (orizontala doar în graficul de sub mouse)
+let gxF=0,gxM=null;chart.subscribeCrosshairMove(e=>{if(!e.sourceEvent||!gcfg().sync.x)return;gxM={t:'x',time:e.point?e.time??null:null};if(!gxF)gxF=requestAnimationFrame(()=>{gxF=0;gPost(gxM)})});
+priceEl.addEventListener('mouseleave',()=>{if(gcfg().sync.x)gPost({t:'x',time:null})});
+function gridX(t){if(t==null||!data.length){xClear(null);return}let lo=0,hi=data.length-1;if(t<data[0].time)return xClear(null);while(lo<hi){const m=(lo+hi+1)>>1;if(data[m].time<=t)lo=m;else hi=m-1}
+  const bt=data[lo].time;xSrc=null;for(const c of xAll()){const sr=c===chart?main:Object.values(panes).find(p=>p.chart===c)?.sers[0];if(!sr)continue;try{c.applyOptions({crosshair:{horzLine:{visible:false,labelVisible:false}}});c.setCrosshairPosition(0,bt,sr)}catch(e){}}}
+// timp: aceeași zonă de timp vizibilă (doar graficul pe care îl miști trimite)
+let gtF=0,gtLock=0;chart.timeScale().subscribeVisibleTimeRangeChange(r=>{if(!r||!gcfg().sync.t||!gMine()||performance.now()<gtLock)return;clearTimeout(gtF);gtF=setTimeout(()=>gPost({t:'tr',from:r.from,to:r.to}),30)});
+if(GBC)GBC.onmessage=({data:m})=>{if(!m||m.c===CELL)return;
+  if(m.t==='act'&&!EMBED)gridAct(m.c);
+  else if(m.t==='go'&&m.to===CELL){state.sym=m.sym;$('#sym').value=m.sym;store.set('mc_state',state);load()}
+  else if(m.t==='hello'&&!EMBED){const s=gcfg().sync;if(s.sym||s.tf)gPost({t:'st',sym:state.sym,tf:state.tf})}
+  else if(m.t==='st')gridRecv(m);
+  else if(m.t==='x'&&gcfg().sync.x)gridX(m.time);
+  else if(m.t==='tr'&&gcfg().sync.t&&data.length){gtLock=performance.now()+400;try{chart.timeScale().setVisibleRange({from:m.from,to:m.to})}catch(e){}}};
+gridApply();gInit=true;if(EMBED)gPost({t:'hello'});
 </script>
 </body>
 </html>
