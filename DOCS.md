@@ -92,6 +92,9 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Iconițele nu mai clipesc** (15.12.2026):
+  - Watchlist-ul, panoul de detalii și legendele indicatorilor nu mai înlocuiesc tot conținutul la fiecare tick. `setHTML` / `morph` schimbă doar nodurile care diferă, așa că iconițele `img` rămân aceleași.
+  - `ICOK` ține minte sursa de iconiță care a mers pentru fiecare monedă (sau că niciuna n-a mers). Astfel o iconiță nouă nu mai reîncearcă toate sursele.
 - **Legenda nu mai tremură** (15.12.2026):
   - Titlul, cu iconița monedei, se reface doar când se schimbă simbolul sau intervalul. Înainte se reconstruia la fiecare tick și iconița clipea.
   - La fiecare tick se actualizează doar rândul OHLC.
