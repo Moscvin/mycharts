@@ -30,19 +30,19 @@
   body.embed #tools,body.embed #side,body.embed #rbar,body.embed #gridBtn,body.embed #layBtn,body.embed #hFull{display:none!important}
   body.embed header{height:0;min-height:0;padding-top:0;padding-bottom:0;border:0;overflow:hidden}
   #grid{position:relative}#grid>.gfull{position:absolute;inset:0;z-index:100;grid-area:auto!important}
-  #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:2px;padding:6px;flex-shrink:0}
-  #tools button{height:36px;flex-shrink:0;font-size:18px;color:#b2b5be;padding:0}
-  #tools button{border-radius:6px}#tools button.on{background:#303030;color:#b2b5be}#tools button:hover{background:#222}#tools button.on:hover{background:#464646}#tools button.on.pr{background:#f2f2f2;color:#000}#tools button.on.pr:hover{background:#dbdbdb}#tools button.on.pr .mg{color:#000}
+  #tools{width:52px;background:var(--panel);display:flex;flex-direction:column;gap:0;padding:6px 0;flex-shrink:0}
+  #tools button{width:34px;height:34px;margin:2px 9px;flex-shrink:0;font-size:18px;color:#b8b8b8;padding:0}
+  #tools button{border-radius:6px}#tools button.on{background:#303030;color:#b8b8b8}#tools button:hover{background:#222}#tools button.on:hover{background:#464646}#tools button.on.pr{background:#f2f2f2;color:#000}#tools button.on.pr:hover{background:#dbdbdb}#tools button.on.pr .mg{color:#000}
   #tools svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   #tools{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative;z-index:20}
-  #tools .tb{position:relative}#tools .tb .ar{position:absolute;right:1px;bottom:1px;font-size:8px;color:#787b86;padding:3px;line-height:1;opacity:0}#tools .tb:hover .ar{opacity:1}
+  #tools .tb{position:relative}#tools .tb .ar{position:absolute;right:-9px;top:0;width:9px;height:34px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8c8c8c;line-height:1;opacity:0;cursor:pointer}#tools .tb .ar:hover{color:#b8b8b8}#tools .tb:hover .ar{opacity:1}
   .fly{position:fixed;left:56px;background:#131313;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;min-width:230px;display:none;z-index:30}
   .fly div{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;white-space:nowrap}.fly div:hover{background:#222}.fly div.on{color:#2962ff}
   .fly svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
   #ctx{position:fixed;background:#131313;border:1px solid #2a2e39;min-width:260px;border-radius:6px;box-shadow:0 6px 24px #000c;padding:6px 0;display:none;z-index:60;min-width:170px}
   #ctx div{padding:7px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:28px;white-space:nowrap}#ctx div:hover{background:#222}#ctx kbd{color:var(--mut);font:12px inherit}#ctx .red{color:#f23645}#ctx hr{border:0;border-top:1px solid #2a2e39;margin:4px 0}
   #tools .mg{position:absolute;right:3px;top:3px;font-size:9px;color:#2962ff;font-weight:700}
-  #tools .tsep{height:1px;background:var(--line);margin:4px 2px}
+  #tools .tsep{height:1px;flex-shrink:0;background:#303030;margin:6px 8px}
   #draw{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
   #dprops{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);background:#1e222d;border:1px solid var(--line);border-radius:6px;padding:4px;display:none;gap:4px;align-items:center;box-shadow:0 4px 16px #000a}
   #dprops input[type=color]{width:28px;height:26px;padding:0;border:0;background:none}
@@ -843,8 +843,8 @@ const NPTS={emoji:1,vprof:2,regr:2,flat:3,disjoint:3,schiff:3,mschiff:3,fibchan:
 const FIBL=[[0,'#787b86'],[0.236,'#f23645'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#089981'],[0.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
 const tname=t=>GROUPS.flat().find(x=>x[0]===t)?.[1]||t;
 const dname=t=>DN[t]||tname(t); // numele desenului (ca în TradingView), nu codul intern
-function buildTools(){$('#tools').innerHTML=GROUPS.map((g,i)=>`<button class="tb" data-g="${i}" data-tool="${GCUR[i]}" title="${tname(GCUR[i])}"><svg viewBox="0 0 22 22">${ICON[GCUR[i]]}</svg>${g.length>1?'<span class="ar" data-fly="'+i+'">▶</span>':''}</button>`).join('')+'<div class="tsep"></div>'+
- [['ruler','Riglă (măsurare)'],['zoom','Zoom pe zonă'],'|',['magnet','Magnet (click: pornit/oprit · click-dreapta: slab/puternic · Ctrl: temporar)'],['stay','Rămâi în modul de desen'],['lock','Blochează toate desenele'],['eye','Ascunde/arată desenele'],['trash','Șterge desenele']].map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[0]==='magnet'?'<span class="mg"></span>':''}</button>`).join('')+'<div class="fly" id="fly"></div>';
+function buildTools(){$('#tools').innerHTML=GROUPS.map((g,i)=>`<button class="tb" data-g="${i}" data-tool="${GCUR[i]}" title="${tname(GCUR[i])}"><svg viewBox="0 0 22 22">${ICON[GCUR[i]]}</svg>${g.length>1?'<span class="ar" data-fly="'+i+'">›</span>':''}</button>`).join('')+'<div class="tsep"></div>'+
+ [['ruler','Riglă (măsurare)'],['zoom','Zoom pe zonă'],'|',['magnet','Magnet (click: pornit/oprit · click-dreapta: slab/puternic · Ctrl: temporar)'],['stay','Rămâi în modul de desen'],['lock','Blochează toate desenele'],['eye','Ascunde/arată desenele'],'|',['trash','Șterge desenele']].map(t=>t==='|'?'<div class="tsep"></div>':`<button data-tool="${t[0]}" title="${t[1]}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[0]==='magnet'?'<span class="mg"></span>':''}</button>`).join('')+'<div class="fly" id="fly"></div>';
  document.querySelectorAll('#tools button').forEach(b=>b.onclick=e=>{if(e.target.dataset.fly!=null){e.stopPropagation();return openFly(+e.target.dataset.fly,b)}setTool(b.dataset.tool)});
  document.querySelectorAll('#tools .tb').forEach(b=>{let tm;b.onmousedown=()=>{tm=setTimeout(()=>openFly(+b.dataset.g,b),400)};b.onmouseup=b.onmouseleave=()=>clearTimeout(tm)});markTools()}
 function openFly(i,b){const f=$('#fly');f.innerHTML=GROUPS[i].map(t=>`<div data-t="${t[0]}" class="${t[0]===tool?'on':''}"><svg viewBox="0 0 22 22">${ICON[t[0]]}</svg>${t[1]}</div>`).join('');
