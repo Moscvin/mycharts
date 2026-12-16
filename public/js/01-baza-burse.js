@@ -77,7 +77,7 @@ const store = { get:(k,d)=>{try{const k2=ck2(k);return JSON.parse(localStorage.g
     document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}return false}} };
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M'];
 const FONT='-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
-const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:true,gridc:'#1c1c1c',txt:'#b8b8b8',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));if(CS.txt==='#b2b5be')CS.txt='#b8b8b8'; // textul scărilor ca în TradingView
+const CS=Object.assign({up:'#089981',dn:'#f23645',bg:'#0f0f0f',grid:false,gridc:'#1c1c1c',txt:'#b8b8b8',cd:true,tz:'utc',wm:false,border:false,wick:true},JSON.parse(localStorage.mc_cs||'{}'));if(CS.txt==='#b2b5be')CS.txt='#b8b8b8';if(!CS.g2){CS.grid=false;CS.g2=1} // grila ascunsă, ca în TradingView (o singură dată; se poate porni din setări) // textul scărilor ca în TradingView
 const tzD=t=>{const d=new Date(t*1000);return CS.tz==='utc'?new Date(d.getTime()+d.getTimezoneOffset()*60000):d};
 const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];const p2=n=>String(n).padStart(2,'0');const MONC=MON.map(m=>m[0].toUpperCase()+m.slice(1)); // pe axa timpului ca în TradingView: Dec, Ian…
 const theme = { layout:{background:{color:CS.bg},textColor:CS.txt,fontSize:12,fontFamily:FONT}, grid:{vertLines:{color:CS.gridc,visible:CS.grid},horzLines:{color:CS.gridc,visible:CS.grid}},
