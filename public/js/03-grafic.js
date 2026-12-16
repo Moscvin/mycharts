@@ -245,9 +245,9 @@ function openIset(it){const o=IND[it.k];const LN=o.calc&&data.length?icalc(it).f
   const vis=TG.map(([k,l])=>`<div class="ind"><label><input type="checkbox" data-tv="${k}" ${it.tfv?.[k]===false?'':'checked'}> ${l}</label></div>`).join('');
   const tabs={'Intrări':inp,'Stil':sty,'Vizibilitate':vis};
   m.querySelector('.bd').innerHTML=`<div class="dtabs">${Object.keys(tabs).map((t,i)=>`<span data-tab="${t}" class="${i?'':'on'}">${t}</span>`).join('')}</div>`+Object.entries(tabs).map(([t,h],i)=>`<div class="dtab" data-tb="${t}" style="${i?'display:none':''}">${h}</div>`).join('')+
-   `<div style="display:flex;justify-content:space-between;padding:10px"><button id="is_def">Implicite</button><button id="is_ok" style="background:#2962ff;color:#fff;padding:7px 18px">OK</button></div>`;
+   `<div class="mft"><button id="is_def" class="bdef">Implicite</button><span class="sp"></span><button id="is_can" class="bcan">Anulează</button><button id="is_ok" class="bok">OK</button></div>`;
   m.style.display='flex';m.querySelectorAll('[data-tab]').forEach(t=>t.onclick=()=>{m.querySelectorAll('[data-tab]').forEach(y=>y.classList.toggle('on',y===t));m.querySelectorAll('[data-tb]').forEach(y=>y.style.display=y.dataset.tb===t.dataset.tab?'':'none')});
-  $('#is_def').onclick=()=>{it.p=[...o.p];['cs','ws','lst','lh','x','lvs','nolv','prec','lbl','tfv'].forEach(k=>delete it[k]);saveI();renderAll();m.style.display='none'};
+  $('#is_can').onclick=()=>{m.style.display='none'};$('#is_def').onclick=()=>{it.p=[...o.p];['cs','ws','lst','lh','x','lvs','nolv','prec','lbl','tfv'].forEach(k=>delete it[k]);saveI();renderAll();m.style.display='none'};
   $('#is_ok').onclick=()=>{const q=s2=>m.querySelector(s2);m.querySelectorAll('[data-pj]').forEach(y=>it.p[+y.dataset.pj]=+y.value);it.cs=[];it.ws=[];it.lst=[];it.lh=[];
     m.querySelectorAll('[data-cj]').forEach(y=>it.cs[+y.dataset.cj]=y.value);m.querySelectorAll('[data-wj]').forEach(y=>it.ws[+y.dataset.wj]=+y.value);m.querySelectorAll('[data-sj]').forEach(y=>it.lst[+y.dataset.sj]=+y.value);m.querySelectorAll('[data-hj]').forEach(y=>it.lh[+y.dataset.hj]=!y.checked);
     it.x={src:q('#is_src')?.value||'close',off:+(q('#is_off')?.value||0),ma:q('#is_ma')?.value,bb:+(q('#is_bb')?.value||2)};

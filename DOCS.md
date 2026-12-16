@@ -105,6 +105,15 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Ferestrele de setări** (16.12.2026), ca în TradingView (măsurat pe setările RSI, apoi închis cu Cancel fără salvare):
+  - Fundal de sticlă întunecată, `rgba(19,19,19,.85)`, cu `backdrop-filter: blur(15px)`, colțuri de 20px și umbra lor. Nu mai are fundal negru peste pagină.
+  - Titlul are 20px îngroșat, iar butonul ✕ are 34px.
+  - Tab-urile au 16px îngroșat, subliniere albă `#f2f2f2` de 2px pe o linie `#303030`.
+  - Titlurile secțiunilor au 11px, majuscule, gri `#8c8c8c`.
+  - Câmpurile și listele au 34px, chenar `#303030` și colțuri de 8px.
+  - Căsuțele de bifat au 18px, chenar `#b8b8b8`; bifate sunt albe cu semn negru.
+  - Jos: Implicite (chenar `#303030`), apoi Anulează (chenar alb, buton nou care închide fără salvare) și OK (alb, text negru).
+  - Se aplică tuturor ferestrelor `.mwrap` și `#modal`: setări indicator, setări desen, setări grafic, indicatori.
 - **`index.html` împărțit** (16.12.2026): stilul a trecut în `css/app.css`, iar codul în 7 fișiere din `js/` (vezi „Fișierele aplicației”). Codul e identic; s-a mutat doar declarația `var gInit` în primul fișier.
 - **Panoul de detalii** (16.12.2026), ca în TradingView:
   - Separatorul de deasupra e `#222`, cu margini de 16px, iar textul e `#b8b8b8`.
