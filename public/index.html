@@ -81,7 +81,7 @@
   .srow.kb{background:#2a2e39}.srow mark{background:none;color:#2962ff}.shd{padding:8px 16px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between}.shd b{font-weight:400;cursor:pointer;color:#2962ff}
   #wlh span{cursor:pointer;user-select:none;white-space:nowrap}.wl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wlh span:hover{color:#b8b8b8}#wlh span.so{color:#2962ff}#wlh span.so:hover{color:#1e53e5}#wlLists{font-size:12px;padding:3px 8px;background:#2a2e39;border-radius:4px;margin-right:4px}.wl .x{margin-left:auto}
   /* ca în TradingView (highlightUp/Down): la un preț nou tot numărul e colorat brusc 500 ms, apoi doar cifrele schimbate */@keyframes hu{from,to{color:#22ab94}}@keyframes hd{from,to{color:#f23645}}@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
-  #detail .dh{margin:16px 0 8px;font-size:14px;color:#d1d4dc;font-weight:600;text-transform:none}.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.perf div{border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.perf span{color:var(--mut);font-size:12px}
+  #detail .dh{margin:24px 0 10px;font-size:13px;line-height:17px;color:#b8b8b8;font-weight:600;text-transform:none}.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perf div{border-radius:4px;height:40px;box-sizing:border-box;padding:3px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center}.perf b{font-size:13px;line-height:18px;font-weight:600}.perf .up{color:#22ab94}.perf .dn{color:#f7525f}.perf span{color:#b8b8b8;font-size:11px;line-height:16px}
   .ggs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.gg{text-align:center}.gg .gt{color:var(--mut);font-size:11px}.ggs .gg:nth-child(2) svg{transform:scale(1.1)}.gcnt{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.6}.gcnt b{font-weight:500}
   .toast{position:fixed;right:70px;top:60px;z-index:99;background:#1e222d;border:1px solid #2962ff;border-radius:6px;padding:12px 16px;box-shadow:0 6px 20px #000a;max-width:320px;animation:tin .25s}
   #legend{position:absolute;left:9px;top:4px;z-index:5;pointer-events:none;color:#dbdbdb}
@@ -101,9 +101,9 @@
   .wl:hover{background:#222}.wl.act,.wl.act:hover{background:#142e61;border-bottom-color:#142e61}.wl .lp{color:#b8b8b8}.wl .up{color:#22ab94}.wl .dn{color:#f23645}
   .wl .s{display:flex;align-items:center;gap:8px;font-weight:400;color:#b8b8b8}.wl .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
   .up{color:var(--up)}.dn{color:var(--dn)}
-  #detail{border-top:4px solid #000;padding:14px}
-  #detail .big{font-size:30px;font-weight:600;margin:8px 0 2px}
-  #detail .row{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:10px}
+  #detail{border-top:4px solid #222;padding:16px;color:#b8b8b8}#detail .dt1{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;color:#b8b8b8}#detail .dsc{font-size:12px;line-height:22px;margin-top:8px;color:#b8b8b8}#detail .dsc i{font-style:normal;margin-left:14px}#detail .dkind{font-size:12px;line-height:17px;color:#8c8c8c}#detail .dkind i{font-style:normal;margin-left:15px}#detail .bigw{display:flex;align-items:center;gap:4px;margin-top:12px}#detail .cur{font-size:12px;line-height:16px;color:#b8b8b8}#detail .dch{font-size:16px;font-weight:600;line-height:24px;display:flex;gap:8px}#detail .dch.up{color:#22ab94}#detail .dch.dn{color:#f7525f}#detail .mko{color:#089981;font-size:13px;line-height:18px;display:flex;align-items:center;gap:4px}#detail .kv span:last-child{color:#b8b8b8;font-weight:600}
+  #detail .big{font-size:28px;line-height:36px;font-weight:600;color:#b8b8b8;font-variant-numeric:tabular-nums}
+  #detail .row{display:flex;justify-content:space-between;color:#b8b8b8;font-size:13px;line-height:18px;margin-top:6px}
   .bar{height:4px;border-radius:2px;background:#2a2e39;margin-top:6px;position:relative}.bar i{position:absolute;top:-3px;width:2px;height:10px;background:var(--txt)}
   .sec{border-top:4px solid #000;padding:12px 14px}
   .sec h4{margin:0 0 8px;font-size:14px}
@@ -1349,9 +1349,12 @@ const RLBL=v=>v>.5?['Cumpărare puternică','#089981']:v>.1?['Cumpărare','#0899
 function gauge(v,title){const [l,cl]=RLBL(v),a=Math.PI*(1-(v+1)/2),x=50+38*Math.cos(a),y=48-38*Math.sin(a);
   return `<div class="gg"><svg viewBox="0 0 100 56" width="100%"><path d="M12 48A38 38 0 0 1 88 48" fill="none" stroke="#2a2e39" stroke-width="7"/><path d="M12 48A38 38 0 0 1 30 15" fill="none" stroke="#f2364599" stroke-width="7"/><path d="M70 15A38 38 0 0 1 88 48" fill="none" stroke="#08998199" stroke-width="7"/><line x1="50" y1="48" x2="${x}" y2="${y}" stroke="#d1d4dc" stroke-width="2"/><circle cx="50" cy="48" r="3" fill="#d1d4dc"/></svg><div style="color:${cl};font-weight:600;font-size:13px">${l}</div><div class="gt">${title}</div></div>`}
 let dxTok=0;
-async function detailCard(t,c,pos){const sy=t.symbol,q=quoteOf(sy);const head=`<div style="font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center">${coinImg(baseOf(sy),24)}${sy}</div><div style="color:var(--mut);font-size:13px;margin-top:4px">${baseOf(sy)} / ${q} · BINANCE · ${isF(sy)?'Perpetual':'Spot'} · Crypto</div>
-   <div class="big">${fmt(t.lastPrice)} <small style="font-size:13px;color:var(--mut)">${q}</small> <span class="${c}" style="font-size:16px">${(+t.priceChange>=0?'+':'')}${fmt(t.priceChange)} ${(+t.priceChange>=0?'+':'')}${(+t.priceChangePercent).toFixed(2)}%</span></div>
-   <div style="color:var(--up);font-size:13px">● Piață deschisă 24/7</div>
+async function detailCard(t,c,pos){const sy=t.symbol,q=quoteOf(sy);const sg=v=>v>=0?'+':'−',ch=+t.priceChange,cp=+t.priceChangePercent;
+  // ca în TradingView: simbol 14px, descriere + bursă, tip în gri, preț 28px cu moneda alături, schimbarea pe rândul de sub
+  const head=`<div class="dt1">${coinImg(baseOf(sy),24)}${sy.replace(/^[A-Z]+:/,'')}</div><div class="dsc">${baseOf(sy)} / ${q==='USDT'?'TetherUS':q}<i>${exOf(sy)}</i></div><div class="dkind">${isF(sy)?'Perpetual':'Spot'}<i>Crypto</i></div>
+   <div class="bigw"><span class="big">${fmt(t.lastPrice)}</span><span class="cur">${q}</span></div>
+   <div class="dch ${c}"><span>${sg(ch)}${fmt(Math.abs(ch),prec(+t.lastPrice))}</span><span>${sg(cp)}${Math.abs(cp).toFixed(2)}%</span></div>
+   <div class="mko"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.5" fill="currentColor"/><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-opacity=".35"/></svg>Piață deschisă</div>
    <div class="row"><span>${fmt(t.lowPrice)}</span><span>Interval zilnic</span><span>${fmt(t.highPrice)}</span></div><div class="bar"><i style="left:${pos}%"></i></div>`;
   const tok=++dxTok;const D=await dxLoad(sy);if(tok!==dxTok)return;const d=D.d||[];
   let h52='',perf='',st='',tech='';
@@ -1359,10 +1362,10 @@ async function detailCard(t,c,pos){const sy=t.symbol,q=quoteOf(sy);const head=`<
     h52=`<div class="row"><span>${fmt(lo)}</span><span>Interval 52 săpt.</span><span>${fmt(hi)}</span></div><div class="bar"><i style="left:${p52}%"></i></div>`;
     const last=+t.lastPrice,ago=n=>d.length>n?d[d.length-1-n].c:d[0].c,yt=d.find(x=>new Date(x.t*1000).getUTCFullYear()===new Date().getUTCFullYear());
     const P=[['1S',ago(7)],['1L',ago(30)],['3L',ago(90)],['6L',ago(180)],['YTD',yt?yt.o:d[0].o],['1A',ago(365)]].map(([n,b])=>[n,(last/b-1)*100]);
-    perf='<h5 class="dh">Performanță</h5><div class="perf">'+P.map(([n,v])=>`<div style="background:${v>=0?'#08998126':'#f2364526'}"><b class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toFixed(2)}%</b><span>${n}</span></div>`).join('')+'</div>';
+    perf='<h5 class="dh">Performanță</h5><div class="perf">'+P.map(([n,v])=>`<div style="background:${v>=0?'#22ab9433':'#f7525f33'}"><b class="${v>=0?'up':'dn'}">${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}%</b><span>${n}</span></div>`).join('')+'</div>';
     const av=d.slice(-31,-1).reduce((a,x)=>a+x.v,0)/30;
     st='<h5 class="dh">Statistici cheie</h5>'+[['Volum 24h',fmtV(+t.quoteVolume)+' '+q],['Volum mediu (30z)',fmtV(av)+' '+q],['Preț mediu ponderat 24h',fmt(+t.weightedAvgPrice||0)],['Deschidere 24h',fmt(+t.openPrice)],['Tranzacții 24h',(+t.count||0).toLocaleString('ro')],['Maxim istoric (400z)',fmt(Math.max(...d.map(x=>x.h)))],
-      ...(D.fund!=null?[['Funding rate',`<span class="${D.fund>=0?'up':'dn'}">${(D.fund*100).toFixed(4)}%</span>`],['Următorul funding',new Date(D.next).toLocaleTimeString('ro',{hour:'2-digit',minute:'2-digit'})],['Preț mark',fmt(D.mark)],['Open interest',fmtV(D.oi)+' '+baseOf(sy)+' (~'+fmtV(D.oi*D.mark)+' '+q+')']]:[])].map(([a,b])=>`<div class="row"><span>${a}</span><span style="color:var(--txt)">${b}</span></div>`).join('');
+      ...(D.fund!=null?[['Funding rate',`<span class="${D.fund>=0?'up':'dn'}">${(D.fund*100).toFixed(4)}%</span>`],['Următorul funding',new Date(D.next).toLocaleTimeString('ro',{hour:'2-digit',minute:'2-digit'})],['Preț mark',fmt(D.mark)],['Open interest',fmtV(D.oi)+' '+baseOf(sy)+' (~'+fmtV(D.oi*D.mark)+' '+q+')']]:[])].map(([a,b])=>`<div class="row kv"><span>${a}</span><span>${b}</span></div>`).join('');
     const R=techRating(d);if(R)tech=`<h5 class="dh">Analiză tehnică (1Z)</h5><div class="ggs">${gauge(R.os,'Oscilatoare')}${gauge(R.all,'Rezumat')}${gauge(R.ma,'Medii mobile')}</div><div class="gcnt">MA: <b class="up">${R.cm.b} cumpărare</b> · ${R.cm.n} neutru · <b class="dn">${R.cm.s} vânzare</b><br>Oscilatoare: <b class="up">${R.co.b}</b> · ${R.co.n} · <b class="dn">${R.co.s}</b></div>`}
   setHTML($('#detail'),head+h52+perf+tech+st)}
 function liveWL(){const spot=[],fut=[];WL.filter(x=>exOf(x)==='BINANCE').forEach(x=>isF(x)?fut.push(x):spot.push(x));const key=spot.join(',')+'|'+fut.join(',');if(key===lwsKey)return;lwsKey=key;lwsSocks.forEach(w=>{w.onclose=null;w.close()});lwsSocks=[];

@@ -92,6 +92,13 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Panoul de detalii** (16.12.2026), ca în TradingView:
+  - Separatorul de deasupra e `#222`, cu margini de 16px, iar textul e `#b8b8b8`.
+  - Antetul: iconiță de 24px și simbol de 14px îngroșat. Sub el, „BTC / TetherUS” și bursa, iar pe rândul următor „Spot · Crypto” în gri `#8c8c8c`.
+  - Prețul: 28px îngroșat, cu moneda mică alături. Schimbarea e pe rândul de sub, 16px îngroșat, în `#22ab94` / `#f7525f`, cu minus tipografic și zecimalele prețului.
+  - „Piață deschisă” e verde `#089981`, cu iconiță de cerc.
+  - Titlurile secțiunilor au 13px îngroșat `#b8b8b8`, iar valorile din statistici sunt îngroșate.
+  - Căsuțele de performanță au 40px, colțuri de 4px, fundal la 20% opacitate, valoare de 13px îngroșată și perioada de 11px.
 - **Axa timpului** (16.12.2026), ca în TradingView:
   - Erau deja la fel: înălțimea de 28px, textul `#b8b8b8` și eticheta crucii `#303030`.
   - Lunile se scriu cu majusculă pe axă („Dec”, „Ian”).
