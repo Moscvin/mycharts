@@ -190,3 +190,12 @@
 #alList .alr:hover b{opacity:1}
 #p_al .alnote{color:#8c8c8c;padding:12px 17px}
 #alList .alr .ci{margin-right:8px;vertical-align:-4px}
+/* fereastra de date ca în TradingView (16.12.2026) */
+#p_dw>.sh{display:none}
+#dwin{padding:8px 0;font-variant-numeric:tabular-nums}
+#dwin .dwr{border:0;padding:4px 16px;height:26px;box-sizing:border-box;font-size:14px;color:#b8b8b8}
+#dwin .dwr span:first-child{color:#b8b8b8}
+#dwin .dwsec{border-top:4px solid #222;margin-top:12px;padding-top:4px}
+#dwin .dwh{display:flex;align-items:center;gap:8px;padding:5px 16px;font-size:14px;font-weight:600;color:#b8b8b8}
+#dwin .dwh svg{flex-shrink:0;color:#8c8c8c}
+#dwin .dwh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

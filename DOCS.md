@@ -105,6 +105,12 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Fereastra de date** (16.12.2026), ca în TradingView (măsurată în Chrome, apoi panoul pus înapoi pe Watchlist):
+  - Nu mai are titlu. Sus sunt Data („Mi 16 dec '26”) și Ora.
+  - Fiecare secțiune (simbolul, apoi fiecare indicator) începe cu o linie `#222` de 4px și un titlu de 14px îngroșat, cu iconiță de lumânări sau de linie.
+  - Rândurile au 26px, fără linii între ele, text `#b8b8b8` 14px, cifre de lățime egală.
+  - Valorile OHLC și volumul sunt colorate după lumânare. Schimbarea arată ca „−77.46 (−0.18%)”. O valoare lipsă e „∅”.
+  - Se actualizează pe loc (`setHTML`), fără să clipească.
 - **Panoul de alerte** (16.12.2026), ca în TradingView (măsurat în Chrome, apoi panoul pus înapoi pe Watchlist):
   - Nu mai are titlu. Sus e un comutator „Alerte | Jurnal”: fundal `#222`, colțuri de 8px, butonul activ `#464646` cu text alb.
   - Sub el e un rând de butoane-iconiță de 38px:
