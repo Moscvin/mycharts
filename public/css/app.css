@@ -209,3 +209,10 @@
 #otree .otd{width:10px;height:10px;border-radius:50%;margin:0 9px;flex-shrink:0}
 #otree .otr .ib,#otree .otr .otb{opacity:0}#otree .otr:hover .ib,#otree .otr:hover .otb{opacity:1}
 #otree .otr.off .otn{opacity:.5}
+/* meniurile de click-dreapta ca în TradingView (16.12.2026): sticlă cu colțuri de 10px, rânduri de 32px cu hover rotunjit în interior */
+#ctx{background:rgba(19,19,19,.85);backdrop-filter:blur(15px) saturate(.75);border:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(140,140,140,.1),0 0 2px #000,0 3px 9px #000;padding:6px 0;min-width:246px;font-size:14px;color:#b8b8b8}
+#ctx div{height:32px;box-sizing:border-box;align-items:center;margin:0 6px;padding:2px 8px 2px 10px;border-radius:6px}
+#ctx div:hover{background:#303030;color:#dbdbdb}
+#ctx kbd{color:#8c8c8c;font-size:12px;font-family:inherit}
+#ctx hr{border-top:1px solid #303030;margin:6px 0}
+#ctx .red{color:#f7525f}
