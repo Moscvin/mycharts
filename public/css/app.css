@@ -282,3 +282,6 @@ body.mob #legend .o>span{white-space:nowrap}
 body.mob #ctx{left:8px!important;right:8px!important;top:auto!important;bottom:calc(64px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:60dvh;overflow:auto;z-index:80}
 body.mob #ctx>div,body.mob #ctx .it{min-height:40px}
 #lupa{display:none;position:fixed;z-index:90;border-radius:50%;border:2px solid #2962ff;box-shadow:0 4px 18px #000c;pointer-events:none}
+/* telefon: gesturile pe grafic (tras, zoom cu două degete) merg la grafic, nu la pagină */
+body.mob #center,body.mob #charts{touch-action:none}
+body.mob{overscroll-behavior:none}

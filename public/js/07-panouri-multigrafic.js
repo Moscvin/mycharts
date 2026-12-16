@@ -256,3 +256,6 @@ if(!EMBED){
     T=null;if(tool==='none')cv.style.pointerEvents='none'},{capture:true,passive:false});
   P.addEventListener('touchcancel',()=>{LUPA.hide();if(T){mev('mouseup',T);T=null}clearTimeout(lp)},true);
 }
+// iPhone (Safari): zoom-ul cu două degete mărea toată pagina în loc de grafic; îl opresc, ca gestul să ajungă la grafic (ca în aplicația TradingView)
+if(!EMBED){['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+  let lastEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastEnd<300&&e.target.closest?.('#center'))e.preventDefault();lastEnd=n},{passive:false})} // fără zoom la două atingeri rapide pe grafic
