@@ -113,6 +113,7 @@ Funcțiile cheie:
   - Câmpurile și listele au 34px, chenar `#303030` și colțuri de 8px.
   - Căsuțele de bifat au 18px, chenar `#b8b8b8`; bifate sunt albe cu semn negru.
   - Jos: Implicite (chenar `#303030`), apoi Anulează (chenar alb, buton nou care închide fără salvare) și OK (alb, text negru).
+  - Escape închide fereastra deschisă, fără salvare.
   - Se aplică tuturor ferestrelor `.mwrap` și `#modal`: setări indicator, setări desen, setări grafic, indicatori.
 - **`index.html` împărțit** (16.12.2026): stilul a trecut în `css/app.css`, iar codul în 7 fișiere din `js/` (vezi „Fișierele aplicației”). Codul e identic; s-a mutat doar declarația `var gInit` în primul fișier.
 - **Panoul de detalii** (16.12.2026), ca în TradingView:

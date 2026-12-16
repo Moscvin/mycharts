@@ -163,3 +163,5 @@ if(!EMBED){
 // alertele și setările sunt comune: când alt grafic le schimbă, le recitesc
 addEventListener('storage',e=>{if(e.key==='mc_alerts'){ALS=store.get('mc_alerts',[]);try{alLines();if(!EMBED)alDraw()}catch(x){}}if(EMBED&&e.key==='mc_cs')location.reload()});
 gridApply();gInit=true;if(EMBED)gPost({t:'hello'});
+// Escape închide fereastra de dialog deschisă, ca în TradingView (fără salvare, ca Anulează)
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const m=[...document.querySelectorAll('.mwrap,#modal')].filter(x=>getComputedStyle(x).display!=='none').pop();if(m){m.style.display='none';e.stopPropagation()}},true);
