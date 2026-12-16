@@ -106,6 +106,11 @@ Funcțiile cheie:
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
 - **Completări după comparația cu TradingView** (16.12.2026):
+  - Rândul de alertă e acum ca în TradingView. L-am măsurat pe o alertă de probă creată în TradingView, cu acordul utilizatorului, și ștearsă imediat după.
+    - Rândul are 55px. Sus e descrierea, de 14px („BTCUSDT Traversează 43,782.82”).
+    - Dedesubt sunt iconița de 18px, simbolul de 12px și starea („Activă” în verde `#089981` sau „Oprită” în gri), urmate de ☁ pentru alertele pe server și de declanșare.
+    - La hover apar iconițele pauză, setări, clonare și ștergere.
+  - EMA nu s-a putut compara cu TradingView: contul Basic permite doar 2 indicatori (RSI și LongShort PRO).
   - Alerte: un buton de sortare (cele mai noi / cele mai vechi / după simbol / active întâi). Alegerea se păstrează în `mc_alsort`.
   - Arborele de obiecte are în stânga butoanele Clonează, Adu în față și Trimite în spate. Sunt inactive fără un desen selectat. Gruparea desenelor nu există în aplicație.
   - Meniurile de click-dreapta au iconițe pe rânduri, alese după text din `CTXI`. Rândurile fără iconiță păstrează un spațiu gol, ca textele să rămână aliniate.

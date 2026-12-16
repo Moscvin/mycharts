@@ -219,3 +219,17 @@
 #ctx .cxi{display:inline-flex;width:28px;height:28px;margin:0 6px 0 -6px;vertical-align:middle;font-style:normal}
 #ctx div>span{display:inline-flex;align-items:center}
 .altb button:disabled{opacity:.35;cursor:default;background:none}
+/* rândul de alertă ca în TradingView (măsurat pe o alertă de probă, apoi ștearsă): 55px, descriere 14px, sub ea iconiță 18px + simbol 12px + stare verde */
+#alList .alr{min-height:55px;box-sizing:border-box;padding:8px 16px;align-items:center}
+#alList .alr.hit{opacity:1}
+#alList .ald{flex:1;min-width:0;display:flex;flex-direction:column}
+#alList .alt1{font-size:14px;line-height:21px;color:#b8b8b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alList .alt2{display:flex;align-items:center;gap:4px;font-size:12px;line-height:18px;color:#b8b8b8}
+#alList .alt2 .ci{margin:0}
+#alList .alst{color:#8c8c8c;margin-left:4px}#alList .alst.on{color:#089981}
+#alList .alsv{color:#2962ff}#alList .altr{color:#8c8c8c;margin-left:4px}
+#alList .alb{display:flex;flex-shrink:0}
+#alList .alr .alb b{margin:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px}
+#alList .alr .alb b:hover{background:#303030;color:#dbdbdb}
+#alList .alb svg{width:24px;height:24px}
+#alList .alt2{white-space:nowrap;overflow:hidden}#alList .altr{overflow:hidden;text-overflow:ellipsis}
