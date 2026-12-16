@@ -90,6 +90,8 @@ const MG=()=>CTRL&&tool!=='none'?(magnet?0:magMode):magnet;
 addEventListener('keydown',e=>{if(e.key==='Control')CTRL=true});addEventListener('keyup',e=>{if(e.key==='Control')CTRL=false});addEventListener('blur',()=>CTRL=false);
 const cv=$('#draw'),cx=cv.getContext('2d');
 const list=()=>drawings[state.sym]=drawings[state.sym]||[];
+// id stabil pentru desene: alertele țin minte desenul după id, nu după poziția în listă (care se schimbă la reordonare, grupare sau ștergere)
+const did=d=>d.id||(d.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),dById=(s,id)=>(drawings[s]||[]).find(d=>d.id===id),DRAWAL=['hline','trend','ray','ext','hray','rect'];
 const UNDO=[],REDO=[];let lastSnap=JSON.stringify(drawings);
 const saveD=()=>{setTimeout(()=>window.otree&&otree(),0);const sn=JSON.stringify(drawings);if(sn!==lastSnap){UNDO.push(lastSnap);if(UNDO.length>100)UNDO.shift();REDO.length=0;lastSnap=sn}store.set('mc_draw2',drawings)};
 function undoRedo(u){const from=u?UNDO:REDO,to=u?REDO:UNDO;if(!from.length)return;to.push(lastSnap);lastSnap=from.pop();const o=JSON.parse(lastSnap);for(const k in drawings)delete drawings[k];Object.assign(drawings,o);store.set('mc_draw2',drawings);sel=null;showProps()}
@@ -358,7 +360,7 @@ const ctxIco=l=>{const t=String(l).replace(/<[^>]+>/g,'').replace(/^[✓\u2003 ]
 const ctxMenu=(e,items)=>{const m=$('#ctx');m.innerHTML=items.map(x=>x==='-'?'<hr>':`<div data-i="${items.indexOf(x)}" ${x.red?'class="red"':''}><span>${/class="cti"/.test(x.l)?'':ctxIco(x.l)}${x.l}</span>${x.star?`<b class="star${x.star.on()?' on':''}" title="Favorit: apare în bara de sus">${x.star.on()?'★':'☆'}</b>`:`<kbd>${x.k||''}</kbd>`}</div>`).join('');m.style.display='block';
   m.style.left=Math.min(e.clientX,innerWidth-m.offsetWidth-6)+'px';m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-6)+'px';m.querySelectorAll('[data-i]').forEach(d=>d.onclick=ev=>{const x=items[+d.dataset.i];if(x.star&&ev.target.closest('.star')){ev.stopPropagation();x.star.f();const st=d.querySelector('.star'),on=x.star.on();st.classList.toggle('on',on);st.textContent=on?'★':'☆';return}m.style.display='none';x.f()})};
 cv.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(...pos(e));if(!h)return;e.stopPropagation();sel=h.d;showProps();
-  ctxMenu(e,[{l:'Setări…',f:()=>openDset(sel)},...(['hline','trend','ray','ext','hray'].includes(sel.t)?[{l:'Adaugă alertă pe desen…',k:'Alt+A',f:()=>alDialog(null,null,{src:'draw',di:list().indexOf(sel),dt:sel.t})}]:[]),'-',{l:'Clonează',k:'Ctrl+Drag',f:()=>$('#dclone').click()},{l:'Copiază',k:'Ctrl+C',f:()=>clip=JSON.parse(JSON.stringify(sel))},'-',
+  ctxMenu(e,[{l:'Setări…',f:()=>openDset(sel)},...(DRAWAL.includes(sel.t)?[{l:'Adaugă alertă pe desen…',k:'Alt+A',f:()=>{const id=did(sel);saveD();alDialog(null,null,{src:'draw',did:id,dt:sel.t,...(sel.t==='rect'?{c:'enter'}:{})})}}]:[]),'-',{l:'Clonează',k:'Ctrl+Drag',f:()=>$('#dclone').click()},{l:'Copiază',k:'Ctrl+C',f:()=>clip=JSON.parse(JSON.stringify(sel))},'-',
    {l:'Adu în față',f:()=>{drawings[state.sym]=list().filter(x=>x!==sel).concat(sel);saveD()}},{l:'Trimite în spate',f:()=>{drawings[state.sym]=[sel].concat(list().filter(x=>x!==sel));saveD()}},'-',
    {l:sel.lk?'Deblochează':'Blochează',f:()=>{sel.lk=!sel.lk;saveD();showProps()}},{l:'Ascunde',f:()=>{sel.hid=true;sel=null;saveD();showProps()}},{l:'Elimină',k:'Del',red:1,f:()=>$('#ddel').click()},'-',{l:'Elimină toate desenele',red:1,f:()=>setTool('trash')}])});
 cv.addEventListener('wheel',e=>{cv.style.pointerEvents='none'},{passive:true});

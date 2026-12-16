@@ -105,6 +105,14 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Alerte pe desene** (16.12.2026):
+  - Merg pe linie de trend, rază, linie extinsă, linie orizontală, rază orizontală și **dreptunghi**.
+  - Se pornesc din click-dreapta pe desen („Adaugă alertă pe desen…”) sau din clopoțelul de pe rândul desenului în arborele de obiecte (la hover).
+  - Dreptunghiul are condițiile de zonă: intră, iese, în interior, în afară. Se verifică doar în intervalul de timp al dreptunghiului, sau și după el, dacă e extins spre dreapta.
+  - Linia de trend (segmentul) se verifică doar între cele două capete ale ei. Raza și linia extinsă se verifică și dincolo de ele.
+  - Alerta ține minte desenul după un id stabil (`d.id`, cu alerta în `a.did`), nu după poziția în listă. Reordonarea, gruparea sau ștergerea altor desene nu o mai mută pe alt desen. Alertele vechi primesc id-ul o singură dată, la încărcare.
+  - Dacă desenul e șters, alerta se oprește și apare în jurnal.
+  - Un desen cu alertă activă are un clopoțel portocaliu în arbore.
 - **Grupuri de desene** (16.12.2026), în arborele de obiecte, ca în TradingView:
   - Ctrl+click sau Shift+click pe desene le selectează pe mai multe. Butonul „Grupează” le leagă: fiecare desen primește `d.g` (id) și `d.gn` (nume, „Grup 1”, „Grup 2”…).
   - Grupul apare ca un rând cu săgeată de pliere și iconiță de dosar, cu desenele dedesubt. Plierea se păstrează în `mc_otcol`. Dublu-click pe rândul grupului îl redenumește.
