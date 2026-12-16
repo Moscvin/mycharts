@@ -224,7 +224,7 @@ if(!EMBED){
   side.addEventListener('click',e=>{if(document.body.classList.contains('mob')&&rpan==='wl'&&e.target.closest('[data-s],[data-sym],tr[data-k]')&&!e.target.closest('button,input,select,h4,h5,.wlsec,.sh')){setTimeout(()=>{side.style.display='none';mark();resize()},120)}});
   // după ce alegi o unealtă de desen, bara se ascunde, ca să rămână tot graficul pentru desenat
   $('#tools').addEventListener('click',e=>{if(document.body.classList.contains('mob')&&e.target.closest('button')&&!e.target.closest('.ar')){setTimeout(()=>{if(!document.querySelector('.tmenu:not([style*="none"]),.flyout:not([style*="none"])')){document.body.classList.remove('mdraw');mark();resize()}},150)}});
-  const apply=()=>{const on=MQ.matches;document.body.classList.toggle('mob',on);if(on){side.style.display='none';document.body.classList.remove('mdraw')}mark();resize()};
+  const apply=()=>{const on=MQ.matches;document.body.classList.toggle('mob',on);try{paneAxis()}catch(e){}if(on){side.style.display='none';document.body.classList.remove('mdraw')}mark();resize()};
   MQ.addEventListener('change',apply);setTimeout(apply,300);new MutationObserver(mark).observe(side,{attributes:true,attributeFilter:['style']});
 }
 // lățimea scării de preț, pentru legenda de pe telefon

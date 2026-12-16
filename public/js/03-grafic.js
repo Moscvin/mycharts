@@ -271,7 +271,8 @@ function xFrom(src,e){xSrc=src;
   if(src!==chart)xLeg(e)}
 function xClear(src){for(const c of xAll())if(c!==src)try{c.clearCrosshairPosition()}catch(e){}if(src!==chart)xLeg({})}
 function paneAxis(){const ps=Object.values(panes);
-  chart.applyOptions({timeScale:{visible:!ps.length}});ps.forEach((p,i)=>p.chart.applyOptions({timeScale:{visible:i===ps.length-1}}));
+  const mh=document.body.classList.contains('mob')?38:0; // pe telefon axa timpului e mai înaltă, ca s-o prinzi cu degetul și să tragi pentru zoom (ca scara de preț)
+  chart.applyOptions({timeScale:{visible:!ps.length,minimumHeight:mh}});ps.forEach((p,i)=>p.chart.applyOptions({timeScale:{visible:i===ps.length-1,minimumHeight:mh}}));
   ps.forEach(p=>{if(p.xs)return;p.xs=1;p.chart.subscribeCrosshairMove(e=>{if(e.sourceEvent)xFrom(p.chart,e)});p.el.addEventListener('mouseleave',()=>xClear(p.chart));p.el.addEventListener('mouseenter',()=>xOwn(p.chart))})}
 function syncPanes(){
   const others=()=>Object.values(panes).map(p=>p.chart);
