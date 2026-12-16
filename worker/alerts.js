@@ -245,6 +245,20 @@ export default {
     if (url.pathname === '/run') { if (!env.ADMIN || url.searchParams.get('key') !== env.ADMIN) return json({ error: 'not found' }, 404); return json(await run(env, uid || undefined)) }
     if (!/^[a-z0-9]{16,40}$/.test(uid)) return json({ error: 'uid invalid' }, 400);
     const db = env.DB;
+    // desenele utilizatorului (tot obiectul, ultima scriere câștigă după timpul t), ca să fie la fel pe calculator și pe telefon
+    if (url.pathname === '/draw') {
+      await db.prepare('CREATE TABLE IF NOT EXISTS draws (uid TEXT PRIMARY KEY, t INTEGER NOT NULL, data TEXT NOT NULL)').run();
+      if (req.method === 'POST') {
+        if (+(req.headers.get('content-length') || 0) > 2e6) return json({ error: 'prea mare' }, 413);
+        const txt = await req.text(); if (txt.length > 2e6) return json({ error: 'prea mare' }, 413);
+        const body = safeParse(txt); if (!body || typeof body.t !== 'number' || !body.d || typeof body.d !== 'object') return json({ error: 'json invalid' }, 400);
+        const r = await db.prepare('INSERT INTO draws (uid, t, data) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET t = ?2, data = ?3 WHERE draws.t < ?2 RETURNING t').bind(uid, body.t, JSON.stringify(body.d)).first();
+        if (!r) { const cur = await db.prepare('SELECT t, data FROM draws WHERE uid = ?').bind(uid).first(); return json({ ok: false, t: cur.t, d: safeParse(cur.data) }) }
+        return json({ ok: true, t: body.t })
+      }
+      const cur = await db.prepare('SELECT t, data FROM draws WHERE uid = ?').bind(uid).first();
+      return json(cur ? { t: cur.t, d: safeParse(cur.data) } : { t: 0 })
+    }
     if (url.pathname === '/sync' && req.method === 'POST') {
       if (+(req.headers.get('content-length') || 0) > 512e3) return json({ error: 'prea mare' }, 413);
       const body = await req.json().catch(() => null); if (!body || typeof body !== 'object') return json({ error: 'json invalid' }, 400);

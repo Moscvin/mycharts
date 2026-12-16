@@ -105,6 +105,12 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Desene pe server și aplicație pe iPhone** (16.12.2026):
+  - Desenele se salvează automat în worker (ruta `/draw`, tabelul D1 `draws`), la 2 s după orice schimbare. Câștigă versiunea cea mai nouă, după timpul `mc_draw_t`.
+  - La pornire, la revenirea în pagină și la fiecare 30 s, pagina ia versiunea de pe server dacă e mai nouă.
+  - Pe alt dispozitiv: Alerte → Alerte pe server → „Desene și alerte pe alt dispozitiv”, apoi linkul `#sync=<cod>`. Același cod înseamnă aceleași desene și alerte.
+  - iPhone: în Safari, Partajare → „Adaugă pe ecranul principal” (`manifest.webmanifest`, `icons/`, meta `apple-mobile-web-app-*`).
+  - Pe ecrane sub 600px, bara de sus și cea de jos se derulează orizontal.
 - **Dominanțe cu istoric** (16.12.2026): BTC.D, ETH.D, USDT.D, TOTAL, TOTAL2 și TOTAL3 au grafic și schimbare pe 24h.
   - Sursa e CoinMarketCap (`/data-api/v3/global-metrics/quotes/historical`), prin worker-ul nostru (rutele `/dom` și `/usdt`), pentru că CoinMarketCap nu permite cereri direct din browser.
   - Valorile sunt apropiate de TradingView. De exemplu, BTC.D 53.97 față de 54.42, iar CoinGecko dădea 52.81.

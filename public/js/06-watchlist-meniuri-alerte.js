@@ -126,6 +126,8 @@ const alDrw=a=>a.did?dById(a.s,a.did):null;
 const saveAl=()=>{ALS.forEach((a,i)=>{if(!a.id)a.id=Date.now()*100+i});store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200));cloudSync()};
 // ---- alerte pe server (Cloudflare Worker, folderul worker/): alertele de preț merg și cu pagina închisă, notificare prin ntfy / Telegram / webhook
 const CLOUD_URL='https://mycharts-alerts.moscvin-2002.workers.dev';
+// link de pe alt dispozitiv (#sync=cod): același cod = aceleași desene și alerte pe server
+{const m=location.hash.match(/sync=([a-z0-9]{16,40})/);if(m){if(store.get('mc_uid',null)!==m[1]){store.set('mc_uid',m[1]);localStorage.removeItem('mc_draw_t')}history.replaceState(null,'',location.pathname+location.search)}}
 const UID=store.get('mc_uid',null)||(()=>{const u=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(36).padStart(2,'0')).join('').replace(/[^a-z0-9]/g,'').slice(0,24).padEnd(20,'x');store.set('mc_uid',u);return u})();
 let CLOUD=store.get('mc_cloud',{on:false,ntfy:'mycharts-'+UID.slice(0,12)});
 const SRV_C=['cross','xup','xdn','gte','lte','enter','exit','inside','outside','up','dn','mup','mdn'];
@@ -141,8 +143,20 @@ async function cloudPoll(){if(EMBED||!CLOUD.on)return;try{const j=await (await f
   const mx=Math.max(cloudSeen,...(j.log||[]).map(l=>l.t));if(mx!==cloudSeen){cloudSeen=mx;store.set('mc_cloudseen',mx)}
   if(ch){store.set('mc_alerts',ALS);store.set('mc_alog',ALOG.slice(0,200));alDraw()}}catch(e){warn('Stare alerte server',e)}}
 setInterval(cloudPoll,15000);setTimeout(cloudPoll,3000);
+// ---- desenele pe server: la pornire iau versiunea mai nouă; la fiecare schimbare (desen, mutare, undo, import) o trimit după 2 s
+let DRT=+store.get('mc_draw_t',0)||(Object.values(drawings).some(v=>v.length)?1:0),DRS=JSON.stringify(drawings),DRBusy=false,drawSyncErr='';
+function drawApply(d,t){for(const k of Object.keys(drawings))delete drawings[k];Object.assign(drawings,d||{});DRS=JSON.stringify(drawings);DRT=t;store.set('mc_draw_t',t);store.set('mc_draw2',drawings);sel=null;try{draw()}catch(e){}window.otree&&otree()}
+async function drawSync(){if(EMBED||DRBusy)return;DRBusy=true;try{const cur=JSON.stringify(drawings);if(cur!==DRS){DRS=cur;DRT=Date.now();store.set('mc_draw_t',DRT)}
+  const j=await (await fetch(CLOUD_URL+'/draw?uid='+UID,{cache:'no-store'})).json();
+  if(j.t>DRT&&JSON.stringify(drawings)===DRS)drawApply(j.d,j.t);
+  else if(DRT>j.t){const r=await (await fetch(CLOUD_URL+'/draw?uid='+UID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:DRT,d:drawings})})).json();if(r.ok===false&&r.t>DRT)drawApply(r.d,r.t)}
+  drawSyncErr=''}catch(e){drawSyncErr=e.message}DRBusy=false}
+if(!EMBED){setTimeout(drawSync,800);let lastChk=DRS;setInterval(()=>{const c=JSON.stringify(drawings);if(c!==lastChk){lastChk=c;clearTimeout(window.__drT);window.__drT=setTimeout(drawSync,2000)}},1000);setInterval(()=>{if(!document.hidden)drawSync()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawSync()})}
+const syncLink=()=>location.origin+location.pathname+'#sync='+UID;
 function cloudDialog(){const m=$('#dsmodal');m.querySelector('.hd').firstChild.textContent='Alerte pe server ';const n=ALS.filter(a=>a.src==='price'&&!a.vs&&SRV_C.includes(a.c)).length;
   m.querySelector('.bd').innerHTML=`<div style="padding:4px 10px 10px;color:var(--mut);line-height:1.5;max-width:440px">Cu serverul pornit, alertele de <b>preț</b> sunt verificate în fiecare minut pe Cloudflare, <b>chiar dacă pagina sau calculatorul sunt închise</b>. Alertele pe indicatori, LongShort PRO și desene merg doar cât e pagina deschisă.<br>Alerte de preț acum: <b style="color:#d1d4dc">${n}</b>${cloudErr?`<br><span style="color:#f23645">Ultima sincronizare a eșuat: ${esc(cloudErr)}</span>`:''}</div>
+   <h5>Desene și alerte pe alt dispozitiv (telefon)</h5><div style="padding:0 10px;color:var(--mut);font-size:12px">Desenele se salvează automat pe server. Deschide linkul de mai jos pe telefon (îl poți trimite pe Telegram sau e-mail) și vei avea aceleași desene. Linkul e ca o parolă: nu-l da altora.</div>
+   <div class="ind"><input id="cl_link" readonly value="${esc(syncLink())}" style="width:300px" onclick="this.select()"> <button class="btn" type="button" onclick="navigator.clipboard.writeText(syncLink()).then(()=>this.textContent='Copiat ✓')">Copiază</button></div>
    <div class="ind"><label><input type="checkbox" id="cl_on" ${CLOUD.on?'checked':''}> Pornește alertele pe server</label></div>
    <h5>Notificare pe telefon (ntfy, gratuit)</h5><div style="padding:0 10px;color:var(--mut);font-size:12px">Instalează aplicația <b>ntfy</b> (Android / iPhone), apasă ＋ și abonează-te la subiectul de mai jos. Subiectul e ca o parolă: nu-l da altora.</div>
    <div class="ind"><label>Subiect ntfy</label><input id="cl_ntfy" value="${esc(CLOUD.ntfy||'')}" style="width:220px"></div>

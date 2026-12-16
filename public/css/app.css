@@ -243,3 +243,11 @@
 #otree .otb b:hover{background:#303030;color:#dbdbdb}
 #otree .otg>svg{color:#b8b8b8;flex-shrink:0}
 #otree .otal{display:inline-flex;color:#f7a600;flex-shrink:0}
+/* telefon (aplicația de pe ecranul principal): bara de sus și cea de jos se derulează orizontal în loc să se rupă */
+@media (max-width:600px){
+  header{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  header::-webkit-scrollbar,#bottom::-webkit-scrollbar{display:none}
+  #bottom{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #ranges{display:flex;flex-wrap:nowrap;white-space:nowrap;flex:0 0 auto}
+  #ranges>*{flex:0 0 auto}
+}
