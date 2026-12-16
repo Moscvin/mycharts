@@ -299,7 +299,7 @@ function _render(){const r=$('#price').getBoundingClientRect(),dpr=devicePixelRa
     const t=d?`${d}d ${h}h`:h?`${p2(h)}:${p2(m)}:${p2(s2)}`:`${p2(m)}:${p2(s2)}`;cx.font='12px '+FONT;cx.fillStyle=L.close>=L.open?CS.up:CS.dn;cx.beginPath();cx.roundRect?cx.roundRect(r.width-sw,y+8,sw,16,[0,0,2,2]):cx.rect(r.width-sw,y+8,sw,16);cx.fill();cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(t,r.width-sw+8,y+16)}}
   if(CS.wm){cx.font='bold 64px '+FONT;cx.fillStyle='#ffffff0d';cx.textAlign='center';cx.fillText(state.sym+', '+state.tf,(r.width-sw)/2,r.height/2);cx.textAlign='left'}
   cx.save();cx.beginPath();cx.rect(0,0,r.width-sw,r.height-chart.timeScale().height());cx.clip();
-  if(has('lsp')&&LSP.res&&data.length&&main)drawLspLabels();
+  if(ind.list.some(x=>x.k==='lsp'&&(!x.hide||x.th))&&LSP.res&&data.length&&main)drawLspLabels(); // etichetele LONG/SHORT rămân și când indicatorii sunt ascunși cu două atingeri (ca în TradingView)
   if(hoverPt&&MG()&&tool!=='none'&&data.length){const hx=X(hoverPt.time),hy=Y(hoverPt.price);if(hx!=null&&hy!=null){cx.beginPath();cx.arc(hx,hy,4,0,7);cx.fillStyle='#2962ff';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();
     cx.setLineDash([2,3]);cx.strokeStyle='#2962ff99';cx.beginPath();cx.moveTo(0,hy);cx.lineTo(hx,hy);cx.stroke();cx.setLineDash([])}}
   if(!hideDraw&&data.length&&main){list().forEach(d=>{try{if(!d.hid&&(!d.vis||d.vis.includes(TFG(state.tf))))drawOne(d,d===sel)}catch(e){console.error('draw',d.t,e)}});if(tmpRuler)drawOne(tmpRuler,false);if(creating)drawOne(creating,true)}cx.restore()}
