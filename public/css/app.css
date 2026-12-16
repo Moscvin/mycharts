@@ -285,3 +285,6 @@ body.mob #ctx>div,body.mob #ctx .it{min-height:40px}
 /* telefon: gesturile pe grafic (tras, zoom cu două degete) merg la grafic, nu la pagină */
 body.mob #center,body.mob #charts{touch-action:none}
 body.mob{overscroll-behavior:none}
+/* telefon: axa timpului se vede clar (fundal mai deschis și linie deasupra), ca s-o găsești ușor pentru zoom */
+body.mob .taxis{position:relative}
+body.mob .taxis::after{content:'';position:absolute;left:0;right:0;bottom:0;height:38px;background:#ffffff12;border-top:1px solid #ffffff38;pointer-events:none;z-index:3}

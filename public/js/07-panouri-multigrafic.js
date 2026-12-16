@@ -259,3 +259,12 @@ if(!EMBED){
 // iPhone (Safari): zoom-ul cu două degete mărea toată pagina în loc de grafic; îl opresc, ca gestul să ajungă la grafic (ca în aplicația TradingView)
 if(!EMBED){['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
   let lastEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastEnd<300&&e.target.closest?.('#center'))e.preventDefault();lastEnd=n},{passive:false})} // fără zoom la două atingeri rapide pe grafic
+// telefon: două atingeri pe un loc gol din grafic ascund toți indicatorii; încă două atingeri îi arată din nou (pe un desen, două atingeri îi deschid setările)
+if(!EMBED){let t0=0,x0=0,y0=0;
+  $('#center').addEventListener('touchend',e=>{if(!document.body.classList.contains('mob')||e.touches.length||tool!=='none'||creating)return;const t=e.changedTouches[0];
+    if(!e.target.closest('#price,.pane')||e.target.closest('#legend,.lbl,.lsptbl,button,#dprops')){t0=0;return}
+    const [x,y]=pos(t),now=Date.now();if(now-t0<350&&Math.hypot(t.clientX-x0,t.clientY-y0)<30&&!hit(x,y)){t0=0;indToggleAll();return}t0=now;x0=t.clientX;y0=t.clientY},{passive:true});
+  window.indToggleAll=()=>{const L=ind.list;if(!L.length)return;const anyOn=L.some(it=>!it.hide);
+    if(anyOn){L.forEach(it=>{if(!it.hide){it.hide=true;it.th=1}})}else{const back=L.filter(it=>it.th);(back.length?back:L).forEach(it=>{it.hide=false;delete it.th})}
+    saveI();renderAll();gridToast(anyOn?'Indicatori ascunși · atinge de două ori ca să-i arăți':'Indicatori afișați')};
+}
