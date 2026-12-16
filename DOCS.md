@@ -17,9 +17,22 @@ cd public && python3 -m http.server 8787
 ```
 Deschide http://localhost:8787.
 
+### Fișierele aplicației
+`public/index.html` are acum doar structura paginii (~70 de rânduri). Stilul și codul sunt separate:
+- `public/css/app.css` — tot stilul.
+- `public/js/`, încărcate în ordine, ca scripturi obișnuite (nu module). Constantele și funcțiile de nivel de sus sunt comune tuturor fișierelor:
+  - `01-baza-burse.js` — baza: `$`, `store`, setări `CS`, `theme`, `state` și bursele (Bybit, OKX…);
+  - `02-indicatori.js` — matematică, registrul `IND` și LongShort PRO;
+  - `03-grafic.js` — graficul, tipurile de grafic, seriile și panourile indicatorilor;
+  - `04-desene.js` — uneltele de desen și bara din stânga;
+  - `05-legenda-date-ui.js` — legenda, încărcarea datelor, bara de sus, iconițele, panoul de detalii, watchlist-ul;
+  - `06-watchlist-meniuri-alerte.js` — liste, șabloane, layout-uri, replay, alerte;
+  - `07-panouri-multigrafic.js` — fereastra de date, arborele, mai multe grafice.
+- **Atenție la ordine:** codul care rulează imediat la încărcare poate folosi doar ce e declarat în fișierele de dinainte. Funcțiile apelate mai târziu (la click, la tick) pot folosi orice. De aceea `var gInit` stă în `01` și nu în `07`.
+
 ### Verificare de sintaxă înainte de commit
 ```bash
-python3 -c "import re;s=open('public/index.html').read();open('/tmp/chk.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/chk.js
+for f in public/js/*.js; do node --check "$f" || echo "EROARE în $f"; done
 ```
 
 ### Publicare
@@ -92,6 +105,7 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **`index.html` împărțit** (16.12.2026): stilul a trecut în `css/app.css`, iar codul în 7 fișiere din `js/` (vezi „Fișierele aplicației”). Codul e identic; s-a mutat doar declarația `var gInit` în primul fișier.
 - **Panoul de detalii** (16.12.2026), ca în TradingView:
   - Separatorul de deasupra e `#222`, cu margini de 16px, iar textul e `#b8b8b8`.
   - Antetul: iconiță de 24px și simbol de 14px îngroșat. Sub el, „BTC / TetherUS” și bursa, iar pe rândul următor „Spot · Crypto” în gri `#8c8c8c`.
