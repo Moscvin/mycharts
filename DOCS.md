@@ -105,6 +105,11 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Completări după comparația cu TradingView** (16.12.2026):
+  - Alerte: un buton de sortare (cele mai noi / cele mai vechi / după simbol / active întâi). Alegerea se păstrează în `mc_alsort`.
+  - Arborele de obiecte are în stânga butoanele Clonează, Adu în față și Trimite în spate. Sunt inactive fără un desen selectat. Gruparea desenelor nu există în aplicație.
+  - Meniurile de click-dreapta au iconițe pe rânduri, alese după text din `CTXI`. Rândurile fără iconiță păstrează un spațiu gol, ca textele să rămână aliniate.
+  - Fereastra de date are nume de linii și pentru ADX (+DI, −DI, ADX), Pivot (P, R1, R2, S1, S2), Fractals, RVI, RCI, iar EMA Ribbon și GMMA arată „EMA 20”, „EMA 25”….
 - **Fundalul și grila graficului** (16.12.2026), verificate pe pixelii graficului din TradingView:
   - Fundalul e `#0f0f0f`, identic.
   - În TradingView grila nu se vede, așa că acum e ascunsă și aici în mod implicit. Schimbarea se aplică o singură dată, prin marcajul `CS.g2`. Grila se poate porni din Setări grafic, cu culoarea `#1c1c1c`.

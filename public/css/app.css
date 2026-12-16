@@ -216,3 +216,6 @@
 #ctx kbd{color:#8c8c8c;font-size:12px;font-family:inherit}
 #ctx hr{border-top:1px solid #303030;margin:6px 0}
 #ctx .red{color:#f7525f}
+#ctx .cxi{display:inline-flex;width:28px;height:28px;margin:0 6px 0 -6px;vertical-align:middle;font-style:normal}
+#ctx div>span{display:inline-flex;align-items:center}
+.altb button:disabled{opacity:.35;cursor:default;background:none}
