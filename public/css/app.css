@@ -145,3 +145,25 @@
 .mft .bdef{border:1px solid #303030;color:#b8b8b8;font-size:14px}.mft .bdef:hover{background:#222}
 .mft .bcan{border:1px solid #f2f2f2;color:#fff}.mft .bcan:hover{background:#222}
 .mft .bok{background:#f2f2f2;border:1px solid #f2f2f2;color:#000}.mft .bok:hover{background:#dbdbdb;border-color:#dbdbdb}
+/* căutarea de simboluri ca în TradingView (16.12.2026): fără titlu, rând de căutare cu lupă, pastile de 28px, rânduri de 58px */
+#smodal .box{width:min(840px,94vw);height:min(680px,86vh);max-height:none}
+#smodal .ssw{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;color:#8c8c8c}
+#smodal .ssw svg{flex-shrink:0}
+#ssearch{flex:1;margin:0;background:transparent;border:0;padding:0;height:28px;font-size:16px;color:#b8b8b8;text-transform:uppercase}
+#ssearch::placeholder{text-transform:none;color:#707070}
+#ssearch:focus{outline:none}
+#sclear{color:#707070;font-size:14px;cursor:pointer}#sclear:hover{color:#b8b8b8}
+#sclose{width:34px;height:34px;border-radius:8px;color:#b8b8b8;padding:0}#sclose:hover{background:#222}
+#scats{gap:8px;padding:8px 20px;align-items:center}
+#scats span{height:28px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 11px;border-radius:14px;background:#222;border:1px solid #222;font-size:14px;color:#b8b8b8}
+#scats span:hover{background:#303030;border-color:#303030}
+#scats span.on{background:#f2f2f2;border-color:#f2f2f2;color:#000}
+#sex{height:28px;border-radius:14px}
+#smodal .bd{padding:4px 0 8px}
+#smodal .srow{min-height:58px;box-sizing:border-box;padding:8px 20px;gap:16px;border-radius:0}
+#smodal .srow:hover,#smodal .srow.kb{background:#222}
+#smodal .srow .sn b{font-size:16px;font-weight:400;color:#b8b8b8;line-height:24px}
+#smodal .srow .sn .q{font-size:13px;color:#b8b8b8;line-height:18px;display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}
+#smodal .srow .tag{font-size:8px;font-weight:700;line-height:12px;text-transform:uppercase;background:rgba(184,184,184,.2);border-radius:3px;padding:0 4px;color:#b8b8b8}
+#smodal .srow .ex{font-size:13px;color:#b8b8b8}
+#smodal .srow mark{color:#2962ff}

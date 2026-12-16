@@ -105,6 +105,15 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Căutarea de simboluri** (16.12.2026), ca în TradingView (măsurată în Chrome, apoi închisă cu Escape):
+  - Fereastra are 840×680px, cu același fundal de sticlă ca ferestrele de setări.
+  - Nu mai are titlu. Sus e rândul de căutare: lupă `#8c8c8c` de 28px, text de 16px cu majuscule, apoi „Șterge” și ✕. Textul din câmpul gol arată modul (căutare / comparare / adăugare în listă).
+  - Filtrele sunt pastile de 28px cu colțuri de 14px: inactive `#222`, active albe `#f2f2f2` cu text negru.
+  - Rândurile au 58px și margini de 20px:
+    - iconiță de 36px;
+    - simbol de 16px, cu partea găsită în albastru `#2962ff`;
+    - descriere de 13px, urmată de eticheta „SPOT CRYPTO” / „PERPETUAL CRYPTO” (8px, majuscule, fundal `#b8b8b8` la 20%);
+    - bursa în dreapta, 13px.
 - **Ferestrele de setări** (16.12.2026), ca în TradingView (măsurat pe setările RSI, apoi închis cu Cancel fără salvare):
   - Fundal de sticlă întunecată, `rgba(19,19,19,.85)`, cu `backdrop-filter: blur(15px)`, colțuri de 20px și umbra lor. Nu mai are fundal negru peste pagină.
   - Titlul are 20px îngroșat, iar butonul ✕ are 34px.
