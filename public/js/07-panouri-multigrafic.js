@@ -245,8 +245,8 @@ const LUPA=(()=>{const D=120,Z=2,c=document.createElement('canvas');c.id='lupa';
 if(!EMBED){
   const P=$('#price');let T=null,lp=null,lastTap=0;
   const mev=(type,t,tgt)=>(tgt||window).dispatchEvent(new MouseEvent(type,{clientX:t.clientX,clientY:t.clientY,button:0,buttons:type==='mouseup'?0:1,bubbles:true,cancelable:true,view:window}));
-  const onDraw=t=>{const [x,y]=pos(t);return tool!=='none'||(!locked&&!hideDraw&&hit(x,y))};
-  P.addEventListener('touchstart',e=>{HT=matchMedia('(pointer:coarse)').matches?2.4:1;if(e.touches.length!==1){if(T){T=null;clearTimeout(lp)}return}
+  const onDraw=t=>{if(tool!=='none')return true;if(locked||hideDraw||!sel)return false;const [x,y]=pos(t),h=hit(x,y);return !!h&&h.d===sel}; // ca în TradingView: un desen se mută doar după ce e selectat (o atingere îl selectează); altfel degetul mișcă și mărește graficul
+  P.addEventListener('touchstart',e=>{HT=matchMedia('(pointer:coarse)').matches?2.4:1;if(e.touches.length!==1){if(T){mev('mouseup',T);T=null;clearTimeout(lp);LUPA.hide()}return}
     const t=e.touches[0];if(!onDraw(t))return; // nimic de desenat aici: graficul se mișcă normal
     e.preventDefault();e.stopPropagation();T={x:t.clientX,y:t.clientY,moved:false,t0:Date.now()};cv.style.pointerEvents='auto';mev('mousedown',t,cv);if(tool!=='none'||drag)LUPA.show(t);
     clearTimeout(lp);if(tool==='none')lp=setTimeout(()=>{if(T&&!T.moved){LUPA.hide();mev('mouseup',T);drag=null;cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:T.x,clientY:T.y,bubbles:true,cancelable:true}));T=null}},550)},{capture:true,passive:false});
