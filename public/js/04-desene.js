@@ -186,10 +186,11 @@ const BOXT=new Set(['rect','ellipse','gannbox','vprof','measure','prange','drang
 const VH=[[0,0],[1,1],[0,1],[1,0],[null,0],[null,1],[0,null],[1,null]];
 function vhandles(d){if(!BOXT.has(d.t)||d.pts.length<2)return null;const xs=d.pts.map(p=>X(p.time)),ys=d.pts.map(p=>Y(p.price));
   return VH.map(([ti,pi])=>[ti==null?(xs[0]+xs[1])/2:xs[ti],pi==null?(ys[0]+ys[1])/2:ys[pi]])}
+var HT=1; // toleranța la atingere: mai mare pe telefon, unde degetul e mai puțin precis decât mouse-ul
 function hit(x,y){const L=list();for(let k=L.length-1;k>=0;k--){const g=geo(L[k]);if(!g)continue;
-  const vh=vhandles(L[k]);if(vh){const v=vh.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8);if(v>=0)return {d:L[k],h:'v'+v}}
-  const h=g.P.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8);if(h>=0)return {d:L[k],h};
-  if(g.seg.some(s=>dseg(x,y,...s)<6))return {d:L[k],h:-1};
+  const vh=vhandles(L[k]);if(vh){const v=vh.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8*HT);if(v>=0)return {d:L[k],h:'v'+v}}
+  const h=g.P.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<8*HT);if(h>=0)return {d:L[k],h};
+  if(g.seg.some(s=>dseg(x,y,...s)<6*HT))return {d:L[k],h:-1};
   if(g.box.some(b=>b.poly?inPoly(x,y,b.poly):(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)))return {d:L[k],h:-1}}return null}
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
 function label(t,x,y,bg,col='#fff',al='left'){cx.font='12px '+FONT;const w=cx.measureText(t).width+10;const lx=al==='center'?x-w/2:x;cx.fillStyle=bg;cx.fillRect(lx,y-9,w,18);cx.fillStyle=col;cx.textBaseline='middle';cx.fillText(t,lx+5,y)}

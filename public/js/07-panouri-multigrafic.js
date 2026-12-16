@@ -229,3 +229,20 @@ if(!EMBED){
 }
 // lățimea scării de preț, pentru legenda de pe telefon
 if(!EMBED)setInterval(()=>{if(!document.body.classList.contains('mob'))return;try{const w=main.priceScale('right').width();if(w)document.documentElement.style.setProperty('--psw',w+'px')}catch(e){}},1000);
+
+// ---- desenat cu degetul (ca în aplicația mobilă TradingView)
+// cu o unealtă aleasă: atingi pentru fiecare punct sau tragi de la primul la al doilea; fără unealtă: tragi un desen ca să-l muți, ții apăsat pentru meniu, atingi de două ori pentru setări
+if(!EMBED){
+  const P=$('#price');let T=null,lp=null,lastTap=0;
+  const mev=(type,t,tgt)=>(tgt||window).dispatchEvent(new MouseEvent(type,{clientX:t.clientX,clientY:t.clientY,button:0,buttons:type==='mouseup'?0:1,bubbles:true,cancelable:true,view:window}));
+  const onDraw=t=>{const [x,y]=pos(t);return tool!=='none'||(!locked&&!hideDraw&&hit(x,y))};
+  P.addEventListener('touchstart',e=>{HT=matchMedia('(pointer:coarse)').matches?2.4:1;if(e.touches.length!==1){if(T){T=null;clearTimeout(lp)}return}
+    const t=e.touches[0];if(!onDraw(t))return; // nimic de desenat aici: graficul se mișcă normal
+    e.preventDefault();e.stopPropagation();T={x:t.clientX,y:t.clientY,moved:false,t0:Date.now()};cv.style.pointerEvents='auto';mev('mousedown',t,cv);
+    clearTimeout(lp);if(tool==='none')lp=setTimeout(()=>{if(T&&!T.moved){mev('mouseup',T);drag=null;cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:T.x,clientY:T.y,bubbles:true,cancelable:true}));T=null}},550)},{capture:true,passive:false});
+  P.addEventListener('touchmove',e=>{if(!T)return;e.preventDefault();e.stopPropagation();const t=e.touches[0];if(Math.hypot(t.clientX-T.x,t.clientY-T.y)>6){T.moved=true;clearTimeout(lp)}mev('mousemove',t)},{capture:true,passive:false});
+  P.addEventListener('touchend',e=>{if(!T)return;e.preventDefault();e.stopPropagation();clearTimeout(lp);const t=e.changedTouches[0];mev('mouseup',t);
+    if(!T.moved&&tool==='none'){const now=Date.now();if(now-lastTap<350)cv.dispatchEvent(new MouseEvent('dblclick',{clientX:t.clientX,clientY:t.clientY,bubbles:true,cancelable:true}));lastTap=now}
+    T=null;if(tool==='none')cv.style.pointerEvents='none'},{capture:true,passive:false});
+  P.addEventListener('touchcancel',()=>{if(T){mev('mouseup',T);T=null}clearTimeout(lp)},true);
+}

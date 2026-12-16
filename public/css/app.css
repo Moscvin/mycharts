@@ -278,3 +278,6 @@ body.mob #legend{max-width:calc(100% - var(--psw,78px) - 12px)}
 body.mob #legend .t{font-size:14px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:24px}
 body.mob #legend .o{flex-wrap:wrap;white-space:normal;height:auto;min-height:20px;row-gap:0;font-size:12px;line-height:17px}
 body.mob #legend .o>span{white-space:nowrap}
+/* telefon: meniul de click-dreapta (apăsare lungă) urcă de jos, deasupra barei de navigare */
+body.mob #ctx{left:8px!important;right:8px!important;top:auto!important;bottom:calc(64px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:60dvh;overflow:auto;z-index:80}
+body.mob #ctx>div,body.mob #ctx .it{min-height:40px}
