@@ -313,3 +313,17 @@ body.mob.mdraw #tools .mundo{display:flex;align-items:center;justify-content:cen
 #mnav .mst{font-size:15px;letter-spacing:0}
 #mnav button.mpl{padding:0 14px 0 6px;gap:8px;max-width:calc(100vw - 190px)}
 body.mob.mdraw #tools{top:var(--mtop,100px);max-height:calc(100dvh - var(--mtop,100px) - 84px - env(safe-area-inset-bottom))}
+/* telefon, ca în aplicația TradingView: fără bara de sus și fără rândul 1D/5D; simbolul și intervalul se schimbă din butonul de jos */
+body.mob header,body.mob #bottom{display:none!important}
+body.mob #side{top:env(safe-area-inset-top)}
+body.mob #center{padding-top:env(safe-area-inset-top)}
+#mnav .mtf{color:#e6e6e6;padding:4px 0 4px 4px}
+#mtfs{display:none}
+body.mob #mtfs{display:block;position:fixed;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;z-index:66;background:#0008;opacity:0;pointer-events:none;transition:opacity .15s}
+body.mob #mtfs.open{opacity:1;pointer-events:auto}
+#mtfs .msh{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;padding:12px;transform:translateY(100%);transition:transform .18s}
+#mtfs.open .msh{transform:none}
+#mtfs .mtg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#mtfs .mtg button{background:#262626;border:0;border-radius:10px;color:#d1d4dc;font-size:15px;padding:13px 4px}
+#mtfs .mtg button.on{background:#2962ff;color:#fff}
+#mnav .mst span{display:inline!important}

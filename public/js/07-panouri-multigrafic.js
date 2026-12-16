@@ -208,20 +208,24 @@ if(!EMBED){
   const MQ=matchMedia('(max-width:600px)'),SV=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const nav=document.createElement('nav');nav.id='mnav';
   // jos, ca în aplicația TradingView: o „pastilă” cu simbolul și intervalul (deschide căutarea) și una cu desen, indicatori și ⋯
-  nav.innerHTML=`<button data-m="sym" class="mpl"><span class="mic"></span><b class="mst"></b></button><span class="mgap"></span><span class="mpr"><button data-m="dr" title="Desene">${SV('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>')}</button><button data-m="ind" title="Indicatori">${SV('<path d="M3 15l4-6 4 5 4-8 6 9"/><path d="M3 19c3-2 5-2 8 0s5 2 8 0"/>')}</button><button data-m="mo" title="Mai mult">${SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')}</button></span>`;document.body.appendChild(nav);
-  const pill=()=>{const n=String(state.sym).replace(/^[A-Z_]+:/,''),tf=String(state.tf).toUpperCase().replace(/^(\d+)M$/,'$1m'),ic=$('#symico');nav.querySelector('.mst').textContent=n+' '+tf;const m=nav.querySelector('.mic');if(ic&&m.dataset.h!==ic.innerHTML){m.innerHTML=ic.innerHTML;m.dataset.h=ic.innerHTML}};setInterval(()=>{if(document.body.classList.contains('mob'))pill()},700);
+  nav.innerHTML=`<button data-m="sym" class="mpl"><span class="mic"></span><b class="mst"><span class="mss"></span> <span class="mtf"></span></b></button><span class="mgap"></span><span class="mpr"><button data-m="dr" title="Desene">${SV('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>')}</button><button data-m="ind" title="Indicatori">${SV('<path d="M3 15l4-6 4 5 4-8 6 9"/><path d="M3 19c3-2 5-2 8 0s5 2 8 0"/>')}</button><button data-m="mo" title="Mai mult">${SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')}</button></span>`;document.body.appendChild(nav);
+  const pill=()=>{const n=String(state.sym).replace(/^[A-Z_]+:/,''),tf=String(state.tf).toUpperCase().replace(/^(\d+)M$/,'$1m'),ic=$('#symico');nav.querySelector('.mss').textContent=n;nav.querySelector('.mtf').textContent=tf;const m=nav.querySelector('.mic');if(ic&&m.dataset.h!==ic.innerHTML){m.innerHTML=ic.innerHTML;m.dataset.h=ic.innerHTML}};setInterval(()=>{if(document.body.classList.contains('mob'))pill()},700);
   const sheet=document.createElement('div');sheet.id='msheet';
-  const MO=[['Watchlist','wl'],['Alerte','al'],['Tip grafic','#ctBtn'],['Compară simbol','#cmpBtn'],['Replay','#hReplay'],['Fereastră de date','dw'],['Arbore obiecte','ot'],['Layout-uri salvate','#layBtn'],['Captură grafic','#hShot'],['Setări grafic','#hSet']];
+  const MO=[['Watchlist','wl'],['Alerte','al'],['Alertă nouă','#hAlert'],['Tip grafic','#ctBtn'],['Compară simbol','#cmpBtn'],['Replay','#hReplay'],['Fereastră de date','dw'],['Arbore obiecte','ot'],['Layout-uri salvate','#layBtn'],['Captură grafic','#hShot'],['Setări grafic','#hSet']];
   sheet.innerHTML='<div class="msh">'+MO.map(([l,t])=>`<button data-t="${t}">${l}</button>`).join('')+'</div>';document.body.appendChild(sheet);
   const side=$('#side'),sideOpen=()=>side.style.display!=='none';
   const mark=()=>{const mob=document.body.classList.contains('mob'),dr=mob&&document.body.classList.contains('mdraw'),mo=mob&&sheet.classList.contains('open');nav.querySelector('[data-m="dr"]').classList.toggle('on',dr);nav.querySelector('[data-m="mo"]').classList.toggle('on',mo||(mob&&sideOpen()))};
   const resize=()=>setTimeout(()=>{try{chart.applyOptions({})}catch(e){}window.dispatchEvent(new Event('resize'))},60);
-  const closeAll=()=>{side.style.display='none';sheet.classList.remove('open')};
+  const closeAll=()=>{side.style.display='none';sheet.classList.remove('open');tfs.classList.remove('open')};
+  const tfs=document.createElement('div');tfs.id='mtfs';tfs.className='msheet2';document.body.appendChild(tfs);
+  const TFN={'1m':'1 minut','3m':'3 minute','5m':'5 minute','15m':'15 minute','30m':'30 minute','1h':'1 oră','2h':'2 ore','4h':'4 ore','6h':'6 ore','8h':'8 ore','12h':'12 ore','1d':'1 zi','3d':'3 zile','1w':'1 săptămână','1M':'1 lună'};
+  const tfSheet=()=>{const ok=Object.keys(TFM).filter(t=>{try{return !EXS[exOf(state.sym)]?.iv||EXS[exOf(state.sym)].iv[t]}catch(e){return true}});tfs.innerHTML='<div class="msh"><div class="mtg">'+ok.map(t=>`<button data-tf="${t}" class="${t===state.tf?'on':''}">${TFN[t]||t}</button>`).join('')+'</div></div>';tfs.classList.add('open')};
+  tfs.onclick=e=>{const b=e.target.closest('[data-tf]');tfs.classList.remove('open');if(b)gSetTf(b.dataset.tf)};
   nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;
     if(m==='dr'){closeAll();document.body.classList.toggle('mdraw')} // bara de desen rămâne deschisă până o închizi (ca în TradingView)
     else if(m==='mo'){const was=sheet.classList.contains('open')||sideOpen();closeAll();if(!was)sheet.classList.add('open')}
     else if(m==='ind'){closeAll();$('#indBtn')?.click()}
-    else if(m==='sym'){closeAll();openSearch('go')}
+    else if(m==='sym'){closeAll();if(e.target.closest('.mtf'))tfSheet();else openSearch('go')} // pe simbol: căutare; pe interval: lista de intervale (ca în TradingView)
     mark();resize()};
   sheet.onclick=e=>{const b=e.target.closest('button');sheet.classList.remove('open');if(!b){mark();return}const t=b.dataset.t;if(t[0]==='#')$(t)?.click();else showRP(t);mark();resize()};
   // în watchlist, alegerea unui simbol duce la grafic (ca în aplicația mobilă)
