@@ -30,16 +30,42 @@ window.dwin=i=>{if(rpan!=='dw')return;const d=data[i];if(!d)return;const t=tzD(d
   setHTML($('#dwin'),h)};
 // ---------- arbore obiecte
 const DN={trend:'Linie de trend',ray:'Rază',hline:'Linie orizontală',vline:'Linie verticală',rect:'Dreptunghi',fib:'Fibonacci',text:'Text',emoji:'Emoji',long:'Poziție long',short:'Poziție short'};
-window.otree=()=>{if(rpan!=='ot')return;const L=list();// ca în TradingView: rândul de butoane, simbolul îngroșat cu iconiță de lumânări, indicatorii și desenele sub el, butoanele doar la hover
-  $('#otree').innerHTML=`<div class="altb"><button id="otCl" ${sel?'':'disabled'} title="Clonează desenul selectat"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="10" y="10" width="11" height="11" rx="2"/><path d="M7 17V9a2 2 0 0 1 2-2h8"/></svg></button><button id="otUp" ${sel?'':'disabled'} title="Adu în față"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M14 21V8M9 13l5-5 5 5"/></svg></button><button id="otDn" ${sel?'':'disabled'} title="Trimite în spate"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M14 7v13M9 15l5 5 5-5"/></svg></button><span style="flex:1"></span><button id="otDel2" title="Șterge toate desenele"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h16M11 9V7h6v2M8 9l1 13h10l1-13M12 13v6M16 13v6"/></svg></button></div><div class="otr otm">${DWI.c}<span>${state.sym} · ${state.tf}</span></div>`+
-   ind.list.map(it=>`<div class="otr ${it.hide?'off':''}">${DWI.i}<span class="otn">${iname(it)}</span><span class="ib" style="display:inline-flex">${btns(it.id).replace(/<span class="ib">|<\/span>$/g,'')}</span></div>`).join('')+
-   (L.length?L.map((d,i)=>`<div class="otr ${d===sel?'sel':''} ${d.hid?'off':''}" data-oi="${i}"><span class="otd" style="background:${d.color||'#2962ff'}"></span><span class="otn">${dname(d.t)}${d.text?' — '+String(d.text).slice(0,18):''}</span><span class="otb"><b data-oh="${i}" title="Ascunde/arată">👁</b><b data-ol="${i}" title="Blochează">${d.lk?'🔒':'🔓'}</b><b data-ox="${i}" title="Șterge">✕</b></span></div>`).join(''):'');$('#otDel2').onclick=()=>setTool('trash');
-  const mv=k=>{const j=L.indexOf(sel);if(j<0)return;const t=j+k;if(t<0||t>=L.length)return;L.splice(j,1);L.splice(t,0,sel);saveD();otree()};
-  $('#otCl').onclick=()=>{if(!sel)return;const c=JSON.parse(JSON.stringify(sel));delete c.lk;L.push(c);sel=c;saveD();showProps();otree()};$('#otUp').onclick=()=>mv(1);$('#otDn').onclick=()=>mv(-1);
-  document.querySelectorAll('[data-oi]').forEach(e=>e.onclick=ev=>{if(ev.target.tagName==='B')return;sel=L[+e.dataset.oi];showProps();otree()});
-  document.querySelectorAll('[data-oh]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.oh];d.hid=!d.hid;saveD();otree()});
-  document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.ol];d.lk=!d.lk;saveD();otree()});
-  document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{const d=L.splice(+b.dataset.ox,1)[0];if(d===sel){sel=null;showProps()}saveD();otree()})};
+// grupuri de desene ca în TradingView: Ctrl/Shift+click selectează mai multe, „Grupează” le leagă (d.g = id, d.gn = nume);
+// grupul se ascunde, se blochează, se șterge și se mută pe grafic împreună; „Degrupează” le desface
+let OTS=new Set(),OTC=store.get('mc_otcol',{});
+const OTIC={grp:'<path d="M5 9h7l2 2h9v10H5Z"/>',ungrp:'<path d="M5 9h7l2 2h9v10H5Z"/><path d="m11 14 6 4M17 14l-6 4"/>',cl:'<rect x="10" y="10" width="11" height="11" rx="2"/><path d="M7 17V9a2 2 0 0 1 2-2h8"/>',up:'<path d="M14 21V8M9 13l5-5 5 5"/>',dn:'<path d="M14 7v13M9 15l5 5 5-5"/>',del:'<path d="M6 9h16M11 9V7h6v2M8 9l1 13h10l1-13M12 13v6M16 13v6"/>',eye:'<path d="M5 14s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Z"/><circle cx="14" cy="14" r="2"/>',eyeo:'<path d="M5 14s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Z"/><path d="M7 21 21 7"/>',lk:'<rect x="8" y="13" width="12" height="8" rx="1"/><path d="M10 13v-3a4 4 0 0 1 8 0v3"/>',ulk:'<rect x="8" y="13" width="12" height="8" rx="1"/><path d="M10 13v-3a4 4 0 0 1 7.5-2"/>',x:'<path d="m9 9 10 10M19 9 9 19"/>',car:'<path d="m11 10 4 4-4 4"/>'},
+  oti=(k,w=28)=>`<svg width="${w}" height="${w}" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${OTIC[k]}</svg>`;
+window.otree=()=>{if(rpan!=='ot')return;const L=list();
+  [...OTS].forEach(d=>{if(!L.includes(d))OTS.delete(d)});if(sel&&!OTS.has(sel)){OTS.clear();OTS.add(sel)}if(!sel&&OTS.size===1)OTS.clear();
+  const S=[...OTS],one=S.length===1?S[0]:null,anyG=S.some(d=>d.g);
+  const row=(d,i,ind)=>`<div class="otr ${OTS.has(d)?'sel':''} ${d.hid?'off':''} ${ind?'otin':''}" data-oi="${i}"><span class="otd" style="background:${d.color||'#2962ff'}"></span><span class="otn">${dname(d.t)}${d.text?' — '+String(d.text).slice(0,18):''}</span><span class="otb"><b data-oh="${i}" title="Ascunde/arată">${oti(d.hid?'eyeo':'eye',22)}</b><b data-ol="${i}" title="Blochează">${oti(d.lk?'lk':'ulk',22)}</b><b data-ox="${i}" title="Șterge">${oti('del',22)}</b></span></div>`;
+  let body='',done=new Set();
+  L.forEach((d,i)=>{if(done.has(d))return;if(!d.g){body+=row(d,i);return}
+    const M=L.map((o,k)=>[o,k]).filter(([o])=>o.g===d.g);M.forEach(([o])=>done.add(o));const allH=M.every(([o])=>o.hid),allL=M.every(([o])=>o.lk),col=OTC[d.g];
+    body+=`<div class="otr otg ${M.every(([o])=>OTS.has(o))?'sel':''} ${allH?'off':''}" data-og="${d.g}"><b class="otc ${col?'':'open'}" data-oc="${d.g}">${oti('car',20)}</b>${oti('grp',22)}<span class="otn">${esc(d.gn||'Grup')} <small>(${M.length})</small></span><span class="otb"><b data-ogh="${d.g}" title="Ascunde/arată grupul">${oti(allH?'eyeo':'eye',22)}</b><b data-ogl="${d.g}" title="Blochează grupul">${oti(allL?'lk':'ulk',22)}</b><b data-ogu="${d.g}" title="Degrupează">${oti('x',22)}</b><b data-ogx="${d.g}" title="Șterge grupul">${oti('del',22)}</b></span></div>`+(col?'':M.map(([o,k])=>row(o,k,1)).join(''))});
+  const B=(id,k,t,on)=>`<button id="${id}" ${on?'':'disabled'} title="${t}">${oti(k)}</button>`;
+  $('#otree').innerHTML=`<div class="altb">${B('otGr','grp','Grupează desenele selectate (Ctrl/Shift+click pentru mai multe)',S.length>=1)}${B('otUg','ungrp','Degrupează',anyG)}${B('otCl','cl','Clonează',S.length>=1)}${B('otUp','up','Adu în față',!!one)}${B('otDn','dn','Trimite în spate',!!one)}<span style="flex:1"></span><button id="otDel2" title="Șterge toate desenele">${oti('del')}</button></div><div class="otr otm">${DWI.c}<span>${state.sym} · ${state.tf}</span></div>`+
+   ind.list.map(it=>`<div class="otr ${it.hide?'off':''}">${DWI.i}<span class="otn">${iname(it)}</span><span class="ib" style="display:inline-flex">${btns(it.id).replace(/<span class="ib">|<\/span>$/g,'')}</span></div>`).join('')+body;
+  const redo=()=>{saveD();otree()},grpOf=g=>L.filter(o=>o.g===g);
+  $('#otDel2').onclick=()=>setTool('trash');
+  const mv=k=>{const j=L.indexOf(one);if(j<0)return;const t=j+k;if(t<0||t>=L.length)return;L.splice(j,1);L.splice(t,0,one);redo()};$('#otUp').onclick=()=>mv(1);$('#otDn').onclick=()=>mv(-1);
+  $('#otCl').onclick=()=>{const ng=S.some(d=>d.g)?'g'+Date.now().toString(36):null;const C=S.map(d=>{const c=JSON.parse(JSON.stringify(d));delete c.lk;if(c.g){c.g=ng;c.gn=(d.gn||'Grup')+' (copie)'}return c});L.push(...C);OTS=new Set(C);sel=C.length===1?C[0]:null;showProps();redo()};
+  $('#otGr').onclick=()=>{const n=1+Math.max(0,...L.map(o=>+(String(o.gn||'').match(/^Grup (\d+)/)||[])[1]||0));const g='g'+Date.now().toString(36);S.forEach(d=>{d.g=g;d.gn='Grup '+n});
+    const idx=S.map(d=>L.indexOf(d)).sort((a,b)=>a-b),at=idx[0];S.sort((a,b)=>L.indexOf(a)-L.indexOf(b));S.forEach(d=>L.splice(L.indexOf(d),1));L.splice(at,0,...S);redo()};
+  $('#otUg').onclick=()=>{const G=new Set(S.map(d=>d.g).filter(Boolean));L.forEach(o=>{if(G.has(o.g)){delete o.g;delete o.gn}});redo()};
+  document.querySelectorAll('[data-oi]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('b'))return;const d=L[+e.dataset.oi];
+    if(ev.ctrlKey||ev.metaKey){OTS.has(d)?OTS.delete(d):OTS.add(d)}else if(ev.shiftKey&&OTS.size){const a=L.indexOf([...OTS].at(-1)),b=+e.dataset.oi;for(let k=Math.min(a,b);k<=Math.max(a,b);k++)OTS.add(L[k])}else OTS=new Set([d]);
+    sel=OTS.size===1?[...OTS][0]:null;showProps();otree()});
+  document.querySelectorAll('[data-og]').forEach(e=>{e.onclick=ev=>{if(ev.target.closest('b'))return;const M=grpOf(e.dataset.og);if(ev.ctrlKey||ev.metaKey)M.forEach(o=>OTS.add(o));else OTS=new Set(M);sel=null;showProps();otree()};
+    e.ondblclick=ev=>{if(ev.target.closest('b'))return;const M=grpOf(e.dataset.og),n=prompt('Numele grupului',M[0].gn||'Grup');if(n!=null&&n.trim()){M.forEach(o=>o.gn=n.trim());redo()}}});
+  document.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{const g=b.dataset.oc;OTC[g]=!OTC[g];store.set('mc_otcol',OTC);otree()});
+  document.querySelectorAll('[data-ogh]').forEach(b=>b.onclick=()=>{const M=grpOf(b.dataset.ogh),h=!M.every(o=>o.hid);M.forEach(o=>o.hid=h);redo()});
+  document.querySelectorAll('[data-ogl]').forEach(b=>b.onclick=()=>{const M=grpOf(b.dataset.ogl),l=!M.every(o=>o.lk);M.forEach(o=>o.lk=l);redo()});
+  document.querySelectorAll('[data-ogu]').forEach(b=>b.onclick=()=>{grpOf(b.dataset.ogu).forEach(o=>{delete o.g;delete o.gn});redo()});
+  document.querySelectorAll('[data-ogx]').forEach(b=>b.onclick=()=>{const M=new Set(grpOf(b.dataset.ogx));if(!confirm('Ștergi grupul cu '+M.size+' desene?'))return;for(let k=L.length-1;k>=0;k--)if(M.has(L[k]))L.splice(k,1);if(M.has(sel)){sel=null;showProps()}redo()});
+  document.querySelectorAll('[data-oh]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.oh];d.hid=!d.hid;redo()});
+  document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.ol];d.lk=!d.lk;redo()});
+  document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{const d=L.splice(+b.dataset.ox,1)[0];OTS.delete(d);if(d===sel){sel=null;showProps()}redo()})};
 $('#otDel').onclick=()=>setTool('trash');
 // secțiuni pliabile / ascunse
 const UI=store.get('mc_ui',{col:{},hid:{}});const NAMES={lsp:'LongShort PRO',sigs:'Ultimele semnale'};

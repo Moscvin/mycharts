@@ -105,6 +105,12 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Grupuri de desene** (16.12.2026), în arborele de obiecte, ca în TradingView:
+  - Ctrl+click sau Shift+click pe desene le selectează pe mai multe. Butonul „Grupează” le leagă: fiecare desen primește `d.g` (id) și `d.gn` (nume, „Grup 1”, „Grup 2”…).
+  - Grupul apare ca un rând cu săgeată de pliere și iconiță de dosar, cu desenele dedesubt. Plierea se păstrează în `mc_otcol`. Dublu-click pe rândul grupului îl redenumește.
+  - Pe rândul grupului: ascunde/arată, blochează, degrupează (✕) și șterge (cu confirmare). Butonul „Degrupează” din bara de sus desface grupurile desenelor selectate.
+  - Clonarea unui grup face un grup nou, „(copie)”.
+  - Pe grafic, tragerea unui desen din grup le mută pe toate desenele neblocate din grup.
 - **Completări după comparația cu TradingView** (16.12.2026):
   - Rândul de alertă e acum ca în TradingView. L-am măsurat pe o alertă de probă creată în TradingView, cu acordul utilizatorului, și ștearsă imediat după.
     - Rândul are 55px. Sus e descrierea, de 14px („BTCUSDT Traversează 43,782.82”).

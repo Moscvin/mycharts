@@ -233,3 +233,12 @@
 #alList .alr .alb b:hover{background:#303030;color:#dbdbdb}
 #alList .alb svg{width:24px;height:24px}
 #alList .alt2{white-space:nowrap;overflow:hidden}#alList .altr{overflow:hidden;text-overflow:ellipsis}
+/* grupuri de desene în arborele de obiecte */
+#otree .otin{padding-left:40px}
+#otree .otg{gap:6px}
+#otree .otg small{color:#8c8c8c;font-weight:400}
+#otree .otc{display:flex;width:20px;height:20px;align-items:center;justify-content:center;margin-left:-6px;cursor:pointer;opacity:1!important;transition:transform .15s}
+#otree .otc.open{transform:rotate(90deg)}
+#otree .otb b{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;margin:0;color:#b8b8b8}
+#otree .otb b:hover{background:#303030;color:#dbdbdb}
+#otree .otg>svg{color:#b8b8b8;flex-shrink:0}

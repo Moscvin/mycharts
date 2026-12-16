@@ -315,7 +315,7 @@ $('#price').addEventListener('mousedown',e=>{if(e.target===cv||e.button!==0)retu
   if(e.shiftKey&&tool==='none'){setTool('ruler');const ev=new MouseEvent('mousedown',e);cv.dispatchEvent(ev)}},true);
 $('#price').addEventListener('mousemove',e=>{if(tool!=='none'||drag||locked||hideDraw){if(tool==='none'&&!drag)cv.style.pointerEvents='none';return}const [x,y]=pos(e),h=hit(x,y);cv.style.pointerEvents=h?'auto':'none';cv.style.cursor=h?(typeof h.h==='string'?({v4:'ns-resize',v5:'ns-resize',v6:'ew-resize',v7:'ew-resize'}[h.h]||'nwse-resize'):h.h>=0?'pointer':'move'):''});
 cv.addEventListener('mousedown',e=>{const [x,y]=pos(e);e.preventDefault();
-  if(tool==='none'){let h=hit(x,y);if(h&&(e.ctrlKey||e.metaKey)){const c=JSON.parse(JSON.stringify(h.d));delete c.lk;list().push(c);h={d:c,h:-1}}sel=h?h.d:null;showProps();if(h&&!h.d.lk)drag={d:h.d,h:h.h,start:toPt(x,y,false),orig:JSON.parse(JSON.stringify(h.d.pts)),sx:x,sy:y};return}
+  if(tool==='none'){let h=hit(x,y);if(h&&(e.ctrlKey||e.metaKey)){const c=JSON.parse(JSON.stringify(h.d));delete c.lk;list().push(c);h={d:c,h:-1}}sel=h?h.d:null;showProps();if(h&&!h.d.lk)drag={d:h.d,h:h.h,start:toPt(x,y,false),orig:JSON.parse(JSON.stringify(h.d.pts)),sx:x,sy:y,grp:h.d.g&&h.h<0?list().filter(o=>o!==h.d&&o.g===h.d.g&&!o.lk).map(o=>({o,orig:JSON.parse(JSON.stringify(o.pts))})):[]};return}
   const p=toPt(x,y);if(!p)return;
   if(tool==='brush'||tool==='hl'){creating={t:tool,pts:[p],color:tool==='hl'?'#ffeb3b':'#ff9800',w:2};return}
   if(tool==='text'){const t=prompt('Text:');if(t){list().push({t:'text',pts:[p],text:t,color:'#d1d4dc'});saveD()}return setTool('none')}
@@ -338,7 +338,7 @@ window.addEventListener('mousemove',e=>{const [x,y]=pos(e);hoverPt=(tool!=='none
   if(drag){const d=drag.d;if(typeof drag.h==='string'){const [ti,pi]=VH[+drag.h.slice(1)],p=toPt(x,y);if(p){if(ti!=null)d.pts[ti].time=p.time;if(pi!=null)d.pts[pi].price=p.price}}
     else if(drag.h>=0){const p=toPt(x,y);if(p){if(d.t==='hline'||d.t==='hray')p.time=d.pts[0].time;d.pts[drag.h]=p}}
     else{const di=(chart.timeScale().coordinateToLogical(x)-chart.timeScale().coordinateToLogical(drag.sx)),dp=main.coordinateToPrice(y)-main.coordinateToPrice(drag.sy);
-      d.pts=drag.orig.map(o=>({time:i2t(t2i(o.time)+Math.round(di)),price:o.price+dp}))}}});
+      const mvp=a=>a.map(o=>({time:i2t(t2i(o.time)+Math.round(di)),price:o.price+dp}));d.pts=mvp(drag.orig);(drag.grp||[]).forEach(g=>g.o.pts=mvp(g.orig))}}}); // un grup se mută împreună
 window.addEventListener('mouseup',()=>{if(creating&&creating.dragged&&NPTS[creating.t]===2&&creating.pts.length===2){creating.dragged=false;finish();return}
   if(creating&&creating.dragged&&creating.pts.length>=2&&NPTS[creating.t]>2){creating.dragged=false;creating.pts.push({...creating.pts.at(-1)})}if(creating?.t==='brush'||creating?.t==='hl'){if(creating.pts.length>1){list().push(creating);saveD()}creating=null;setTool('none')}if(drag){drag=null;saveD()}});
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='color')return;
