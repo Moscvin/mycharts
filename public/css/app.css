@@ -167,3 +167,26 @@
 #smodal .srow .tag{font-size:8px;font-weight:700;line-height:12px;text-transform:uppercase;background:rgba(184,184,184,.2);border-radius:3px;padding:0 4px;color:#b8b8b8}
 #smodal .srow .ex{font-size:13px;color:#b8b8b8}
 #smodal .srow mark{color:#2962ff}
+/* panoul de alerte ca în TradingView (16.12.2026) */
+#p_al>.sh{display:none}
+.alseg{display:flex;margin:12px 17px 4px;padding:3px;background:#222;border-radius:8px}
+.alseg span{flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:14px;font-weight:500;color:#b8b8b8;cursor:pointer}
+.alseg span:hover{color:#dbdbdb}
+.alseg span.on{background:#464646;color:#fff}
+.altb{display:flex;align-items:center;padding:0 9px;height:38px;border-bottom:1px solid #222}
+.altb button{width:38px;height:38px;padding:0;border-radius:8px;color:#b8b8b8;display:flex;align-items:center;justify-content:center}
+.altb button svg{width:28px;height:28px}
+.altb button:hover{background:#222}.altb button.on{background:#303030}
+.alqs{padding:8px 17px;border-bottom:1px solid #222}
+.alqs input{width:100%;box-sizing:border-box;height:34px;background:transparent;border:1px solid #303030;border-radius:8px;padding:0 10px;color:#b8b8b8;font-size:14px}
+.alqs input:focus{outline:none;border-color:#2962ff}
+.alempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:120px 21px 24px;color:#b8b8b8}
+.alempty p{margin:0;font-size:16px;line-height:24px}
+.alempty small{font-size:12px;color:#8c8c8c}
+.alempty .bok{height:34px;padding:0 12px;border-radius:8px;background:#f2f2f2;color:#000;font-size:16px}.alempty .bok:hover{background:#dbdbdb}
+#alList .alr{border-bottom:1px solid #222;padding:8px 17px;color:#b8b8b8}
+#alList .alr:hover{background:#222}
+#alList .alr b[data-ap],#alList .alr b[data-ae],#alList .alr b[data-acl],#alList .alr b[data-ad]{opacity:0;color:#b8b8b8}
+#alList .alr:hover b{opacity:1}
+#p_al .alnote{color:#8c8c8c;padding:12px 17px}
+#alList .alr .ci{margin-right:8px;vertical-align:-4px}
