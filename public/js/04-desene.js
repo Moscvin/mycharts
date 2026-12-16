@@ -101,7 +101,8 @@ const barSec=()=>tfSec(chartTf2pine(state.tf));
 function t2i(t){const n=data.length;if(!n)return 0;if(t>=data[n-1].time)return n-1+(t-data[n-1].time)/barSec();if(t<=data[0].time)return (t-data[0].time)/barSec();
   let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;data[m].time<=t?lo=m:hi=m}return lo+(t-data[lo].time)/((data[hi].time-data[lo].time)||1)}
 function i2t(i){const n=data.length;if(i>=n-1)return data[n-1].time+(i-(n-1))*barSec();if(i<=0)return data[0].time+i*barSec();const f=Math.floor(i);return data[f].time+(i-f)*(data[f+1].time-data[f].time)}
-const X=t=>chart.timeScale().logicalToCoordinate(t2i(t)),Y=p=>main.priceToCoordinate(p);
+const lx=i=>{const ts=chart.timeScale(),f=Math.floor(i);if(i===f)return ts.logicalToCoordinate(i);const a=ts.logicalToCoordinate(f),b=ts.logicalToCoordinate(f+1);return a==null||b==null?null:a+(b-a)*(i-f)}; // biblioteca dă 0 pentru poziții între bare (ex. desene importate de pe TradingView la altă oră)
+const X=t=>lx(t2i(t)),Y=p=>main.priceToCoordinate(p);
 function toPt(x,y,snap=true){let i=chart.timeScale().coordinateToLogical(x);if(i==null)return null;let p=main.coordinateToPrice(y);
   const ri=Math.round(i);const M=MG();if(snap&&M&&data[ri]){i=ri;const c=data[ri];let best=null;for(const v of [c.open,c.high,c.low,c.close]){const dy=Math.abs(Y(v)-y);if(best==null||dy<best[0])best=[dy,v]}if(M===2||best[0]<20)p=best[1]}
   return {time:i2t(snap?Math.round(i*1)/1:i),price:p}}
@@ -178,7 +179,7 @@ function geo(d){if(d.t==='avp'){if(!data.length)return null;const g0=geo({...d,t
   }return g}
 function regr(d){let i0=Math.round(t2i(d.pts[0].time)),i1=Math.round(t2i(d.pts[1].time));if(i0>i1)[i0,i1]=[i1,i0];i0=Math.max(0,i0);i1=Math.min(data.length-1,i1);const n=i1-i0+1;if(n<3)return null;
   let sx=0,sy=0,sxy=0,sxx=0;for(let i=i0;i<=i1;i++){const y=data[i].close;sx+=i;sy+=y;sxy+=i*y;sxx+=i*i}const m=(n*sxy-sx*sy)/(n*sxx-sx*sx),q=(sy-m*sx)/n;let sd=0;for(let i=i0;i<=i1;i++)sd+=(data[i].close-(m*i+q))**2;sd=Math.sqrt(sd/n)*2;
-  const L=i=>chart.timeScale().logicalToCoordinate(i);const x0=L(i0),x1=L(i1);if(x0==null||x1==null)return null;const yy=(i,o)=>Y(m*i+q+o);return {m:[x0,yy(i0,0),x1,yy(i1,0)],u:[x0,yy(i0,sd),x1,yy(i1,sd)],l:[x0,yy(i0,-sd),x1,yy(i1,-sd)]}}
+  const L=lx;const x0=L(i0),x1=L(i1);if(x0==null||x1==null)return null;const yy=(i,o)=>Y(m*i+q+o);return {m:[x0,yy(i0,0),x1,yy(i1,0)],u:[x0,yy(i0,sd),x1,yy(i1,sd)],l:[x0,yy(i0,-sd),x1,yy(i1,-sd)]}}
 const PATL={xabcd:['X','A','B','C','D'],abcd:['A','B','C','D'],hs:['','LS','','H','','RS',''],tripat:['A','B','C','D'],ell:['0','1','2','3','4','5'],drives:['','1','','2','','3',''],cypher:['X','A','B','C','D'],ellabc:['0','A','B','C'],elltri:['0','A','B','C','D','E'],ellwxy:['0','W','X','Y'],ellwxyxz:['0','W','X','Y','X','Z']};
 const BOXT=new Set(['rect','ellipse','gannbox','vprof','measure','prange','drange','fib']);
 // mânere: [indice punct pt timp (x), indice punct pt preț (y)]; null = mijloc
