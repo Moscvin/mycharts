@@ -123,6 +123,7 @@ Funcțiile cheie:
   - Rândurile au 26px, fără linii între ele, text `#b8b8b8` 14px, cifre de lățime egală.
   - Valorile OHLC și volumul sunt colorate după lumânare. Schimbarea arată ca „−77.46 (−0.18%)”. O valoare lipsă e „∅”.
   - Se actualizează pe loc (`setHTML`), fără să clipească.
+  - Titlul simbolului arată și bursa („BTCUSDT · 4h · Binance”). Liniile indicatorilor au nume ca în TradingView (RSI / RSI-based MA, MACD / Signal / Histogram, Basis / Upper / Lower…) din `DWLN`; un indicator cu o singură linie folosește numele lui scurt (EMA, Volume).
 - **Panoul de alerte** (16.12.2026), ca în TradingView (măsurat în Chrome, apoi panoul pus înapoi pe Watchlist):
   - Nu mai are titlu. Sus e un comutator „Alerte | Jurnal”: fundal `#222`, colțuri de 8px, butonul activ `#464646` cu text alb.
   - Sub el e un rând de butoane-iconiță de 38px:
