@@ -111,6 +111,7 @@ Funcțiile cheie:
   - USDT.D se calculează ca USDT (DefiLlama, pe zile) / TOTAL.
   - Lumânările se construiesc din puncte de 5m / 15m / 1h / 4h / 1d. Intervalul minim e 5m. Pe 5m istoricul merge cam 7 zile, pe 1d până la 3 ani.
   - Dacă worker-ul nu răspunde, watchlist-ul arată valoarea curentă de la CoinGecko, fără grafic.
+  - Punctele greșite cu 0 de la CoinMarketCap sunt ignorate (altfel graficul cădea la 0).
   - Watchlist: BTC.D, ETH.D și USDT.D sunt într-o secțiune proprie, „Dominanță” (migrarea `mc_dom1`).
   - Worker-ul cu rutele `/dom` și `/usdt` e publicat (16.12.2026). Ultima lumânare primește și punctele de 5m, ca să țină pasul cu valoarea din watchlist.
 - **Alerte pe desene** (16.12.2026):

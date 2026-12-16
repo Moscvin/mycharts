@@ -60,7 +60,7 @@ const MKW='https://mycharts-alerts.moscvin-2002.workers.dev',MKS={'5m':300,'15m'
   MKSRC={'5m':'5m','15m':'15m','30m':'15m','1h':'1h','2h':'1h','4h':'4h','6h':'4h','8h':'4h','12h':'4h','1d':'1d','3d':'1d','1w':'1d','1M':'1d'};
 async function mkRange(iv,s,e){const g=MKS[iv],out=[],seg=[];for(let a=s;a<e;a+=g*2000)seg.push([a,Math.min(e,a+g*2000)]);
   const R=await Promise.all(seg.map(([a,b])=>J(`${MKW}/dom?iv=${iv}&s=${a}&e=${b}`)));R.forEach(r=>{if(Array.isArray(r))out.push(...r)});
-  const m=new Map();out.forEach(x=>m.set(x[0],x));return [...m.values()].sort((a,b)=>a[0]-b[0])}
+  const m=new Map();out.forEach(x=>{if(x[1]>1&&x[2]>0&&x[3]>0)m.set(x[0],x)});return [...m.values()].sort((a,b)=>a[0]-b[0])}
 const mkUsdt=()=>tcache('mkusdt',()=>J(MKW+'/usdt'),3600e3);
 function mkVal(k,x,U){const [t,b,e,T]=x;if(k==='BTC.D')return b;if(k==='ETH.D')return e;if(k==='TOTAL')return T;if(k==='TOTAL2')return T*(1-b/100);if(k==='TOTAL3')return T*(1-(b+e)/100);
   if(k==='USDT.D'){if(!U?.length||t<U[0][0])return null;let lo=0,hi=U.length-1;if(t>=U[hi][0])return U[hi][1]/T*100;while(hi-lo>1){const m=(lo+hi)>>1;U[m][0]<=t?lo=m:hi=m}const [t0,v0]=U[lo],[t1,v1]=U[hi];return (v0+(v1-v0)*(t-t0)/((t1-t0)||1))/T*100}return null}
