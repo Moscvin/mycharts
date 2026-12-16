@@ -92,6 +92,10 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Axa timpului** (16.12.2026), ca în TradingView:
+  - Erau deja la fel: înălțimea de 28px, textul `#b8b8b8` și eticheta crucii `#303030`.
+  - Lunile se scriu cu majusculă pe axă („Dec”, „Ian”).
+  - Eticheta crucii arată „02 Dec '26  12:00”: zi cu două cifre, fără ziua săptămânii. La intervale de o zi sau mai mari arată doar data.
 - **Iconițele nu mai clipesc** (15.12.2026):
   - `morphKids` potrivește rândurile după simbol (`data-si|data-s`), nu după poziție. Înainte, când bursa nu trimitea un preț și un rând lipsea o clipă, toate rândurile de sub el își luau iconița vecinului și se reîncărcau.
   - BTC.D și USDT.D folosesc iconița monedei (Bitcoin, Tether), iar TOTAL / TOTAL2 / TOTAL3 iconița TradingView de capitalizare totală. Înainte aveau doar un cerc cu o literă.
