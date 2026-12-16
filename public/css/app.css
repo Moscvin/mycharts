@@ -288,3 +288,28 @@ body.mob{overscroll-behavior:none}
 /* telefon: axa timpului se vede clar (fundal mai deschis și linie deasupra), ca s-o găsești ușor pentru zoom */
 body.mob .taxis{position:relative}
 body.mob .taxis::after{content:'';position:absolute;left:0;right:0;bottom:0;height:38px;background:#ffffff12;border-top:1px solid #ffffff38;pointer-events:none;z-index:3}
+/* ---- telefon, ca în aplicația TradingView: jos două „pastile” plutitoare; panoul de desen plutește în stânga */
+body.mob{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+body.mob #mnav{background:transparent;border:0;height:64px;align-items:center;padding:0 12px env(safe-area-inset-bottom);gap:10px;pointer-events:none}
+body.mob #mnav>*{pointer-events:auto}
+#mnav .mgap{flex:1;pointer-events:none!important}
+#mnav .mpl,#mnav .mpr{height:48px;border-radius:24px;background:#1e1e1e;box-shadow:0 2px 12px #000a;border:1px solid #2c2c2c}
+#mnav button.mpl{flex:0 1 auto;flex-direction:row;gap:10px;padding:0 18px 0 6px;color:#e6e6e6;min-width:0}
+#mnav .mic{width:36px;height:36px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#mnav .mic img,#mnav .mic svg,#mnav .mic>*{width:36px!important;height:36px!important;border-radius:50%}
+#mnav .mst{font-size:17px;font-weight:600;white-space:pre;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+#mnav .mpr{display:flex;align-items:center;padding:0 6px}
+#mnav .mpr button{flex:0 0 auto;width:46px;height:44px;color:#e6e6e6}
+#mnav .mpr button.on{color:#2962ff}#mnav .mpr button.on svg{color:#2962ff}
+#mnav button span{display:none}#mnav .mpl span.mic{display:flex}
+body.mob #side{bottom:calc(64px + env(safe-area-inset-bottom))}
+body.mob #msheet{inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0}
+body.mob #ctx{bottom:calc(70px + env(safe-area-inset-bottom))!important}
+body.mob.mdraw #tools{left:8px;top:var(--mtop,22%);bottom:auto;max-height:calc(100dvh - 190px);width:54px;border-radius:14px;background:#1e1e1e;border:1px solid #2c2c2c;padding:4px 0 6px;box-shadow:0 4px 18px #000c}
+#tools .mhd,#tools .mundo{display:none}
+body.mob.mdraw #tools .mhd{display:grid;grid-template-columns:repeat(2,4px);gap:3px;justify-content:center;padding:6px 0 8px;flex-shrink:0;touch-action:none}
+#tools .mhd i{width:4px;height:4px;border-radius:50%;background:#777}
+body.mob.mdraw #tools .mundo{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:8px auto 2px;border-radius:50%;background:#3a3a3a;color:#e6e6e6;flex-shrink:0}
+#mnav .mst{font-size:15px;letter-spacing:0}
+#mnav button.mpl{padding:0 14px 0 6px;gap:8px;max-width:calc(100vw - 190px)}
+body.mob.mdraw #tools{top:var(--mtop,100px);max-height:calc(100dvh - var(--mtop,100px) - 84px - env(safe-area-inset-bottom))}

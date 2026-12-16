@@ -207,23 +207,29 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;const m=[...document.q
 if(!EMBED){
   const MQ=matchMedia('(max-width:600px)'),SV=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const nav=document.createElement('nav');nav.id='mnav';
-  const IT=[['wl','Watchlist',SV('<path d="M4 6h16M4 12h16M4 18h10"/>')],['ch','Grafic',SV('<path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="9" width="4" height="5" rx="1"/>')],['dr','Desene',SV('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>')],['al','Alerte',SV('<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M5 4L3 6M19 4l2 2"/>')],['mo','Mai mult',SV('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>')]];
-  nav.innerHTML=IT.map(([k,l,i])=>`<button data-m="${k}">${i}<span>${l}</span></button>`).join('');document.body.appendChild(nav);
+  // jos, ca în aplicația TradingView: o „pastilă” cu simbolul și intervalul (deschide căutarea) și una cu desen, indicatori și ⋯
+  nav.innerHTML=`<button data-m="sym" class="mpl"><span class="mic"></span><b class="mst"></b></button><span class="mgap"></span><span class="mpr"><button data-m="dr" title="Desene">${SV('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>')}</button><button data-m="ind" title="Indicatori">${SV('<path d="M3 15l4-6 4 5 4-8 6 9"/><path d="M3 19c3-2 5-2 8 0s5 2 8 0"/>')}</button><button data-m="mo" title="Mai mult">${SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')}</button></span>`;document.body.appendChild(nav);
+  const pill=()=>{const n=String(state.sym).replace(/^[A-Z_]+:/,''),tf=String(state.tf).toUpperCase().replace(/^(\d+)M$/,'$1m'),ic=$('#symico');nav.querySelector('.mst').textContent=n+' '+tf;const m=nav.querySelector('.mic');if(ic&&m.dataset.h!==ic.innerHTML){m.innerHTML=ic.innerHTML;m.dataset.h=ic.innerHTML}};setInterval(()=>{if(document.body.classList.contains('mob'))pill()},700);
   const sheet=document.createElement('div');sheet.id='msheet';
-  const MO=[['Indicatori','#indBtn'],['Tip grafic','#ctBtn'],['Compară simbol','#cmpBtn'],['Replay','#hReplay'],['Fereastră de date','dw'],['Arbore obiecte','ot'],['Layout-uri salvate','#layBtn'],['Captură grafic','#hShot'],['Setări grafic','#hSet']];
+  const MO=[['Watchlist','wl'],['Alerte','al'],['Tip grafic','#ctBtn'],['Compară simbol','#cmpBtn'],['Replay','#hReplay'],['Fereastră de date','dw'],['Arbore obiecte','ot'],['Layout-uri salvate','#layBtn'],['Captură grafic','#hShot'],['Setări grafic','#hSet']];
   sheet.innerHTML='<div class="msh">'+MO.map(([l,t])=>`<button data-t="${t}">${l}</button>`).join('')+'</div>';document.body.appendChild(sheet);
   const side=$('#side'),sideOpen=()=>side.style.display!=='none';
-  const mark=()=>{const k=!document.body.classList.contains('mob')?'':document.body.classList.contains('mdraw')?'dr':sheet.classList.contains('open')?'mo':sideOpen()?(rpan==='al'?'al':rpan==='wl'?'wl':'mo'):'ch';nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===k))};
+  const mark=()=>{const mob=document.body.classList.contains('mob'),dr=mob&&document.body.classList.contains('mdraw'),mo=mob&&sheet.classList.contains('open');nav.querySelector('[data-m="dr"]').classList.toggle('on',dr);nav.querySelector('[data-m="mo"]').classList.toggle('on',mo||(mob&&sideOpen()))};
   const resize=()=>setTimeout(()=>{try{chart.applyOptions({})}catch(e){}window.dispatchEvent(new Event('resize'))},60);
-  const closeAll=()=>{side.style.display='none';document.body.classList.remove('mdraw');sheet.classList.remove('open')};
-  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m,was=b.classList.contains('on');closeAll();
-    if(m==='wl'||m==='al'){if(!was)showRP(m)}else if(m==='dr'){if(!was)document.body.classList.add('mdraw')}else if(m==='mo'){if(!was)sheet.classList.add('open')}
+  const closeAll=()=>{side.style.display='none';sheet.classList.remove('open')};
+  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;
+    if(m==='dr'){closeAll();document.body.classList.toggle('mdraw')} // bara de desen rămâne deschisă până o închizi (ca în TradingView)
+    else if(m==='mo'){const was=sheet.classList.contains('open')||sideOpen();closeAll();if(!was)sheet.classList.add('open')}
+    else if(m==='ind'){closeAll();$('#indBtn')?.click()}
+    else if(m==='sym'){closeAll();openSearch('go')}
     mark();resize()};
   sheet.onclick=e=>{const b=e.target.closest('button');sheet.classList.remove('open');if(!b){mark();return}const t=b.dataset.t;if(t[0]==='#')$(t)?.click();else showRP(t);mark();resize()};
   // în watchlist, alegerea unui simbol duce la grafic (ca în aplicația mobilă)
   side.addEventListener('click',e=>{if(document.body.classList.contains('mob')&&rpan==='wl'&&e.target.closest('[data-s],[data-sym],tr[data-k]')&&!e.target.closest('button,input,select,h4,h5,.wlsec,.sh')){setTimeout(()=>{side.style.display='none';mark();resize()},120)}});
-  // după ce alegi o unealtă de desen, bara se ascunde, ca să rămână tot graficul pentru desenat
-  $('#tools').addEventListener('click',e=>{if(document.body.classList.contains('mob')&&e.target.closest('button')&&!e.target.closest('.ar')){setTimeout(()=>{if(!document.querySelector('.tmenu:not([style*="none"]),.flyout:not([style*="none"])')){document.body.classList.remove('mdraw');mark();resize()}},150)}});
+  // panoul de desen: mâner sus (îl muți în sus/jos cu degetul) și butonul Anulează jos, ca în TradingView
+  {const T0=$('#tools'),hd=document.createElement('div');hd.className='mhd';hd.innerHTML='<i></i><i></i><i></i><i></i><i></i><i></i>';T0.prepend(hd);const ub=document.createElement('button');ub.className='mundo';ub.title='Anulează';ub.innerHTML=SV('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>');ub.onclick=e=>{e.stopPropagation();$('#hUndo')?.click()};T0.appendChild(ub);
+   let dy=null,top0=0;hd.addEventListener('touchstart',e=>{dy=e.touches[0].clientY;top0=T0.offsetTop;e.preventDefault()},{passive:false});hd.addEventListener('touchmove',e=>{if(dy==null)return;e.preventDefault();const t=Math.max(50,Math.min(innerHeight-T0.offsetHeight-80,top0+e.touches[0].clientY-dy));T0.style.setProperty('--mtop',t+'px');store.set('mc_mtop',t)},{passive:false});hd.addEventListener('touchend',()=>dy=null);
+   const st=+store.get('mc_mtop',0);if(st)T0.style.setProperty('--mtop',st+'px')}
   const apply=()=>{const on=MQ.matches;document.body.classList.toggle('mob',on);try{paneAxis()}catch(e){}if(on){side.style.display='none';document.body.classList.remove('mdraw')}mark();resize()};
   MQ.addEventListener('change',apply);setTimeout(apply,300);new MutationObserver(mark).observe(side,{attributes:true,attributeFilter:['style']});
 }
