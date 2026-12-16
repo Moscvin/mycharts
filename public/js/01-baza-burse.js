@@ -53,13 +53,34 @@ EXS.BITSTAMP={iv:{'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':
     return pageBack(async e=>((await J(`https://www.bitstamp.net/api/v2/ohlc/${id}/?step=${g}&limit=1000&end=${Math.floor(e/1000)}`)).data?.ohlc||[]).map(k=>[k.timestamp*1000,k.open,k.high,k.low,k.close,k.volume,k.timestamp*1000+g*1000-1,k.volume*k.close]),lim,en,st,1000)},
   async list(){return (await J('https://www.bitstamp.net/api/v2/trading-pairs-info/')).filter(x=>x.trading==='Enabled').map(x=>{const [b,q]=x.name.split('/');return {s:'BITSTAMP:'+b+q,b,q,ex:'BITSTAMP'}})},
   async tick(L){return (await Promise.all(L.map(x=>tcache('bst'+x,()=>J(`https://www.bitstamp.net/api/v2/ohlc/${rawS(x).toLowerCase()}/?step=86400&limit=1`).then(j=>{const k=j.data.ohlc.at(-1);return [nt(x,+k.close,+k.open,+k.high,+k.low,+k.volume*+k.close)]}),5000)))).flat()}};
-// indici de piață (CoinGecko): doar valoarea curentă, fără istoric gratuit pentru grafic
+// indici de piață (BTC.D, ETH.D, USDT.D, TOTAL, TOTAL2, TOTAL3): istoric și valoare curentă de la CoinMarketCap, prin worker-ul nostru
+// (CoinMarketCap nu permite cereri direct din browser); USDT.D = capitalizarea USDT (DefiLlama, pe zile) / TOTAL. Valorile sunt apropiate de TradingView.
 const CGI={'BTC.D':'Dominanța Bitcoin (%)','ETH.D':'Dominanța Ethereum (%)','USDT.D':'Dominanța USDT (%)',TOTAL:'Capitalizarea totală crypto',TOTAL2:'Capitalizare fără BTC',TOTAL3:'Capitalizare fără BTC și ETH'};
-EXS.CRYPTOCAP={kl(){throw new Error('Pentru indicii de piață (dominanțe, TOTAL) nu există istoric gratuit: se vede doar valoarea curentă în watchlist')},
+const MKW='https://mycharts-alerts.moscvin-2002.workers.dev',MKS={'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400},
+  MKSRC={'5m':'5m','15m':'15m','30m':'15m','1h':'1h','2h':'1h','4h':'4h','6h':'4h','8h':'4h','12h':'4h','1d':'1d','3d':'1d','1w':'1d','1M':'1d'};
+async function mkRange(iv,s,e){const g=MKS[iv],out=[],seg=[];for(let a=s;a<e;a+=g*2000)seg.push([a,Math.min(e,a+g*2000)]);
+  const R=await Promise.all(seg.map(([a,b])=>J(`${MKW}/dom?iv=${iv}&s=${a}&e=${b}`)));R.forEach(r=>{if(Array.isArray(r))out.push(...r)});
+  const m=new Map();out.forEach(x=>m.set(x[0],x));return [...m.values()].sort((a,b)=>a[0]-b[0])}
+const mkUsdt=()=>tcache('mkusdt',()=>J(MKW+'/usdt'),3600e3);
+function mkVal(k,x,U){const [t,b,e,T]=x;if(k==='BTC.D')return b;if(k==='ETH.D')return e;if(k==='TOTAL')return T;if(k==='TOTAL2')return T*(1-b/100);if(k==='TOTAL3')return T*(1-(b+e)/100);
+  if(k==='USDT.D'){if(!U?.length||t<U[0][0])return null;let lo=0,hi=U.length-1;if(t>=U[hi][0])return U[hi][1]/T*100;while(hi-lo>1){const m=(lo+hi)>>1;U[m][0]<=t?lo=m:hi=m}const [t0,v0]=U[lo],[t1,v1]=U[hi];return (v0+(v1-v0)*(t-t0)/((t1-t0)||1))/T*100}return null}
+const mkBucket=(t,tf)=>{if(tf==='1M'){const d=new Date(t*1000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000}if(tf==='1w')return Math.floor((t-345600)/604800)*604800+345600;const g=TFM[tf]/1000;return Math.floor(t/g)*g};
+// rezervă dacă worker-ul nu răspunde: doar valoarea curentă de la CoinGecko (fără schimbare pe 24h la dominanțe)
+async function cgTick(L){const g=(await tcache('cg',()=>J('https://api.coingecko.com/api/v3/global').then(j=>{if(!j.data)throw new Error('CoinGecko');return [j.data]}),60000))[0];if(!g)return [];const T=g.total_market_cap.usd,P=g.market_cap_percentage,ch=g.market_cap_change_percentage_24h_usd||0;
+  const V={'BTC.D':P.btc,'ETH.D':P.eth,'USDT.D':P.usdt,TOTAL:T,TOTAL2:T*(1-P.btc/100),TOTAL3:T*(1-(P.btc+P.eth)/100)};
+  return L.map(x=>{const k=rawS(x),v=V[k];if(v==null)return null;const isD=k.endsWith('.D'),r=+v.toFixed(isD?2:0),o=isD?r:+(v/(1+ch/100)).toFixed(0);return nt(x,r,o,r,r,0)}).filter(Boolean)}
+EXS.CRYPTOCAP={iv:MKSRC,
+  async kl(x,tf,lim,st,en){const src=MKSRC[tf];if(!src)throw new Error('Pentru dominanțe și TOTAL intervalul minim e 5 minute');const k=rawS(x),bar=TFM[tf]/1000;
+    const e=Math.floor((en??Date.now())/1000),s=st!=null?Math.floor(st/1000)-bar:e-(lim+2)*bar;
+    const [P,U]=await Promise.all([mkRange(src,Math.max(s,1262304000),e),k==='USDT.D'?mkUsdt():null]);
+    const B=new Map();for(const p of P){const v=mkVal(k,p,U);if(v==null)continue;const b=mkBucket(p[0],tf);let c=B.get(b);if(!c)B.set(b,c={o:v,h:v,l:v,c:v});else{c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.c=v}}
+    const K=[...B.keys()].sort((a,b)=>a-b);const rd=k.endsWith('.D')?z=>+z.toFixed(2):z=>Math.round(z);let prev=null;const rows=K.map(b=>{const c=B.get(b);const o=prev??c.o;prev=c.c;return [b*1000,rd(o),rd(Math.max(c.h,o)),rd(Math.min(c.l,o)),rd(c.c),0,(b+bar)*1000-1,0]});
+    return rows.filter(r=>(st==null||r[0]>=st)&&r[0]<=e*1000).slice(-lim)},
   async list(){return Object.keys(CGI).map(k=>({s:'CRYPTOCAP:'+k,b:k,q:k.endsWith('.D')?'%':'USD',ex:'CRYPTOCAP',idx:1}))},
-  async tick(L){const g=(await tcache('cg',()=>J('https://api.coingecko.com/api/v3/global').then(j=>{if(!j.data)throw new Error('CoinGecko');return [j.data]}),60000))[0];if(!g)return [];const T=g.total_market_cap.usd,P=g.market_cap_percentage,ch=g.market_cap_change_percentage_24h_usd||0;
-    const V={'BTC.D':P.btc,'ETH.D':P.eth,'USDT.D':P.usdt,TOTAL:T,TOTAL2:T*(1-P.btc/100),TOTAL3:T*(1-(P.btc+P.eth)/100)};
-    return L.map(x=>{const k=rawS(x),v=V[k];if(v==null)return null;const isD=k.endsWith('.D'),r=+v.toFixed(isD?2:0),o=isD?r:+(v/(1+ch/100)).toFixed(0);return nt(x,r,o,r,r,0)}).filter(Boolean)}};
+  async tick(L){const now=Math.floor(Date.now()/1000);let P,U;try{[P,U]=await Promise.all([tcache('mk24',()=>mkRange('5m',now-26*3600,now),60000),L.some(x=>rawS(x)==='USDT.D')?mkUsdt():null])}catch(e){P=null}if(!P?.length)return cgTick(L);
+    const last=P.at(-1),ago=P.find(p=>p[0]>=last[0]-86400)||P[0],day=P.filter(p=>p[0]>=last[0]-86400);
+    return L.map(x=>{const k=rawS(x),v=mkVal(k,last,U),o=mkVal(k,ago,U);if(v==null||o==null)return null;const vs=day.map(p=>mkVal(k,p,U)).filter(z=>z!=null),isD=k.endsWith('.D'),r=z=>+z.toFixed(isD?2:0);
+      return nt(x,r(v),r(o),r(Math.max(...vs)),r(Math.min(...vs)),0)}).filter(Boolean)}};
 window.fetch=(u,o)=>typeof u==='string'&&u.startsWith('mckl:')?mcKl(u):_fetch(u,o);
 async function mcKl(u){const [sym,qs]=u.slice(5).split('?'),P=new URLSearchParams(qs),tf=P.get('interval'),lim=+P.get('limit')||500;let en=P.get('endTime')?+P.get('endTime'):null;const st=P.get('startTime')?+P.get('startTime'):null;if(st!=null&&en==null)en=Math.min(Date.now(),st+lim*TFM[tf]);
   const ex=EXS[exOf(sym)];if(!ex)return new Response('[]',{status:400});try{const rows=await ex.kl(sym,tf,lim,st,en);return new Response(JSON.stringify(rows))}catch(e){return new Response(JSON.stringify({msg:e.message}),{status:400})}}

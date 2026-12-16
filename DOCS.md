@@ -105,6 +105,14 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Dominanțe cu istoric** (16.12.2026): BTC.D, ETH.D, USDT.D, TOTAL, TOTAL2 și TOTAL3 au grafic și schimbare pe 24h.
+  - Sursa e CoinMarketCap (`/data-api/v3/global-metrics/quotes/historical`), prin worker-ul nostru (rutele `/dom` și `/usdt`), pentru că CoinMarketCap nu permite cereri direct din browser.
+  - Valorile sunt apropiate de TradingView. De exemplu, BTC.D 53.97 față de 54.42, iar CoinGecko dădea 52.81.
+  - USDT.D se calculează ca USDT (DefiLlama, pe zile) / TOTAL.
+  - Lumânările se construiesc din puncte de 5m / 15m / 1h / 4h / 1d. Intervalul minim e 5m. Pe 5m istoricul merge cam 7 zile, pe 1d până la 3 ani.
+  - Dacă worker-ul nu răspunde, watchlist-ul arată valoarea curentă de la CoinGecko, fără grafic.
+  - Watchlist: BTC.D, ETH.D și USDT.D sunt într-o secțiune proprie, „Dominanță” (migrarea `mc_dom1`).
+  - **Worker-ul trebuie republicat** pentru grafic: `cd worker && npx wrangler@3 deploy`.
 - **Alerte pe desene** (16.12.2026):
   - Merg pe linie de trend, rază, linie extinsă, linie orizontală, rază orizontală și **dreptunghi**.
   - Se pornesc din click-dreapta pe desen („Adaugă alertă pe desen…”) sau din clopoțelul de pe rândul desenului în arborele de obiecte (la hover).

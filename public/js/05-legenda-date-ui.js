@@ -137,6 +137,9 @@ if(!store.get('mc_tv_imp2',0)){store.set('mc_tv_imp2',1);
 // migrare: în secțiunile TRADINGVIEW, aceeași bursă ca în lista de pe TradingView (Bybit unde TradingView folosește Bybit)
 setTimeout(()=>{if(!store.get('mc_tv_imp4',0)){store.set('mc_tv_imp4',1);const cr=WLS.find(x=>/TRADINGVIEW.*CRIPTO/.test(x.n)),ac=WLS.find(x=>/TRADINGVIEW.*ACȚIUNI/.test(x.n));
   if(cr){['CRYPTOCAP:BTC.D','CRYPTOCAP:USDT.D','CRYPTOCAP:TOTAL2','BITSTAMP:BTCUSD','BYBIT:MNTUSDT'].forEach(x=>cr.s.includes(x)||cr.s.push(x))}if(ac&&!ac.s.includes('COPPERUSDT.P'))ac.s.push('COPPERUSDT.P');if(cr||ac){syncWL();wl()}}},0);
+// migrare: dominanțele (BTC.D, ETH.D, USDT.D) se mută într-o secțiune proprie „Dominanță”, pusă după secțiunea din care au plecat
+setTimeout(()=>{if(store.get('mc_dom1',0))return;store.set('mc_dom1',1);const D=['CRYPTOCAP:BTC.D','CRYPTOCAP:ETH.D','CRYPTOCAP:USDT.D'];if(WLS.some(x=>x.n==='Dominanță'))return;
+  let at=-1;WLS.forEach((x,i)=>{const n=x.s.length;x.s=x.s.filter(y=>!D.includes(y));if(x.s.length<n&&at<0)at=i});WLS.splice(at<0?WLS.length:at+1,0,{n:'Dominanță',s:D.slice()});syncWL();wl()},0);
 if(!store.get('mc_tv_imp3',0)){store.set('mc_tv_imp3',1);
   const MV={'CLUSDT.P':'BYBIT:CLUSDT.P',SOLUSDT:'BYBIT:SOLUSDT',LINKUSDT:'BYBIT:LINKUSDT',HYPEUSDT:'BYBIT:HYPEUSDT','AAVEUSDT.P':'BYBIT:AAVEUSDT.P',LDOUSDT:'BYBIT:LDOUSDT',UNIUSDT:'BYBIT:UNIUSDT','PONSUSDT.P':'BYBIT:PONSUSDT.P',NEARUSDT:'BYBIT:NEARUSDT',
     'NVDAUSDT.P':'BYBIT:NVDAUSDT.P','INTCUSDT.P':'BYBIT:INTCUSDT.P','AMDUSDT.P':'BYBIT:AMDSTOCKUSDT.P','SNDKUSDT.P':'BYBIT:SNDKUSDT.P'};

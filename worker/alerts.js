@@ -209,12 +209,38 @@ async function sync(env, uid, body) {
   return json({ ok: true, count: inc.length })
 }
 
+const DOMIV = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+async function marketHist(req, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' }), hit = await cache.match(key);
+  if (hit) return hit;
+  let out, ttl = 60;
+  if (url.pathname === '/usdt') {
+    // capitalizarea USDT pe zile (DefiLlama), pentru USDT.D = USDT / TOTAL
+    const r = await fetch('https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=1', { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) return json({ error: 'DefiLlama ' + r.status }, 502);
+    out = (await r.json()).map(x => [+x.date, Math.round(x.totalCirculatingUSD?.peggedUSD || 0)]).filter(x => x[1] > 0); ttl = 3600;
+  } else {
+    const iv = url.searchParams.get('iv'), s = Math.floor(+url.searchParams.get('s')), e = Math.floor(+url.searchParams.get('e')), g = DOMIV[iv];
+    if (!g || !(s > 0) || !(e > s) || (e - s) / g > 2150) return json({ error: 'parametri invalizi' }, 400);
+    const r = await fetch(`https://api.coinmarketcap.com/data-api/v3/global-metrics/quotes/historical?format=chart&interval=${iv}&timeStart=${s}&timeEnd=${e}`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const j = await r.json().catch(() => null), q = j?.data?.quotes;
+    if (!Array.isArray(q)) return json({ error: 'CoinMarketCap ' + (j?.status?.error_message || r.status) }, 502);
+    out = q.map(x => [Math.floor(Date.parse(x.timestamp) / 1000), x.btcDominance, x.ethDominance, Math.round(x.quote?.[0]?.totalMarketCap || 0)]).filter(x => x[3] > 0);
+    if (e < Date.now() / 1000 - 2 * g) ttl = 86400; // interval terminat: nu se mai schimbă
+  }
+  const res = new Response(JSON.stringify(out), { headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + ttl } });
+  await cache.put(key, res.clone());
+  return res
+}
+
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(migrate(env).then(() => run(env)).catch(e => console.log('run', e.stack || e.message))) },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url), uid = url.searchParams.get('uid') || '';
     if (url.pathname === '/') return json({ ok: true, name: 'MyCharts alerts' });
+    // istoricul dominanțelor și al capitalizării totale (BTC.D, ETH.D, USDT.D, TOTAL…): CoinMarketCap nu permite cereri direct din browser (CORS)
+    if (url.pathname === '/dom' || url.pathname === '/usdt') return marketHist(req, url);
     // rulare manuală: doar cu cheia de administrator (npx wrangler@3 secret put ADMIN)
     if (url.pathname === '/run') { if (!env.ADMIN || url.searchParams.get('key') !== env.ADMIN) return json({ error: 'not found' }, 404); return json(await run(env, uid || undefined)) }
     if (!/^[a-z0-9]{16,40}$/.test(uid)) return json({ error: 'uid invalid' }, 400);
