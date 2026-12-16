@@ -199,3 +199,13 @@
 #dwin .dwh{display:flex;align-items:center;gap:8px;padding:5px 16px;font-size:14px;font-weight:600;color:#b8b8b8}
 #dwin .dwh svg{flex-shrink:0;color:#8c8c8c}
 #dwin .dwh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* arborele de obiecte ca în TradingView (16.12.2026) */
+#p_ot>.sh{display:none}
+#otree .otr{display:flex;justify-content:flex-start;align-items:center;gap:8px;height:38px;margin:6px 0;padding:0 16px;border:0;font-size:14px;color:#b8b8b8;cursor:default}
+#otree .otr:hover{background:#222}#otree .otr.sel{background:#303030}
+#otree .otr>svg{flex-shrink:0;color:#b8b8b8}
+#otree .otm{font-weight:600;margin-top:8px}
+#otree .otn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#otree .otd{width:10px;height:10px;border-radius:50%;margin:0 9px;flex-shrink:0}
+#otree .otr .ib,#otree .otr .otb{opacity:0}#otree .otr:hover .ib,#otree .otr:hover .otb{opacity:1}
+#otree .otr.off .otn{opacity:.5}

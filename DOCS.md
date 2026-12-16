@@ -105,6 +105,11 @@ Funcțiile cheie:
   - apoi numărul revine la gri, dar cifrele care s-au schimbat, de la prima cifră diferită până la capăt, rămân colorate până la următorul preț (în TradingView: `plus` și `minus`), de exemplu 44,9**38.95**;
   - starea fiecărui simbol e în `FLS`, iar animația continuă cu `animation-delay` negativ, așa că redesenarea listei nu o repornește.
 - **Schimb și Schimb% din watchlist** (15.12.2026), ca în TradingView: textul e verde `#22ab94` sau roșu `#f23645`, fără fundal, iar valorile negative au minus tipografic (−). Verdele `#089981` al lumânărilor nu s-a schimbat.
+- **Arborele de obiecte** (16.12.2026), ca în TradingView (măsurat în Chrome, apoi panoul pus înapoi pe Watchlist):
+  - Nu mai are titlu. Sus e un rând de butoane-iconiță de 38px, cu coșul „Șterge toate desenele” în dreapta.
+  - Primul rând e simbolul („BTCUSDT · 4h”, îngroșat, cu iconiță de lumânări). Sub el sunt indicatorii, cu iconiță de linie, apoi desenele, cu un punct în culoarea lor.
+  - Rândurile au 38px, fără linii între ele, text `#b8b8b8` 14px, hover `#222`, iar desenul selectat are fundal `#303030`.
+  - Butoanele (ascunde, setări, blochează, șterge) apar doar la hover. Un obiect ascuns are numele estompat.
 - **Fereastra de date** (16.12.2026), ca în TradingView (măsurată în Chrome, apoi panoul pus înapoi pe Watchlist):
   - Nu mai are titlu. Sus sunt Data („Mi 16 dec '26”) și Ora.
   - Fiecare secțiune (simbolul, apoi fiecare indicator) începe cu o linie `#222` de 4px și un titlu de 14px îngroșat, cu iconiță de lumânări sau de linie.
