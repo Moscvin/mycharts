@@ -72,7 +72,8 @@ async function cgTick(L){const g=(await tcache('cg',()=>J('https://api.coingecko
 EXS.CRYPTOCAP={iv:MKSRC,
   async kl(x,tf,lim,st,en){const src=MKSRC[tf];if(!src)throw new Error('Pentru dominanțe și TOTAL intervalul minim e 5 minute');const k=rawS(x),bar=TFM[tf]/1000;
     const e=Math.floor((en??Date.now())/1000),s=st!=null?Math.floor(st/1000)-bar:e-(lim+2)*bar;
-    const [P,U]=await Promise.all([mkRange(src,Math.max(s,1262304000),e),k==='USDT.D'?mkUsdt():null]);
+    const now=Math.floor(Date.now()/1000);const [P,U,R]=await Promise.all([mkRange(src,Math.max(s,1262304000),e),k==='USDT.D'?mkUsdt():null,e>=now-900&&src!=='5m'?tcache('mk24',()=>mkRange('5m',now-26*3600,now),60000).catch(()=>[]):null]);
+    if(R?.length){const lt=P.at(-1)?.[0]||0;R.filter(p=>p[0]>lt).forEach(p=>P.push(p))} // ultima lumânare ține pasul cu valoarea curentă (punctele de 5m)
     const B=new Map();for(const p of P){const v=mkVal(k,p,U);if(v==null)continue;const b=mkBucket(p[0],tf);let c=B.get(b);if(!c)B.set(b,c={o:v,h:v,l:v,c:v});else{c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.c=v}}
     const K=[...B.keys()].sort((a,b)=>a-b);const rd=k.endsWith('.D')?z=>+z.toFixed(2):z=>Math.round(z);let prev=null;const rows=K.map(b=>{const c=B.get(b);const o=prev??c.o;prev=c.c;return [b*1000,rd(o),rd(Math.max(c.h,o)),rd(Math.min(c.l,o)),rd(c.c),0,(b+bar)*1000-1,0]});
     return rows.filter(r=>(st==null||r[0]>=st)&&r[0]<=e*1000).slice(-lim)},

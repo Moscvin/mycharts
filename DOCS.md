@@ -112,7 +112,7 @@ Funcțiile cheie:
   - Lumânările se construiesc din puncte de 5m / 15m / 1h / 4h / 1d. Intervalul minim e 5m. Pe 5m istoricul merge cam 7 zile, pe 1d până la 3 ani.
   - Dacă worker-ul nu răspunde, watchlist-ul arată valoarea curentă de la CoinGecko, fără grafic.
   - Watchlist: BTC.D, ETH.D și USDT.D sunt într-o secțiune proprie, „Dominanță” (migrarea `mc_dom1`).
-  - **Worker-ul trebuie republicat** pentru grafic: `cd worker && npx wrangler@3 deploy`.
+  - Worker-ul cu rutele `/dom` și `/usdt` e publicat (16.12.2026). Ultima lumânare primește și punctele de 5m, ca să țină pasul cu valoarea din watchlist.
 - **Alerte pe desene** (16.12.2026):
   - Merg pe linie de trend, rază, linie extinsă, linie orizontală, rază orizontală și **dreptunghi**.
   - Se pornesc din click-dreapta pe desen („Adaugă alertă pe desen…”) sau din clopoțelul de pe rândul desenului în arborele de obiecte (la hover).
