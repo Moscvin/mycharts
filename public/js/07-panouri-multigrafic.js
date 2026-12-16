@@ -227,3 +227,5 @@ if(!EMBED){
   const apply=()=>{const on=MQ.matches;document.body.classList.toggle('mob',on);if(on){side.style.display='none';document.body.classList.remove('mdraw')}mark();resize()};
   MQ.addEventListener('change',apply);setTimeout(apply,300);new MutationObserver(mark).observe(side,{attributes:true,attributeFilter:['style']});
 }
+// lățimea scării de preț, pentru legenda de pe telefon
+if(!EMBED)setInterval(()=>{if(!document.body.classList.contains('mob'))return;try{const w=main.priceScale('right').width();if(w)document.documentElement.style.setProperty('--psw',w+'px')}catch(e){}},1000);
