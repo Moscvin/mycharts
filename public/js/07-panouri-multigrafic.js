@@ -232,17 +232,27 @@ if(!EMBED)setInterval(()=>{if(!document.body.classList.contains('mob'))return;tr
 
 // ---- desenat cu degetul (ca în aplicația mobilă TradingView)
 // cu o unealtă aleasă: atingi pentru fiecare punct sau tragi de la primul la al doilea; fără unealtă: tragi un desen ca să-l muți, ții apăsat pentru meniu, atingi de două ori pentru setări
+// lupa la desenat: un cerc mărit de 2× deasupra degetului, cu cruce în punctul exact unde cade desenul (degetul acoperă locul)
+const LUPA=(()=>{const D=120,Z=2,c=document.createElement('canvas');c.id='lupa';document.body.appendChild(c);const x2=c.getContext('2d');let raf=0,last=null;
+  const paint=()=>{raf=0;if(!last)return;const dpr=devicePixelRatio||1;if(c.width!==D*dpr){c.width=c.height=D*dpr;c.style.width=c.style.height=D+'px'}
+    const {clientX:fx,clientY:fy}=last,top=fy-D-60<4?fy+50:fy-D-60;c.style.left=Math.max(4,Math.min(innerWidth-D-4,fx-D/2))+'px';c.style.top=top+'px';c.style.display='block';
+    x2.setTransform(dpr,0,0,dpr,0,0);x2.fillStyle=getComputedStyle(document.body).getPropertyValue('--panel')||'#0f0f0f';x2.fillRect(0,0,D,D);
+    const half=D/Z/2;for(const k of [...document.querySelectorAll('#price canvas')].filter(k=>k!==cv).concat(cv)){const r=k.getBoundingClientRect();if(!r.width||k.style.display==='none')continue;
+      const sx=(fx-half-r.left)*k.width/r.width,sy=(fy-half-r.top)*k.height/r.height,sw=2*half*k.width/r.width,sh=2*half*k.height/r.height;try{x2.drawImage(k,sx,sy,sw,sh,0,0,D,D)}catch(e){}}
+    x2.strokeStyle='#ffffffcc';x2.lineWidth=1;x2.beginPath();x2.moveTo(D/2,D/2-10);x2.lineTo(D/2,D/2+10);x2.moveTo(D/2-10,D/2);x2.lineTo(D/2+10,D/2);x2.stroke();
+    const p=main.coordinateToPrice(fy-cv.getBoundingClientRect().top);if(p!=null){const t=fmt(p,PXD??undefined);x2.font='11px sans-serif';const w=x2.measureText(t).width+8;x2.fillStyle='#2962ff';x2.fillRect(D/2-w/2,D-20,w,15);x2.fillStyle='#fff';x2.textAlign='center';x2.fillText(t,D/2,D-9)}};
+  return {show(t){last={clientX:t.clientX,clientY:t.clientY};if(!raf)raf=requestAnimationFrame(()=>requestAnimationFrame(paint))},hide(){last=null;c.style.display='none'}}})();
 if(!EMBED){
   const P=$('#price');let T=null,lp=null,lastTap=0;
   const mev=(type,t,tgt)=>(tgt||window).dispatchEvent(new MouseEvent(type,{clientX:t.clientX,clientY:t.clientY,button:0,buttons:type==='mouseup'?0:1,bubbles:true,cancelable:true,view:window}));
   const onDraw=t=>{const [x,y]=pos(t);return tool!=='none'||(!locked&&!hideDraw&&hit(x,y))};
   P.addEventListener('touchstart',e=>{HT=matchMedia('(pointer:coarse)').matches?2.4:1;if(e.touches.length!==1){if(T){T=null;clearTimeout(lp)}return}
     const t=e.touches[0];if(!onDraw(t))return; // nimic de desenat aici: graficul se mișcă normal
-    e.preventDefault();e.stopPropagation();T={x:t.clientX,y:t.clientY,moved:false,t0:Date.now()};cv.style.pointerEvents='auto';mev('mousedown',t,cv);
-    clearTimeout(lp);if(tool==='none')lp=setTimeout(()=>{if(T&&!T.moved){mev('mouseup',T);drag=null;cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:T.x,clientY:T.y,bubbles:true,cancelable:true}));T=null}},550)},{capture:true,passive:false});
-  P.addEventListener('touchmove',e=>{if(!T)return;e.preventDefault();e.stopPropagation();const t=e.touches[0];if(Math.hypot(t.clientX-T.x,t.clientY-T.y)>6){T.moved=true;clearTimeout(lp)}mev('mousemove',t)},{capture:true,passive:false});
-  P.addEventListener('touchend',e=>{if(!T)return;e.preventDefault();e.stopPropagation();clearTimeout(lp);const t=e.changedTouches[0];mev('mouseup',t);
+    e.preventDefault();e.stopPropagation();T={x:t.clientX,y:t.clientY,moved:false,t0:Date.now()};cv.style.pointerEvents='auto';mev('mousedown',t,cv);if(tool!=='none'||drag)LUPA.show(t);
+    clearTimeout(lp);if(tool==='none')lp=setTimeout(()=>{if(T&&!T.moved){LUPA.hide();mev('mouseup',T);drag=null;cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:T.x,clientY:T.y,bubbles:true,cancelable:true}));T=null}},550)},{capture:true,passive:false});
+  P.addEventListener('touchmove',e=>{if(!T)return;e.preventDefault();e.stopPropagation();const t=e.touches[0];if(Math.hypot(t.clientX-T.x,t.clientY-T.y)>6){T.moved=true;clearTimeout(lp)}mev('mousemove',t);if(tool!=='none'||drag||creating)LUPA.show(t)},{capture:true,passive:false});
+  P.addEventListener('touchend',e=>{LUPA.hide();if(!T)return;e.preventDefault();e.stopPropagation();clearTimeout(lp);const t=e.changedTouches[0];mev('mouseup',t);
     if(!T.moved&&tool==='none'){const now=Date.now();if(now-lastTap<350)cv.dispatchEvent(new MouseEvent('dblclick',{clientX:t.clientX,clientY:t.clientY,bubbles:true,cancelable:true}));lastTap=now}
     T=null;if(tool==='none')cv.style.pointerEvents='none'},{capture:true,passive:false});
-  P.addEventListener('touchcancel',()=>{if(T){mev('mouseup',T);T=null}clearTimeout(lp)},true);
+  P.addEventListener('touchcancel',()=>{LUPA.hide();if(T){mev('mouseup',T);T=null}clearTimeout(lp)},true);
 }

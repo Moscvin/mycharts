@@ -281,3 +281,4 @@ body.mob #legend .o>span{white-space:nowrap}
 /* telefon: meniul de click-dreapta (apăsare lungă) urcă de jos, deasupra barei de navigare */
 body.mob #ctx{left:8px!important;right:8px!important;top:auto!important;bottom:calc(64px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:60dvh;overflow:auto;z-index:80}
 body.mob #ctx>div,body.mob #ctx .it{min-height:40px}
+#lupa{display:none;position:fixed;z-index:90;border-radius:50%;border:2px solid #2962ff;box-shadow:0 4px 18px #000c;pointer-events:none}
